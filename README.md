@@ -32,7 +32,9 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 
 ## Current build stage
 
-**Stage 1 — EOD data foundation.** The NSE CM-UDiFF EOD normalizer is committed with synthetic tests. It accepts a manually downloaded official ZIP/CSV, standardizes OHLCV fields, records the source SHA-256, flags invalid/duplicate rows and writes Parquet. It still requires validation against actual NSE downloads. Automated downloading and scheduled jobs remain disabled.
+**Stage 1 — Automated EOD data foundation.** A scheduled GitHub Actions workflow downloads the NSE CM-UDiFF equity bhav copy and NSE PR index pack, updates the historical master files, and exports daily workbooks. Manual file input remains available as a fallback. The pipeline is being validated progressively; successful downloads do not by themselves prove full universe coverage or long-term source reliability.
+
+**Stage 2 — Index-level sector rotation V1.** The first calculation engine reads `data/index_master.csv` and creates 5/20/60-session absolute returns, relative strength versus Nifty 500, Leading/Improving/Weakening/Lagging phases, provisional sector scores, moving-average context and a broad-market regime view. Missing history is reported as `NOT AVAILABLE`. Sector breadth and stock-level leadership are later modules.
 
 ## Quick start
 
