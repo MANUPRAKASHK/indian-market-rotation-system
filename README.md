@@ -26,11 +26,13 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 5. Distinguish research rankings from actionable entry signals.
 6. Preserve dated snapshots and methodology versions for audit and backtesting.
 7. Record source provenance, data quality and limitations.
-8. Do not use unattended scraping of exchange websites unless permitted by the applicable terms or a licensed arrangement.
+8. Start with freely accessible official EOD data; measure its reliability before considering paid subscriptions.
+9. Never invent or silently substitute missing data. Show explicit data statuses and coverage.
+10. Do not use unattended scraping of exchange websites unless permitted by the applicable terms or a licensed arrangement.
 
 ## Project status
 
-**Stage 0 — repository and architecture setup.** Data-source permissions, field availability and refresh reliability must be validated before enabling scheduled production ingestion.
+**Stage 0 — repository, architecture and index-universe setup.** Free-data availability, access permissions, field completeness and refresh reliability must be validated before enabling scheduled production ingestion.
 
 ## Planned components
 
@@ -47,6 +49,7 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 - [Project scope](docs/PROJECT_SCOPE.md)
 - [V1 methodology](docs/METHODOLOGY_V1.md)
 - [Data governance](docs/DATA_GOVERNANCE.md)
+- [V1 data source strategy](docs/DATA_SOURCE_STRATEGY.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Important
