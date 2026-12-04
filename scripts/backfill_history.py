@@ -53,7 +53,15 @@ def main():
             bhav = ub.parse(bhav_raw)
             errors = ub.validate(bhav, day)
             if errors:
-                raise ValueError("Equity validation failed: " + "; ".join(errors))
+                message = "; ".join(errors)
+                # NSE's legacy fallback occasionally serves the previous
+                # session's file for the requested date. Do not mislabel it;
+                # record the mismatch and continue with the next session.
+                if any("file date" in error.lower() for error in errors):
+                    print(f"SKIP {day_text}: NSE returned a stale/mismatched archive: {message}")
+                    log.append((day_text, "SKIPPED", message))
+                    continue
+                raise ValueError("Equity validation failed: " + message)
 
             pr_raw = ix.download_pr(day)
             if pr_raw is None:
