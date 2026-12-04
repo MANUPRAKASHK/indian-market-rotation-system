@@ -1,0 +1,33 @@
+universe:
+  reference_date: "2026-12-04"
+  primary_provider: "NSE Indices"
+  register_file: "data/reference/index_universe.csv"
+  families:
+    broad_market:
+      primary_rotation_input: true
+      benchmark_indices: [NIFTY_50, NIFTY_500]
+      segment_indices: [NIFTY_MIDCAP_150, NIFTY_SMALLCAP_250, NIFTY_MICROCAP_250]
+    sectoral:
+      primary_rotation_input: true
+      consolidate_overlapping_indices: true
+    thematic:
+      primary_rotation_input: true
+      separate_from_sectoral_ranking: true
+    strategy:
+      primary_rotation_input: false
+      use_as_factor_style_context: true
+    bse_reference:
+      primary_rotation_input: false
+      use_for_cross_exchange_validation: true
+  activation_gate:
+    require_official_factsheet: true
+    require_methodology_version: true
+    require_launch_date: true
+    require_stable_index_code: true
+    require_history_availability_check: true
+    require_data_access_approval: true
+    require_overlap_group: true
+  historical_integrity:
+    preserve_point_in_time_constituents: true
+    flag_survivorship_bias_if_current_constituents_used: true
+    do_not_fabricate_prelaunch_history: true
