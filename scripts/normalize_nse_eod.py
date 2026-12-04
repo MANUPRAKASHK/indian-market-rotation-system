@@ -51,7 +51,7 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  out.loc[bad_date|bad_id|missing_ohlc|invalid_ohlc|bad_vol,"validation_status"]="REVIEW"
  if "isin" in out:
   out["data_status"]="AVAILABLE"
-  out.loc[out.isin.isna()|out.isin.astype("string").str.strip().eq(""),"data_status"]="PENDING VERIFICATION"
+  out.loc[out["isin"].isna()|out["isin"].astype("string").str.strip().eq(""),"data_status"]="PENDING VERIFICATION"
  else: out["data_status"]="NOT AVAILABLE"
  dup=out.duplicated(["trade_date","symbol","series"],keep=False)
  out.loc[dup,"validation_status"]="REVIEW"
