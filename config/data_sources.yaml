@@ -1,0 +1,43 @@
+# Free V1 Data Sources
+
+phase: free_data_validation
+paid_subscription: false
+
+nse_cash:
+  preferred_report: CM-UDiFF Common Bhavcopy Final
+  format: zip_csv
+  source_page: https://www.nseindia.com/all-reports
+  automated_download: disabled_pending_terms_review
+  normalizer: scripts/normalize_nse_eod.py
+
+nse_full_bhavcopy:
+  report: Full Bhavcopy and Security Deliverable data
+  format: csv
+  source_page: https://www.nseindia.com/all-reports
+  status: supplementary_pending_validation
+
+nse_security_master:
+  report: CM-MII Security File
+  format: gz_csv
+  source_page: https://www.nseindia.com/all-reports
+  status: pending_schema_validation
+
+nse_sme:
+  report: SME Bhavcopy
+  format: csv
+  source_page: https://www.nseindia.com/all-reports
+  status: separate_parser_required
+
+nse_indices:
+  report: Index reports
+  source_page: https://www.nseindia.com/all-reports
+  status: pending_identification_and_schema_validation
+
+missing_data_policy:
+  do_not_fill_with_zero: true
+  statuses:
+    - NOT AVAILABLE
+    - NOT PUBLISHED
+    - PENDING VERIFICATION
+    - NOT APPLICABLE
+    - SOURCE UNAVAILABLE
