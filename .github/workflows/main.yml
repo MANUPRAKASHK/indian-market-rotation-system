@@ -17,6 +17,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   update:
@@ -32,9 +34,6 @@ jobs:
         run: python -m pytest -q
       - name: Backfill historical range
         if: ${{ github.event.inputs.backfill_start != '' || github.event.inputs.backfill_end != '' }}
-        env:
-          GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
-          GSHEET_ID: ${{ secrets.GSHEET_ID }}
         run: |
           if [ -z "${{ github.event.inputs.backfill_start }}" ] || [ -z "${{ github.event.inputs.backfill_end }}" ]; then
             echo "Both backfill_start and backfill_end are required."
@@ -43,9 +42,6 @@ jobs:
           python scripts/backfill_history.py --start "${{ github.event.inputs.backfill_start }}" --end "${{ github.event.inputs.backfill_end }}"
       - name: Fetch single day
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
-        env:
-          GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
-          GSHEET_ID: ${{ secrets.GSHEET_ID }}
         run: |
           if [ -n "${{ github.event.inputs.date }}" ]; then
             python scripts/update_bhav.py --date "${{ github.event.inputs.date }}"
@@ -71,14 +67,22 @@ jobs:
           git diff --cached --quiet || git commit -m "Update market data and sector rotation $(date -u +%F)"
           git pull --rebase origin main
           git push
-      - name: Publish Google Sheets dashboard
-        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
-        env:
-          GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
-          GSHEET_ID: ${{ secrets.GSHEET_ID }}
-        run: |
-          if [ -z "$GSHEET_ID" ] || [ -z "$GSHEET_CREDENTIALS" ]; then
-            echo "Google Sheets publishing skipped: configure GSHEET_ID and GSHEET_CREDENTIALS repository secrets."
-          else
-            python scripts/publish_google_sheet.py
-          fi
+
+  deploy-dashboard:
+    needs: update
+    if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
