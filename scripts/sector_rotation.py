@@ -198,6 +198,7 @@ def main():
     Path(args.out_csv).parent.mkdir(parents=True, exist_ok=True)
     rotation.to_csv(args.out_csv, index=False)
     with pd.ExcelWriter(args.out_xlsx, engine="openpyxl") as writer:
+        rotation.to_excel(writer, sheet_name="All_Indices", index=False)
         rotation[rotation["CATEGORY"] == "Sector"].to_excel(writer, sheet_name="Sector_Rotation", index=False)
         rotation[rotation["CATEGORY"] == "Thematic"].to_excel(writer, sheet_name="Thematic_Rotation", index=False)
         rotation[rotation["CATEGORY"].isin(["Broad", "Market-cap"])].to_excel(writer, sheet_name="Market_Context", index=False)
