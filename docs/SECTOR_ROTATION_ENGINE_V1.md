@@ -49,3 +49,17 @@ python scripts/sector_rotation.py
 ```
 
 Run after `scripts/index_daily.py` has updated `data/index_master.csv`.
+
+
+## V1.1 — full selected-index coverage
+
+The daily capture list contains 73 selected NSE indices: 10 Broad, 9 Market-cap,
+25 Sector and 29 Thematic. The rotation engine calculates percentile scores and
+ranks separately within each category. This makes thematic and market-segment
+leadership visible without mixing those families into the pure sector ranking.
+
+The workbook contains an `All_Indices` sheet for the complete 73-index view,
+plus dedicated `Sector_Rotation`, `Thematic_Rotation` and `Market_Context`
+sheets. Scores remain unavailable until both 5-session and 20-session relative
+strength are available; 60-session data joins the score when sufficient history
+has accumulated. No unavailable values are replaced with zero.
