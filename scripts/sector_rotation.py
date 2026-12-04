@@ -89,40 +89,36 @@ def calculate_rotation(master):
 
     rows["ROTATION_PHASE"] = rows.apply(quadrant, axis=1)
 
-    # Cross-sectional percentile scores. A score is withheld until both the
-    # 5D and 20D relative-strength inputs exist. 60D joins when available.
-    sector_mask = rows["CATEGORY"].eq("Sector")
-    sector_rows = rows.loc[sector_mask].copy()
-    percentile_columns = {}
-    for window in WINDOWS:
-        col = f"RS_{window}D_PP"
-        values = sector_rows[col]
-        if values.notna().any():
-            percentile_columns[window] = values.rank(pct=True, method="average") * 100
-        else:
-            percentile_columns[window] = pd.Series(index=sector_rows.index, dtype="float64")
-
-    score_values, coverage_values, score_status = {}, {}, {}
-    for idx, row in sector_rows.iterrows():
-        available = [w for w in WINDOWS if pd.notna(row.get(f"RS_{w}D_PP"))]
-        coverage = sum(SCORE_WEIGHTS[w] for w in available) * 100
-        coverage_values[idx] = round(coverage, 1)
-        if 5 not in available or 20 not in available:
-            score_values[idx] = pd.NA
-            score_status[idx] = "NOT AVAILABLE"
-            continue
-        weight_sum = sum(SCORE_WEIGHTS[w] for w in available)
-        score = sum(SCORE_WEIGHTS[w] * percentile_columns[w].get(idx, 0) for w in available) / weight_sum
-        score_values[idx] = round(float(score), 2)
-        score_status[idx] = "ACTIVE" if 60 in available else "PROVISIONAL"
-
+    # Calculate percentile scores separately inside each index category.
+    # This keeps Broad, Market-cap, Sector and Thematic comparisons independent.
     rows["ROTATION_SCORE"] = pd.NA
     rows["SCORE_COVERAGE_PCT"] = pd.NA
     rows["SCORE_STATUS"] = "NOT APPLICABLE"
-    for idx in sector_rows.index:
-        rows.loc[idx, "ROTATION_SCORE"] = score_values[idx]
-        rows.loc[idx, "SCORE_COVERAGE_PCT"] = coverage_values[idx]
-        rows.loc[idx, "SCORE_STATUS"] = score_status[idx]
+    rows["CATEGORY_RANK"] = pd.NA
+    for category in rows["CATEGORY"].dropna().unique():
+        family = rows[rows["CATEGORY"].eq(category)].copy()
+        percentiles = {}
+        for window in WINDOWS:
+            col = f"RS_{window}D_PP"
+            values = family[col]
+            percentiles[window] = values.rank(pct=True, method="average") * 100 if values.notna().any() else pd.Series(index=family.index, dtype="float64")
+        for idx, row in family.iterrows():
+            available = [w for w in WINDOWS if pd.notna(row.get(f"RS_{w}D_PP"))]
+            rows.loc[idx, "SCORE_COVERAGE_PCT"] = round(sum(SCORE_WEIGHTS[w] for w in available) * 100, 1)
+            if 5 not in available or 20 not in available:
+                rows.loc[idx, "SCORE_STATUS"] = "NOT AVAILABLE"
+                continue
+            weight_sum = sum(SCORE_WEIGHTS[w] for w in available)
+            score = sum(SCORE_WEIGHTS[w] * percentiles[w].get(idx, 0) for w in available) / weight_sum
+            rows.loc[idx, "ROTATION_SCORE"] = round(float(score), 2)
+            rows.loc[idx, "SCORE_STATUS"] = "ACTIVE" if 60 in available else "PROVISIONAL"
+        ranked = rows.loc[family.index, "ROTATION_SCORE"].dropna().rank(ascending=False, method="min")
+        rows.loc[ranked.index, "CATEGORY_RANK"] = ranked
+
+    sector_mask = rows["CATEGORY"].eq("Sector")
+    rows["SECTOR_RANK"] = pd.NA
+    sector_ranked = rows.loc[sector_mask, "ROTATION_SCORE"].dropna().rank(ascending=False, method="min")
+    rows.loc[sector_ranked.index, "SECTOR_RANK"] = sector_ranked
 
     rows["TREND_STATUS"] = NA
     has_sma20 = rows["SMA_20D"].notna()
@@ -138,7 +134,7 @@ def calculate_rotation(master):
     ordered = [
         "AS_OF_DATE", "INDEX", "CATEGORY", "CLOSE", "RETURN_5D_PCT", "RS_5D_PP",
         "RETURN_20D_PCT", "RS_20D_PP", "RETURN_60D_PCT", "RS_60D_PP",
-        "ROTATION_PHASE", "ROTATION_SCORE", "SECTOR_RANK", "SCORE_COVERAGE_PCT",
+        "ROTATION_PHASE", "ROTATION_SCORE", "CATEGORY_RANK", "SECTOR_RANK", "SCORE_COVERAGE_PCT",
         "SCORE_STATUS", "SMA_20D", "CLOSE_VS_SMA_20D_PCT", "SMA_50D",
         "CLOSE_VS_SMA_50D_PCT", "SMA_200D", "CLOSE_VS_SMA_200D_PCT",
         "TREND_STATUS", "HISTORY_DAYS",
