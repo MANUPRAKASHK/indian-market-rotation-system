@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local data and databases
+data/
+*.duckdb
+*.db
+*.parquet
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Generated reports
+reports/generated/
+*.xlsx
+*.csv
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
