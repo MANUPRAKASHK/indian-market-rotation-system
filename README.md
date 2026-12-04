@@ -32,7 +32,7 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 
 ## Current build stage
 
-**Stage 1 — EOD data foundation.** The first NSE EOD normalizer is committed. It accepts a manually downloaded supported CSV/ZIP file, standardizes key OHLCV fields, performs basic validation and writes Parquet. It is an initial parser and must be tested against actual NSE downloads before production use. Automated downloading and scheduled jobs remain disabled.
+**Stage 1 — EOD data foundation.** The NSE CM-UDiFF EOD normalizer is committed with synthetic tests. It accepts a manually downloaded official ZIP/CSV, standardizes OHLCV fields, records the source SHA-256, flags invalid/duplicate rows and writes Parquet. It still requires validation against actual NSE downloads. Automated downloading and scheduled jobs remain disabled.
 
 ## Quick start
 
@@ -45,7 +45,7 @@ pip install -r requirements.txt
 Normalize a downloaded NSE EOD file:
 
 ```bash
-python scripts/normalize_nse_eod.py path/to/bhavcopy.zip --out data/processed/nse_eod.parquet
+python scripts/normalize_nse_eod.py path/to/CM-UDiFF-bhavcopy.zip --out data/processed/nse_cm_eod.parquet
 ```
 
 Run tests:
