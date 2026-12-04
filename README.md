@@ -62,7 +62,7 @@ pytest -q
 - DuckDB + Parquet historical store.
 - YAML configuration for data sources, benchmarks, index families and scoring.
 - GitHub Actions orchestration after source access and reliability validation.
-- Excel/Google Sheets dashboard export.
+- Free browser dashboard hosted on GitHub Pages; Excel exports remain available for deeper analysis.
 - Daily EOD monitoring and weekly structural review.
 - Historical testing and controlled calibration.
 
