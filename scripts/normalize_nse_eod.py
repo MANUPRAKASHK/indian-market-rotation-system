@@ -37,7 +37,15 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  if missing: raise ValueError("Unrecognised NSE UDiFF layout. Missing required fields: "+", ".join(missing)+". Source headers: "+", ".join(map(str,raw.columns)))
  out=pd.DataFrame(index=raw.index)
  for target,source in selected.items(): out[target]=raw[source]
- out["trade_date"]=pd.to_datetime(out["trade_date"],errors="coerce",dayfirst=True).dt.date
+ # Parse ISO dates explicitly before applying NSE's day-first convention to other formats.
+ date_text=out["trade_date"].astype("string").str.strip()
+ iso_mask=date_text.str.match(r"^\\d{4}-\\d{2}-\\d{2}",na=False)
+ parsed_dates=pd.Series(pd.NaT,index=out.index,dtype="datetime64[ns]")
+ if iso_mask.any():
+  parsed_dates.loc[iso_mask]=pd.to_datetime(date_text.loc[iso_mask],errors="coerce",format="ISO8601")
+ if (~iso_mask).any():
+  parsed_dates.loc[~iso_mask]=pd.to_datetime(date_text.loc[~iso_mask],errors="coerce",dayfirst=True,format="mixed")
+ out["trade_date"]=parsed_dates.dt.date
  for c in ["symbol","series"]: out[c]=out[c].astype("string").str.strip().str.upper()
  for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
   if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
