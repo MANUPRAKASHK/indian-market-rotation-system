@@ -50,6 +50,8 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 - [V1 methodology](docs/METHODOLOGY_V1.md)
 - [Data governance](docs/DATA_GOVERNANCE.md)
 - [V1 data source strategy](docs/DATA_SOURCE_STRATEGY.md)
+- [Industry mapping master](docs/INDUSTRY_MAPPING_MASTER.md)
+- [Industry mapping rules](docs/INDUSTRY_MAPPING_RULES.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Important
