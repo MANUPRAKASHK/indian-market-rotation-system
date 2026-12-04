@@ -30,16 +30,36 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 9. Never invent or silently substitute missing data. Show explicit data statuses and coverage.
 10. Do not use unattended scraping of exchange websites unless permitted by the applicable terms or a licensed arrangement.
 
-## Project status
+## Current build stage
 
-**Stage 0 — repository, architecture and index-universe setup.** Free-data availability, access permissions, field completeness and refresh reliability must be validated before enabling scheduled production ingestion.
+**Stage 1 — EOD data foundation.** The first NSE EOD normalizer is committed. It accepts a manually downloaded supported CSV/ZIP file, standardizes key OHLCV fields, performs basic validation and writes Parquet. It is an initial parser and must be tested against actual NSE downloads before production use. Automated downloading and scheduled jobs remain disabled.
+
+## Quick start
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Normalize a downloaded NSE EOD file:
+
+```bash
+python scripts/normalize_nse_eod.py path/to/bhavcopy.zip --out data/processed/nse_eod.parquet
+```
+
+Run tests:
+
+```bash
+pytest -q
+```
 
 ## Planned components
 
-- Python research and calculation pipeline.
+- Python ingestion, validation and calculation pipeline.
 - DuckDB + Parquet historical store.
-- YAML configuration for benchmarks, index families, custom industries and scoring.
-- GitHub Actions orchestration after data-source validation.
+- YAML configuration for data sources, benchmarks, index families and scoring.
+- GitHub Actions orchestration after source access and reliability validation.
 - Excel/Google Sheets dashboard export.
 - Daily EOD monitoring and weekly structural review.
 - Historical testing and controlled calibration.
@@ -50,8 +70,7 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 - [V1 methodology](docs/METHODOLOGY_V1.md)
 - [Data governance](docs/DATA_GOVERNANCE.md)
 - [V1 data source strategy](docs/DATA_SOURCE_STRATEGY.md)
-- [Industry mapping master](docs/INDUSTRY_MAPPING_MASTER.md)
-- [Industry mapping rules](docs/INDUSTRY_MAPPING_RULES.md)
+- [First EOD build](docs/FIRST_BUILD_EOD.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Important
