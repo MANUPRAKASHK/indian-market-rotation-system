@@ -12,6 +12,11 @@ def test_udiff_headers_and_values():
  assert r.loc[0,"close"]==1510 and r.loc[0,"volume"]==100000
  assert r.loc[0,"validation_status"]=="VALID" and r.loc[0,"source_sha256"]=="abc"
 
+def test_day_first_nse_date_format():
+ x=sample(); x["TradDt"]="03/12/2026"
+ r=normalize_frame(x)
+ assert set(r.trade_date)=={pd.Timestamp("2026-12-03").date()}
+
 def test_invalid_ohlc_flagged_not_repaired():
  x=sample(); x.loc[0,"HghPric"]=1400
  r=normalize_frame(x)
