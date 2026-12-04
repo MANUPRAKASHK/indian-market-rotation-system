@@ -71,3 +71,14 @@ jobs:
           git diff --cached --quiet || git commit -m "Update market data and sector rotation $(date -u +%F)"
           git pull --rebase origin main
           git push
+      - name: Publish Google Sheets dashboard
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+        env:
+          GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
+          GSHEET_ID: ${{ secrets.GSHEET_ID }}
+        run: |
+          if [ -z "$GSHEET_ID" ] || [ -z "$GSHEET_CREDENTIALS" ]; then
+            echo "Google Sheets publishing skipped: configure GSHEET_ID and GSHEET_CREDENTIALS repository secrets."
+          else
+            python scripts/publish_google_sheet.py
+          fi
