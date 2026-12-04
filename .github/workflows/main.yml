@@ -6,7 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: "Trade date YYYY-MM-DD (blank = latest)"
+        description: "Single trade date YYYY-MM-DD (leave blank for latest)"
+        required: false
+      backfill_start:
+        description: "Historical backfill start date YYYY-MM-DD (e.g. 2026-11-01)"
+        required: false
+      backfill_end:
+        description: "Historical backfill end date YYYY-MM-DD (e.g. 2026-12-04)"
         required: false
 
 permissions:
@@ -24,7 +30,19 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run calculation tests
         run: python -m pytest -q
-      - name: Fetch and update data
+      - name: Backfill historical range
+        if: ${{ github.event.inputs.backfill_start != '' || github.event.inputs.backfill_end != '' }}
+        env:
+          GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
+          GSHEET_ID: ${{ secrets.GSHEET_ID }}
+        run: |
+          if [ -z "${{ github.event.inputs.backfill_start }}" ] || [ -z "${{ github.event.inputs.backfill_end }}" ]; then
+            echo "Both backfill_start and backfill_end are required."
+            exit 1
+          fi
+          python scripts/backfill_history.py --start "${{ github.event.inputs.backfill_start }}" --end "${{ github.event.inputs.backfill_end }}"
+      - name: Fetch single day
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         env:
           GSHEET_CREDENTIALS: ${{ secrets.GSHEET_CREDENTIALS }}
           GSHEET_ID: ${{ secrets.GSHEET_ID }}
@@ -34,7 +52,8 @@ jobs:
           else
             python scripts/update_bhav.py
           fi
-      - name: Index data and daily analysis
+      - name: Index single day
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: |
           if [ -n "${{ github.event.inputs.date }}" ]; then
             python scripts/index_daily.py --date "${{ github.event.inputs.date }}"
@@ -42,6 +61,7 @@ jobs:
             python scripts/index_daily.py
           fi
       - name: Calculate sector rotation
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/sector_rotation.py
       - name: Commit changes
         run: |
