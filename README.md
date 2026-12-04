@@ -73,7 +73,8 @@ pytest -q
 - [Data governance](docs/DATA_GOVERNANCE.md)
 - [V1 data source strategy](docs/DATA_SOURCE_STRATEGY.md)
 - [First EOD build](docs/FIRST_BUILD_EOD.md)
-- [Roadmap](docs/ROADMAP.md)\n- [Google Sheets dashboard setup](docs/GOOGLE_SHEETS_SETUP.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Free dashboard setup](docs/DASHBOARD_SETUP.md)
 
 ## Important
 
