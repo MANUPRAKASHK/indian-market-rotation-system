@@ -1,0 +1,23 @@
+# Source registry placeholders. Populate only after verifying official source,
+# current methodology/version, access permission and retrieval reliability.
+index_catalogue:
+  provider: NSE Indices
+  source_url: https://www.niftyindices.com/
+  status: verify_before_ingestion
+
+exchange_market_data:
+  provider: NSE / BSE or approved licensed vendor
+  source_url: https://www.nseindia.com/
+  status: access_and_licence_review_required
+
+regulatory_sources:
+  sebi: https://www.sebi.gov.in/
+  nse_circulars: https://www.nseindia.com/
+  bse_notices: https://www.bseindia.com/
+  status: official_publication_register_to_be_built
+
+rules:
+  - Never assume an endpoint is approved for unattended scraping.
+  - Store source URL, retrieval timestamp, methodology version and effective date.
+  - Verify current index names, codes, launch dates and constituent rules before loading.
+  - Keep official indices separate from custom industry baskets.
