@@ -1,130 +1,72 @@
-"""Normalize manually downloaded NSE cash-market EOD files.
-
-This first-stage tool deliberately does not scrape NSE. Download the official
-report through the permitted NSE public-report workflow, then pass the file
-(or ZIP) to this script. Original source files remain untouched.
+"""Normalize manually downloaded NSE CM UDiFF Common Bhavcopy ZIP/CSV files.
+No network access or exchange scraping is performed.
 """
 from __future__ import annotations
-
-import argparse
-import io
-import re
-import zipfile
+import argparse, hashlib, zipfile
 from pathlib import Path
-
 import pandas as pd
 
 ALIASES = {
-    "trade_date": ["TradDt", "TRADE_DATE", "DATE1", "Date"],
-    "symbol": ["TckrSymb", "SYMBOL", "Symbol"],
-    "series": ["SctySrs", "SERIES", "Series"],
-    "isin": ["ISIN", "ISINCode", "ISIN_CODE"],
-    "open": ["OpnPric", "OPEN_PRICE", "Open Price", "OPEN"],
-    "high": ["HghPric", "HIGH_PRICE", "High Price", "HIGH"],
-    "low": ["LwPric", "LOW_PRICE", "Low Price", "LOW"],
-    "close": ["ClsPric", "CLOSE_PRICE", "Close Price", "CLOSE"],
-    "prev_close": ["PrvsClsgPric", "PREV_CLOSE", "Prev Close"],
-    "volume": ["TtlTradgVol", "TTL_TRDQNTY", "TOTTRDQTY", "Total Traded Quantity"],
-    "turnover": ["TtlTrfVal", "TURNOVER_LACS", "TOTTRDVAL", "Turnover"],
-    "trades": ["TtlNbOfTxsExctd", "NO_OF_TRADES", "TOTALTRADES", "No. of Trades"],
-    "vwap": ["VWAP", "AvgPric", "AVG_PRICE", "Average Price"],
-}
+ "trade_date":["TradDt","TRADE_DATE","DATE1","Date"], "symbol":["TckrSymb","SYMBOL","Symbol"],
+ "series":["SctySrs","SERIES","Series"], "isin":["ISIN","ISINCode","ISIN_CODE"],
+ "open":["OpnPric","OPEN_PRICE","Open Price","OPEN"], "high":["HghPric","HIGH_PRICE","High Price","HIGH"],
+ "low":["LwPric","LOW_PRICE","Low Price","LOW"], "close":["ClsPric","CLOSE_PRICE","Close Price","CLOSE"],
+ "prev_close":["PrvsClsgPric","PREV_CLOSE","Prev Close"],
+ "volume":["TtlTradgVol","TTL_TRDQNTY","TOTTRDQTY","Total Traded Quantity"],
+ "turnover":["TtlTrfVal","TURNOVER_LACS","TOTTRDVAL","Turnover"],
+ "trades":["TtlNbOfTxsExctd","NO_OF_TRADES","TOTALTRADES","No. of Trades"],
+ "vwap":["VWAP","AvgPric","AVG_PRICE","Average Price"]}
+REQUIRED=["trade_date","symbol","series","open","high","low","close","volume"]
 
-REQUIRED = ["trade_date", "symbol", "series", "open", "high", "low", "close", "volume"]
+def read_source(path: Path):
+ if path.suffix.lower()==".zip":
+  with zipfile.ZipFile(path) as z:
+   names=[n for n in z.namelist() if n.lower().endswith(".csv")]
+   if not names: raise ValueError("ZIP contains no CSV file.")
+   preferred=[n for n in names if "bhavcopy_nse_cm" in n.lower()]
+   member=max(preferred or names,key=lambda n:z.getinfo(n).file_size)
+   with z.open(member) as f: return pd.read_csv(f),member
+ return pd.read_csv(path),path.name
 
+def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha256="NOT AVAILABLE"):
+ lookup={str(c).strip().lower():c for c in raw.columns}; selected={}
+ for target,aliases in ALIASES.items():
+  for alias in aliases:
+   if alias.lower() in lookup: selected[target]=lookup[alias.lower()]; break
+ missing=[x for x in REQUIRED if x not in selected]
+ if missing: raise ValueError("Unrecognised NSE UDiFF layout. Missing required fields: "+", ".join(missing)+". Source headers: "+", ".join(map(str,raw.columns)))
+ out=pd.DataFrame(index=raw.index)
+ for target,source in selected.items(): out[target]=raw[source]
+ out["trade_date"]=pd.to_datetime(out["trade_date"],errors="coerce",dayfirst=True).dt.date
+ for c in ["symbol","series"]: out[c]=out[c].astype("string").str.strip().str.upper()
+ for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
+  if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
+ out["source_file"]=source_file; out["source_sha256"]=source_sha256
+ out["source_status"]="AVAILABLE"; out["validation_status"]="VALID"
+ bad_date=out.trade_date.isna()
+ bad_id=out.symbol.isna()|out.symbol.eq("")|out.series.isna()|out.series.eq("")
+ missing_ohlc=out[["open","high","low","close"]].isna().any(axis=1)
+ invalid_ohlc=(out.high<out[["open","low","close"]].max(axis=1))|(out.low>out[["open","high","close"]].min(axis=1))|(out[["open","high","low","close"]]<=0).any(axis=1)
+ bad_vol=out.volume.isna()|(out.volume<0)
+ out.loc[bad_date|bad_id|missing_ohlc|invalid_ohlc|bad_vol,"validation_status"]="REVIEW"
+ if "isin" in out:
+  out["data_status"]="AVAILABLE"
+  out.loc[out.isin.isna()|out.isin.astype("string").str.strip().eq(""),"data_status"]="PENDING VERIFICATION"
+ else: out["data_status"]="NOT AVAILABLE"
+ dup=out.duplicated(["trade_date","symbol","series"],keep=False)
+ out.loc[dup,"validation_status"]="REVIEW"
+ out=out.drop_duplicates(["trade_date","symbol","series"],keep="last")
+ return out.sort_values(["trade_date","symbol","series"],na_position="last").reset_index(drop=True)
 
-def _clean_name(value: object) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(value).strip().lower())
-
-
-def _read_source(path: Path) -> pd.DataFrame:
-    if path.suffix.lower() == ".zip":
-        with zipfile.ZipFile(path) as archive:
-            candidates = [n for n in archive.namelist() if n.lower().endswith(".csv")]
-            if not candidates:
-                raise ValueError("ZIP contains no CSV file.")
-            # Prefer the largest CSV, normally the final bhavcopy payload.
-            member = max(candidates, key=lambda n: archive.getinfo(n).file_size)
-            with archive.open(member) as handle:
-                return pd.read_csv(handle)
-    return pd.read_csv(path)
-
-
-def normalize_frame(raw: pd.DataFrame) -> pd.DataFrame:
-    lookup = {_clean_name(c): c for c in raw.columns}
-    selected = {}
-    for target, candidates in ALIASES.items():
-        for candidate in candidates:
-            key = _clean_name(candidate)
-            if key in lookup:
-                selected[target] = lookup[key]
-                break
-
-    missing = [name for name in REQUIRED if name not in selected]
-    if missing:
-        raise ValueError(
-            "Unrecognised NSE file layout. Missing required fields: "
-            + ", ".join(missing)
-            + ". Source headers: "
-            + ", ".join(map(str, raw.columns))
-        )
-
-    out = pd.DataFrame()
-    for target, source in selected.items():
-        out[target] = raw[source]
-
-    out["trade_date"] = pd.to_datetime(out["trade_date"], errors="coerce", dayfirst=True).dt.date
-    out["symbol"] = out["symbol"].astype("string").str.strip().str.upper()
-    out["series"] = out["series"].astype("string").str.strip().str.upper()
-
-    numeric = ["open", "high", "low", "close", "prev_close", "volume", "turnover", "trades", "vwap"]
-    for column in numeric:
-        if column in out:
-            out[column] = pd.to_numeric(
-                out[column].astype("string").str.replace(",", "", regex=False),
-                errors="coerce",
-            )
-
-    out["source_status"] = "AVAILABLE"
-    out.loc[out["trade_date"].isna(), "source_status"] = "NOT AVAILABLE"
-    out.loc[out["symbol"].isna() | out["symbol"].eq(""), "source_status"] = "NOT AVAILABLE"
-
-    out["validation_status"] = "VALID"
-    bad_date = out["trade_date"].isna()
-    bad_identity = out["symbol"].isna() | out["symbol"].eq("")
-    missing_ohlc = out[["open", "high", "low", "close"]].isna().any(axis=1)
-    invalid_ohlc = (
-        (out["high"] < out[["open", "low", "close"]].max(axis=1))
-        | (out["low"] > out[["open", "high", "close"]].min(axis=1))
-        | (out[["open", "high", "low", "close"]] <= 0).any(axis=1)
-    )
-    bad_volume = out["volume"].isna() | (out["volume"] < 0)
-    out.loc[bad_date | bad_identity | missing_ohlc | invalid_ohlc | bad_volume, "validation_status"] = "REVIEW"
-
-    out["data_status"] = "AVAILABLE"
-    out.loc[out["isin"].isna() if "isin" in out else pd.Series(False, index=out.index), "data_status"] = "PENDING VERIFICATION"
-
-    out = out.drop_duplicates(subset=["trade_date", "symbol", "series"], keep="last")
-    return out.sort_values(["trade_date", "symbol", "series"], na_position="last").reset_index(drop=True)
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Downloaded NSE CSV or ZIP")
-    parser.add_argument("--out", type=Path, default=Path("data/processed/nse_eod.parquet"))
-    args = parser.parse_args()
-
-    raw = _read_source(args.source)
-    normalized = normalize_frame(raw)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    normalized.to_parquet(args.out, index=False)
-
-    print(f"Input rows: {len(raw)}")
-    print(f"Output rows: {len(normalized)}")
-    print(f"Valid rows: {(normalized['validation_status'] == 'VALID').sum()}")
-    print(f"Review rows: {(normalized['validation_status'] == 'REVIEW').sum()}")
-    print(f"Output: {args.out}")
-
-
-if __name__ == "__main__":
-    main()
+def main():
+ p=argparse.ArgumentParser(description=__doc__)
+ p.add_argument("source",type=Path,help="Downloaded NSE UDiFF CSV or ZIP")
+ p.add_argument("--out",type=Path,default=Path("data/processed/nse_cm_eod.parquet"))
+ a=p.parse_args()
+ if not a.source.exists(): p.error(f"Source file not found: {a.source}")
+ digest=hashlib.sha256(a.source.read_bytes()).hexdigest()
+ raw,member=read_source(a.source); out=normalize_frame(raw,member,digest)
+ a.out.parent.mkdir(parents=True,exist_ok=True); out.to_parquet(a.out,index=False)
+ print(f"Source SHA-256: {digest}\nInput rows: {len(raw)}\nOutput rows: {len(out)}")
+ print(f"Valid rows: {(out.validation_status=='VALID').sum()}\nReview rows: {(out.validation_status=='REVIEW').sum()}\nOutput: {a.out}")
+if __name__=="__main__": main()
