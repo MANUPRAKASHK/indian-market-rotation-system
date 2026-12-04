@@ -39,7 +39,7 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  for target,source in selected.items(): out[target]=raw[source]
  # Parse ISO dates explicitly before applying NSE's day-first convention to other formats.
  date_text=out["trade_date"].astype("string").str.strip()
- iso_mask=date_text.str.match(r"^\\d{4}-\\d{2}-\\d{2}",na=False)
+ iso_mask=date_text.str.match(r"^\d{4}-\d{2}-\d{2}",na=False)
  parsed_dates=pd.Series(pd.NaT,index=out.index,dtype="datetime64[ns]")
  if iso_mask.any():
   parsed_dates.loc[iso_mask]=pd.to_datetime(date_text.loc[iso_mask],errors="coerce",format="ISO8601")
