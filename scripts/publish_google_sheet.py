@@ -153,9 +153,9 @@ def publish():
     dashboard.update(values=grid, range_name="A1", value_input_option="USER_ENTERED")
     dashboard.merge_cells("A1:J1")
     dashboard.merge_cells("A2:J2")
-    dashboard.merge_cells("G6:J6")
-    dashboard.merge_cells("B17:J17")
-    dashboard.merge_cells("B18:J18")
+    dashboard.merge_cells("H6:J6")
+    dashboard.merge_cells("B23:J23")
+    dashboard.merge_cells("B24:J24")
     dashboard.format("A1:J1", {
         "backgroundColor": {"red": 0.07, "green": 0.14, "blue": 0.25},
         "textFormat": {"foregroundColor": {"red": 1, "green": 1, "blue": 1}, "bold": True, "fontSize": 18},
