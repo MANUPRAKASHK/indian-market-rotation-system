@@ -103,7 +103,23 @@ def main():
     pd.DataFrame(log, columns=["DATE", "STATUS", "DETAIL"]).to_csv(log_path, index=False)
     print(f"\nBackfill complete: {captured} sessions captured from {start} to {end}.")
     print(f"Backfill log: {log_path}")
-    sr.main()
+    master = sr.load_master()
+    rotation = sr.calculate_rotation(master)
+    regime = sr.market_regime(rotation)
+    status = sr.data_status(master, rotation)
+    sr.CSV_OUT.parent.mkdir(parents=True, exist_ok=True)
+    rotation.to_csv(sr.CSV_OUT, index=False)
+    with pd.ExcelWriter(sr.XLSX_OUT, engine="openpyxl") as writer:
+        rotation.to_excel(writer, sheet_name="All_Indices", index=False)
+        rotation[rotation["CATEGORY"] == "Sector"].to_excel(writer, sheet_name="Sector_Rotation", index=False)
+        rotation[rotation["CATEGORY"] == "Thematic"].to_excel(writer, sheet_name="Thematic_Rotation", index=False)
+        rotation[rotation["CATEGORY"].isin(["Broad", "Market-cap"])].to_excel(writer, sheet_name="Market_Context", index=False)
+        regime.to_excel(writer, sheet_name="Market_Regime", index=False)
+        status.to_excel(writer, sheet_name="Data_Status", index=False)
+    print(f"Latest date: {rotation['AS_OF_DATE'].iloc[0]}")
+    print(f"Selected index rows: {len(rotation)}")
+    print(f"Rotation CSV: {sr.CSV_OUT}")
+    print(f"Rotation workbook: {sr.XLSX_OUT}")
     return 0
 
 
