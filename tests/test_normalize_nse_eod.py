@@ -1,0 +1,31 @@
+import pandas as pd
+import pytest
+from scripts.normalize_nse_eod import normalize_frame
+
+def sample():
+ return pd.DataFrame({"TradDt":["2026-12-03","2026-12-03"],"TckrSymb":["RELIANCE","TCS"],"SctySrs":["EQ","EQ"],"ISIN":["INE002A01018","INE467B01029"],"OpnPric":[1500,3000],"HghPric":[1520,3020],"LwPric":[1490,2990],"ClsPric":[1510,3010],"PrvsClsgPric":[1505,2995],"TtlTradgVol":[100000,200000],"TtlTrfVal":[151000000,602000000],"TtlNbOfTxsExctd":[1000,2000]})
+
+def test_udiff_headers_and_values():
+ r=normalize_frame(sample(),"sample.csv","abc")
+ assert list(r.symbol)==["RELIANCE","TCS"]
+ assert r.loc[0,"trade_date"]==pd.Timestamp("2026-12-03").date()
+ assert r.loc[0,"close"]==1510 and r.loc[0,"volume"]==100000
+ assert r.loc[0,"validation_status"]=="VALID" and r.loc[0,"source_sha256"]=="abc"
+
+def test_invalid_ohlc_flagged_not_repaired():
+ x=sample(); x.loc[0,"HghPric"]=1400
+ r=normalize_frame(x)
+ assert r.loc[r.symbol=="RELIANCE","validation_status"].iloc[0]=="REVIEW"
+
+def test_duplicate_instrument_date_flagged_then_deduplicated():
+ x=sample(); x.loc[1,"TckrSymb"]="RELIANCE"
+ r=normalize_frame(x)
+ assert len(r)==1 and r.loc[0,"validation_status"]=="REVIEW"
+
+def test_missing_optional_isin_explicit():
+ r=normalize_frame(sample().drop(columns=["ISIN"]))
+ assert set(r.data_status)=={"NOT AVAILABLE"}
+
+def test_unknown_layout_fails_loudly():
+ with pytest.raises(ValueError,match="Missing required fields"):
+  normalize_frame(pd.DataFrame({"unknown":[1]}))
