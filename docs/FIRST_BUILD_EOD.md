@@ -1,57 +1,36 @@
-# First Working Build — EOD Data Foundation
+# NSE CM UDiFF EOD ingestion — V1
 
-## Scope of this first step
+## Selected source
+Use **CM-UDiFF Common Bhavcopy Final (ZIP)** from the official NSE All Reports page:
+https://www.nseindia.com/all-reports
 
-Build the smallest useful data foundation before expanding taxonomy, sector mapping or scoring.
+NSE marks the legacy CM Bhavcopy CSV and CM Common Bhavcopy as discontinued. This project uses the UDiFF final ZIP instead.
 
-1. Start with NSE cash-market daily EOD files.
-2. Use the official UDiFF Common Bhavcopy as the preferred stock-level input where available.
-3. Keep SME EOD data as a separate input until its layout is independently verified.
-4. Accept manually downloaded CSV/ZIP files first. This avoids assuming that a public web page permits unattended scraping.
-5. Normalize records into a consistent OHLCV schema and Parquet output.
-6. Retain the original downloaded file unchanged and record its retrieval date/source separately.
+## V1 operating mode
+- Free-data-first.
+- Manually download the official report while validating source reliability and applicable terms.
+- No automated NSE scraping or scheduled download is enabled.
+- The original ZIP remains unchanged.
+- Record the selected CSV member and SHA-256 digest in normalized records.
+- Normalize cash-market OHLCV into Parquet.
+- Flag invalid or duplicate records as REVIEW; do not silently repair them.
+- Missing optional fields remain null and receive explicit data statuses.
 
-## Official NSE report choices
-
-The NSE All Reports page currently exposes:
-- CM-UDiFF Common Bhavcopy Final (ZIP).
-- Full Bhavcopy and Security Deliverable data.
-- CM-MII Security File (listed securities).
-- CM-MII Security File (NSE-listed and BSE-exclusive securities).
-- SME Bhavcopy.
-- Index reports and 52-week high/low reports.
-
-The older CM Bhavcopy CSV and CM Common Bhavcopy are marked discontinued from 8 July 2024; use the UDiFF replacement instead. See [NSE All Reports](https://www.nseindia.com/all-reports).
-
-## First-stage command
-
-After downloading a permitted NSE UDiFF ZIP or supported CSV:
-
+## Run
 ```bash
-python scripts/normalize_nse_eod.py path/to/downloaded_bhavcopy.zip --out data/processed/nse_eod.parquet
+pip install -r requirements.txt
+python scripts/normalize_nse_eod.py path/to/BhavCopy_NSE_CM_..._F_0000.csv.zip
+pytest -q
 ```
+Default output: `data/processed/nse_cm_eod.parquet`.
 
-The script:
-- Reads a CSV or the largest CSV member in a ZIP.
-- Maps known NSE header variants into standard field names.
-- Validates dates, identity, OHLC relationships and volume.
-- Removes duplicate date/symbol/series rows.
-- Flags invalid rows as REVIEW; it does not silently repair them.
-- Leaves missing values missing rather than converting them to zero.
+## Required fields
+Trade date, symbol, series, open, high, low, close and traded volume. ISIN, previous close, turnover, trade count and VWAP are retained when present.
 
-## Important limitations in this first build
+## Validation before production
+Run against at least five actual NSE downloads from different dates. Reconcile source/output row counts and sample OHLCV values; investigate all REVIEW records and parser failures.
 
-- This is a local-file normalizer, not yet an automated downloader.
-- NSE report-page automation is not enabled until access terms and permitted retrieval method are confirmed.
-- The parser must be tested against actual downloaded files from the current report format before it is treated as production-ready.
-- Index-value ingestion, BSE, SME-specific normalization, corporate-action adjustment, point-in-time constituents and stock-to-industry mapping are subsequent steps.
-- The initial normalized file is not yet a complete long-term database. DuckDB ingestion and daily partitioning will follow after sample-file validation.
+## Later stages
+SME Bhavcopy requires separate schema testing. Index values, BSE-exclusive securities, corporate-action adjustments, DuckDB history, mapping and dashboards are later steps.
 
-## Acceptance checks before automation
-
-1. Test against at least five different trading dates.
-2. Confirm row counts against source files.
-3. Check representative liquid, illiquid, SME and corporate-action cases.
-4. Confirm no duplicate instrument/date records.
-5. Compare OHLC and volume fields with the original report.
-6. Record file publication delay, missing dates and parser failures.
+Public visibility does not itself establish permission for automated retrieval, storage or redistribution. Review applicable NSE terms before automation.
