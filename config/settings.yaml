@@ -1,0 +1,50 @@
+project:
+  name: indian-market-rotation-system
+  version: "0.1.0"
+  timezone: Asia/Kolkata
+  currency: INR
+
+schedule:
+  daily_eod_target_ist: "21:45"
+  weekly_review_day: Saturday
+  # Scheduling is disabled until the data source and access terms are approved.
+  enabled: false
+
+storage:
+  engine: duckdb
+  format: parquet
+  raw_data_is_immutable: true
+  preserve_daily_snapshots: true
+
+benchmarks:
+  broad_market:
+    - NIFTY_50
+    - NIFTY_500
+  market_cap:
+    - NIFTY_MIDCAP_150
+    - NIFTY_SMALLCAP_250
+    - NIFTY_MICROCAP_250
+  # Confirm provider symbols/codes against current official documentation.
+
+scoring:
+  status: provisional
+  total_points: 100
+  components:
+    relative_strength: 20
+    rs_momentum: 15
+    price_structure: 15
+    breadth: 15
+    consolidation_quality: 15
+    fundamentals: 15
+    volume_participation: 5
+  rs_horizons:
+    weeks: [4, 13, 26, 52]
+    provisional_weights: [0.15, 0.25, 0.30, 0.30]
+  # Do not use these weights for production decisions until validated.
+
+history_policy:
+  under_3_months: price_discovery
+  3_to_6_months: early_base
+  6_to_12_months: emerging_consolidation
+  1_to_2_years: available_26_52_78_week_windows
+  over_2_years: full_26_52_78_104_week_windows
