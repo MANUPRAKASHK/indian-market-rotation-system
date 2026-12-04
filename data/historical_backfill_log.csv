@@ -1,0 +1,26 @@
+DATE,STATUS,DETAIL
+2026-11-02,CAPTURED,equity_rows=3715; index_rows=73
+2026-11-03,CAPTURED,equity_rows=3717; index_rows=73
+2026-11-04,CAPTURED,equity_rows=3705; index_rows=73
+2026-11-05,CAPTURED,equity_rows=3726; index_rows=73
+2026-11-06,CAPTURED,equity_rows=3715; index_rows=73
+2026-11-09,CAPTURED,equity_rows=3704; index_rows=73
+2026-11-10,SKIPPED,file date 2026-11-09 != requested 2026-11-10
+2026-11-11,CAPTURED,equity_rows=3774; index_rows=73
+2026-11-12,CAPTURED,equity_rows=3727; index_rows=73
+2026-11-13,CAPTURED,equity_rows=3727; index_rows=73
+2026-11-16,CAPTURED,equity_rows=3777; index_rows=73
+2026-11-17,CAPTURED,equity_rows=3756; index_rows=73
+2026-11-18,CAPTURED,equity_rows=3702; index_rows=73
+2026-11-19,CAPTURED,equity_rows=3719; index_rows=73
+2026-11-20,CAPTURED,equity_rows=3742; index_rows=73
+2026-11-23,CAPTURED,equity_rows=3755; index_rows=73
+2026-11-24,SKIPPED,file date 2026-11-23 != requested 2026-11-24
+2026-11-25,CAPTURED,equity_rows=3741; index_rows=73
+2026-11-26,CAPTURED,equity_rows=3729; index_rows=73
+2026-11-27,CAPTURED,equity_rows=3756; index_rows=73
+2026-11-30,CAPTURED,equity_rows=3790; index_rows=73
+2026-12-01,CAPTURED,equity_rows=3739; index_rows=73
+2026-12-02,CAPTURED,equity_rows=3731; index_rows=73
+2026-12-03,CAPTURED,equity_rows=3732; index_rows=73
+2026-12-04,CAPTURED,equity_rows=3732; index_rows=73
