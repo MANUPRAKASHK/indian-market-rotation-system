@@ -4,10 +4,29 @@ project:
   timezone: Asia/Kolkata
   currency: INR
 
+data_strategy:
+  phase: free_data_validation
+  policy: free_data_first
+  paid_data_enabled: false
+  primary_preference:
+    - official_nse_public_reports
+    - official_bse_public_reports
+    - official_company_filings
+  supplementary_sources_require_validation: true
+  never_silently_substitute_sources: true
+  missing_data_statuses:
+    - NOT_AVAILABLE
+    - NOT_PUBLISHED
+    - PENDING_VERIFICATION
+    - NOT_APPLICABLE
+    - SOURCE_UNAVAILABLE
+  missing_values_as_zero: false
+  paid_upgrade_requires_documented_gap_and_approval: true
+
 schedule:
   daily_eod_target_ist: "21:45"
   weekly_review_day: Saturday
-  # Scheduling is disabled until the data source and access terms are approved.
+  # Scheduling is disabled until source access terms and reliability are validated.
   enabled: false
 
 storage:
