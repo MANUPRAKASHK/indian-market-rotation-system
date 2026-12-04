@@ -1,0 +1,54 @@
+# Indian Market Rotation & Emerging Industry Discovery System
+
+An automated research platform for the Indian equity market. The system is designed to identify early sector/industry rotation, improving participation, emerging leaders and constructive consolidations—not merely rank already-extended indices.
+
+## Scope
+
+The system follows this hierarchy:
+
+**Indian market → Market-cap segment → Sector → Industry → Individual stock**
+
+It covers:
+- Broad-market and market-cap indices, including Nifty 50, Nifty 100, Nifty 500, Midcap, Smallcap and Microcap segments.
+- Official NSE/Nifty sectoral indices.
+- Relevant thematic indices.
+- Custom industry baskets where official indices do not adequately represent an emerging industry.
+- Individual constituent stocks and potential leaders.
+
+Nifty Microcap 250 is one market-cap segment within the wider system, not the project universe.
+
+## V1 principles
+
+1. Separate market regime, index/sector rotation, industry participation and stock selection.
+2. Keep official index universes distinct from custom research baskets.
+3. Track all available history; do not penalise new listings solely for having shorter histories.
+4. Interpret relative strength (RS) together with absolute price trend, breadth, volume and consolidation structure.
+5. Distinguish research rankings from actionable entry signals.
+6. Preserve dated snapshots and methodology versions for audit and backtesting.
+7. Record source provenance, data quality and limitations.
+8. Do not use unattended scraping of exchange websites unless permitted by the applicable terms or a licensed arrangement.
+
+## Project status
+
+**Stage 0 — repository and architecture setup.** Data-source permissions, field availability and refresh reliability must be validated before enabling scheduled production ingestion.
+
+## Planned components
+
+- Python research and calculation pipeline.
+- DuckDB + Parquet historical store.
+- YAML configuration for benchmarks, index families, custom industries and scoring.
+- GitHub Actions orchestration after data-source validation.
+- Excel/Google Sheets dashboard export.
+- Daily EOD monitoring and weekly structural review.
+- Historical testing and controlled calibration.
+
+## Documentation
+
+- [Project scope](docs/PROJECT_SCOPE.md)
+- [V1 methodology](docs/METHODOLOGY_V1.md)
+- [Data governance](docs/DATA_GOVERNANCE.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Important
+
+This is a research and market-monitoring system, not investment advice or an automated order-execution system. Scores are provisional until tested. Exchange data access and reuse must comply with the relevant provider's terms and licensing.
