@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import update_bhav as ub
 import index_daily as ix
 import sector_rotation as sr
+import stock_indicators as si
 
 
 def dates_between(start: date, end: date):
@@ -128,6 +129,11 @@ def main():
     print(f"Selected index rows: {len(rotation)}")
     print(f"Rotation CSV: {sr.CSV_OUT}")
     print(f"Rotation workbook: {sr.XLSX_OUT}")
+    stock_indicators = si.calculate(si.load_prices())
+    si.OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    stock_indicators.to_csv(si.OUTPUT, index=False)
+    print(f"Stock indicator rows: {len(stock_indicators)}")
+    print(f"Stock indicators CSV: {si.OUTPUT}")
     return 0
 
 
