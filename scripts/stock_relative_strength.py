@@ -39,7 +39,11 @@ def load_inputs(mapping_path=MAPPING, bhav_path=BHAV, index_path=INDEX_MASTER):
     members["AS_OF_DATE"] = pd.to_datetime(members["AS_OF_DATE"], errors="coerce")
     members["WEIGHT_PCT"] = pd.to_numeric(members["WEIGHT_PCT"], errors="coerce")
     members = members.dropna(subset=["AS_OF_DATE"])
-    members = members.sort_values("AS_OF_DATE").drop_duplicates(["INDEX", "SYMBOL"], keep="last")
+    # Use only the latest complete snapshot per index; don't leave removed names
+    # in the current list just because they appeared in an older snapshot.
+    latest_snapshot = members.groupby("INDEX")["AS_OF_DATE"].transform("max")
+    members = members[members["AS_OF_DATE"].eq(latest_snapshot)]
+    members = members.drop_duplicates(["INDEX", "SYMBOL"], keep="last")
 
     stocks = pd.read_csv(bhav_path)
     stocks["DATE"] = pd.to_datetime(stocks["DATE"], errors="coerce")
