@@ -30,6 +30,8 @@ function refreshCsvTab_(ss, tabName, url) {
   sh.getRange(1, 1, values.length, values[0].length).setValues(values);
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, values[0].length).setFontWeight("bold").setBackground("#17365D").setFontColor("#FFFFFF");
+  const existingFilter = sh.getFilter();
+  if (existingFilter) existingFilter.remove();
   sh.getDataRange().createFilter();
   sh.autoResizeColumns(1, Math.min(values[0].length, 12));
 }
@@ -66,4 +68,48 @@ function buildOverview_(ss) {
   sh.setColumnWidth(1, 260);
   sh.setColumnWidth(2, 620);
   sh.setFrozenRows(1);
+}
+
+
+/**
+ * Click/select a row in All 73 Indices to load that index's constituents.
+ * After saving this script, reload the spreadsheet once to activate the trigger.
+ */
+function onSelectionChange(e) {
+  if (!e || !e.range) return;
+  const selectedSheet = e.range.getSheet();
+  if (selectedSheet.getName() !== "All 73 Indices" || e.range.getRow() < 2) return;
+  const ss = e.source;
+  const indexValues = selectedSheet.getRange(1, 1, 1, selectedSheet.getLastColumn()).getValues()[0];
+  const indexCol = indexValues.indexOf("INDEX") + 1;
+  if (!indexCol) return;
+  const indexName = selectedSheet.getRange(e.range.getRow(), indexCol).getDisplayValue();
+  const source = ss.getSheetByName("Stock Relative Strength");
+  const view = ss.getSheetByName("Index Constituents View") || ss.insertSheet("Index Constituents View");
+  view.clear();
+  view.getRange(1, 1, 1, 2).merge().setValue("CONSTITUENT RELATIVE STRENGTH — " + indexName)
+    .setFontWeight("bold").setFontSize(15).setBackground("#17365D").setFontColor("#FFFFFF");
+  if (!source || source.getLastRow() < 2) {
+    view.getRange(3, 1).setValue("No verified constituent data is available yet.");
+    return;
+  }
+  const values = source.getDataRange().getValues();
+  const headers = values[0];
+  const col = headers.indexOf("INDEX");
+  if (col < 0) {
+    view.getRange(3, 1).setValue("Stock Relative Strength source is missing INDEX column.");
+    return;
+  }
+  const matches = values.slice(1).filter(row => row[col] === indexName);
+  if (!matches.length) {
+    view.getRange(3, 1).setValue("No verified constituent mapping is loaded for this index yet.");
+    view.getRange(4, 1).setValue("Add the latest dated membership list to config/index_constituents.csv; weights are optional and never used for ranking.");
+    return;
+  }
+  view.getRange(3, 1, 1, headers.length).setValues([headers]);
+  view.getRange(4, 1, matches.length, headers.length).setValues(matches);
+  view.setFrozenRows(3);
+  view.getRange(3, 1, 1, headers.length).setFontWeight("bold").setBackground("#D9EAF7");
+  view.getRange(3, 1, matches.length + 1, headers.length).createFilter();
+  view.autoResizeColumns(1, Math.min(headers.length, 12));
 }
