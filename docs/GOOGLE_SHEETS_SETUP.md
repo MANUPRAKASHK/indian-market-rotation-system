@@ -25,8 +25,9 @@ After the NSE data pipeline succeeds and pushes the new CSVs to main, a separate
 - Market Dashboard: latest EOD date, index coverage and rotation phase counts.
 - All 73 Indices: full index-level snapshot from sector_rotation.csv.
 - Stock Relative Strength: constituent-vs-own-index returns when dated membership mappings exist.
+- Index Constituents View: select a row in All 73 Indices to display that index's constituent stocks and relative-strength fields. Reload the spreadsheet after installing the Apps Script so the selection trigger is active.
 
-The stock tab will not be populated until verified constituent lists are added to config/index_constituents.csv. Public constituent files commonly provide membership but not official weights. Missing weights are left blank; weights are never estimated. The current code does not fabricate membership data.
+The stock tab and click-through view will not be populated until verified constituent lists are added to config/index_constituents.csv. Public constituent files commonly provide membership but not official weights. Missing weights are left blank; weights are never estimated. The current code does not fabricate membership data.
 
 ## Troubleshooting
 - If the sheet does not update, inspect the GitHub Actions run named Sync Google Sheet.
