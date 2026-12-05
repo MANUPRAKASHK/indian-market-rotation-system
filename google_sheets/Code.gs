@@ -15,6 +15,7 @@ function doPost(e) {
   if (!id) throw new Error("Missing SPREADSHEET_ID script property");
   const ss = SpreadsheetApp.openById(id);
   refreshCsvTab_(ss, "All 73 Indices", RAW + "sector_rotation.csv");
+  refreshCsvTab_(ss, "Stock Indicators", RAW + "stock_indicators.csv");
   refreshCsvTab_(ss, "Stock Relative Strength", RAW + "stock_relative_strength.csv");
   buildOverview_(ss);
   return ContentService.createTextOutput("OK").setMimeType(ContentService.MimeType.TEXT);
