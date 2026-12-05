@@ -63,6 +63,9 @@ jobs:
       - name: Calculate sector rotation
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/sector_rotation.py
+      - name: Calculate constituent relative strength
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+        run: python scripts/stock_relative_strength.py
       - name: Commit changes
         run: |
           git config user.name "bhav-bot"
@@ -90,3 +93,32 @@ jobs:
       - name: Deploy dashboard
         id: deployment
         uses: actions/deploy-pages@v4
+
+  sync-google-sheet:
+    needs: update
+    if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync Google Sheet (skip until secrets are configured)
+        env:
+          WEBAPP_URL: ${{ secrets.GOOGLE_SHEETS_WEBAPP_URL }}
+          SYNC_SECRET: ${{ secrets.GOOGLE_SHEETS_SYNC_SECRET }}
+        run: |
+          if [ -z "$WEBAPP_URL" ] || [ -z "$SYNC_SECRET" ]; then
+            echo "Google Sheets sync skipped: configure GOOGLE_SHEETS_WEBAPP_URL and GOOGLE_SHEETS_SYNC_SECRET."
+            exit 0
+          fi
+          python - <<'PY'
+          import json, os, urllib.request
+          req = urllib.request.Request(
+              os.environ["WEBAPP_URL"],
+              data=json.dumps({"secret": os.environ["SYNC_SECRET"]}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=90) as response:
+              body = response.read().decode()
+              print("Google Sheets response:", response.status, body)
+              if response.status != 200 or body.strip() != "OK":
+                  raise SystemExit("Google Sheets sync did not confirm success")
+          PY
