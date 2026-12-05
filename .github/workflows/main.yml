@@ -63,6 +63,9 @@ jobs:
       - name: Calculate sector rotation
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/sector_rotation.py
+      - name: Calculate stock technical indicators
+        if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+        run: python scripts/stock_indicators.py
       - name: Calculate constituent relative strength
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/stock_relative_strength.py
