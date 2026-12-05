@@ -110,6 +110,8 @@ function onSelectionChange(e) {
   view.getRange(4, 1, matches.length, headers.length).setValues(matches);
   view.setFrozenRows(3);
   view.getRange(3, 1, 1, headers.length).setFontWeight("bold").setBackground("#D9EAF7");
+  const oldFilter = view.getFilter();
+  if (oldFilter) oldFilter.remove();
   view.getRange(3, 1, matches.length + 1, headers.length).createFilter();
   view.autoResizeColumns(1, Math.min(headers.length, 12));
 }
