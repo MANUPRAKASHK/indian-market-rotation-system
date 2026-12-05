@@ -160,7 +160,7 @@ def update_master(df: pd.DataFrame):
 
 
 def export_sheets(df: pd.DataFrame):
-    """Excel sheet (always) + Google Sheet (only if secrets are configured)."""
+    """Write the local Excel export. Google Sheets sync runs in a separate workflow job."""
     day = df["DATE"].iloc[0]
     eq = df[df.SERIES == "EQ"].sort_values("TURNOVER_LACS", ascending=False)
     with pd.ExcelWriter(XLSX) as xw:
@@ -169,20 +169,7 @@ def export_sheets(df: pd.DataFrame):
             symbols=("SYMBOL", "count"), turnover_lacs=("TURNOVER_LACS", "sum")
         ).reset_index().to_excel(xw, sheet_name="Daily_Summary", index=False)
     print(f"Wrote {XLSX.name} (Latest_EQ for {day})")
-    import os, json
-    cred, sid = os.environ.get("GSHEET_CREDENTIALS"), os.environ.get("GSHEET_ID")
-    if not (cred and sid):
-        print("Google Sheets skipped (GSHEET_CREDENTIALS / GSHEET_ID not set).")
-        return
-    import gspread
-    gc = gspread.service_account_from_dict(json.loads(cred))
-    sh = gc.open_by_key(sid)
-    try: ws = sh.worksheet("Latest_EQ")
-    except gspread.WorksheetNotFound: ws = sh.add_worksheet("Latest_EQ", 1, 1)
-    ws.clear()
-    out = eq.astype(object).where(eq.notna(), "")
-    ws.update([out.columns.tolist()] + out.values.tolist())
-    print("Google Sheet updated.")
+    print("Google Sheets sync is handled separately by the Apps Script web-app workflow.")
 
 
 def main():
