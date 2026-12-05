@@ -119,9 +119,17 @@ def calculate(members, stocks, indices):
             else pd.NA
         )
         rows.append(row)
+    columns = [
+        "AS_OF_DATE", "INDEX", "SYMBOL", "MEMBERSHIP_AS_OF", "WEIGHT_PCT", "SOURCE_URL",
+        "STOCK_CLOSE", "INDEX_CLOSE",
+        "STOCK_RETURN_5D_PCT", "INDEX_RETURN_5D_PCT", "RS_VS_OWN_INDEX_5D_PP",
+        "STOCK_RETURN_20D_PCT", "INDEX_RETURN_20D_PCT", "RS_VS_OWN_INDEX_20D_PP",
+        "STOCK_RETURN_60D_PCT", "INDEX_RETURN_60D_PCT", "RS_VS_OWN_INDEX_60D_PP",
+        "RS_PHASE", "RS_ACCELERATION_5D_MINUS_20D_PP", "DATA_STATUS",
+    ]
     out = pd.DataFrame(rows)
     if out.empty:
-        return out
+        return pd.DataFrame(columns=columns)
     return out.sort_values(
         ["INDEX", "RS_VS_OWN_INDEX_20D_PP", "RS_VS_OWN_INDEX_5D_PP"],
         ascending=[True, False, False], na_position="last"
