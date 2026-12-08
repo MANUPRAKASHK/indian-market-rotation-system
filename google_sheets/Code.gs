@@ -27,6 +27,17 @@ function refreshCsvTab_(ss, tabName, url) {
   const values = Utilities.parseCsv(response.getContentText());
   if (!values || !values.length) throw new Error("Empty CSV: " + url);
   let sh = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
+function checkSyncConfiguration() {
+  const props = PropertiesService.getScriptProperties();
+
+  const secret = props.getProperty("SYNC_SECRET");
+  const spreadsheetId = props.getProperty("SPREADSHEET_ID");
+
+  Logger.log("SYNC_SECRET exists: " + Boolean(secret));
+  Logger.log("SYNC_SECRET length: " + (secret ? secret.length : 0));
+  Logger.log("SPREADSHEET_ID exists: " + Boolean(spreadsheetId));
+  Logger.log("SPREADSHEET_ID length: " + (spreadsheetId ? spreadsheetId.length : 0));
+}
   sh.clear();
   sh.getRange(1, 1, values.length, values[0].length).setValues(values);
   sh.setFrozenRows(1);
