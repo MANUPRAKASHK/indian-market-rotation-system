@@ -114,5 +114,8 @@ function onSelectionChange(e) {
   const oldFilter = view.getFilter();
   if (oldFilter) oldFilter.remove();
   view.getRange(3, 1, matches.length + 1, headers.length).createFilter();
+function testConnection() {
+  Logger.log("Apps Script is running correctly");
+}
   view.autoResizeColumns(1, Math.min(headers.length, 12));
 }
