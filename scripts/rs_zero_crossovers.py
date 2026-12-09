@@ -47,7 +47,7 @@ def completed_rs(aligned, frequency):
         bars = bars.iloc[:-1]
     if len(bars) < 2:
         return pd.Series(dtype=float, name="RS_PP")
-    return (bars.STOCK.pct_change() - bars.BENCHMARK.pct_change()) * 100
+    return ((bars.STOCK.pct_change() - bars.BENCHMARK.pct_change()) * 100).dropna()
 
 def scan_row(aligned, frequency, timeframe, benchmark, sec):
     rs = completed_rs(aligned, frequency)
