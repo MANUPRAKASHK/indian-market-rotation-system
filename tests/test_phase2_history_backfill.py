@@ -31,6 +31,7 @@ def test_weekly_aggregation_excludes_incomplete_latest_week():
         ["2026-12-08","ABC","EQ",11,11,13,10,12,200,2,20,100,50],
         ["2026-12-14","ABC","EQ",12,12,14,11,13,300,3,30,150,50],
     ], columns=["DATE","SYMBOL","SERIES","PREV_CLOSE","OPEN","HIGH","LOW","CLOSE","VOLUME","TURNOVER_LACS","TRADES","DELIV_QTY","DELIV_PCT"])
+    daily["ISIN"] = ""
     weekly = aggregate_weekly(daily)
     assert set(weekly.WEEK_END) == {"2026-12-11"}
 
