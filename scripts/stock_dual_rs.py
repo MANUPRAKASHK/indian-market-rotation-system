@@ -14,6 +14,39 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+INDEX_PRICE_ALIASES = {
+    "NIFTY INDIA DEFENCE": "NIFTY IND DEFENCE",
+    "NIFTY INDIA MANUFACTURING": "NIFTY INDIA MFG",
+    "NIFTY INDIA DIGITAL": "NIFTY IND DIGITAL",
+    "NIFTY INDIA TOURISM": "NIFTY IND TOURISM",
+    "NIFTY CONSUMER DURABLES": "NIFTY CONSR DURBL",
+    "NIFTY LARGE MIDCAP 250": "NIFTY LARGEMID250",
+    "NIFTY MIDCAP SELECT": "NIFTY MID SELECT",
+    "NIFTY SMALLCAP 100": "NIFTY SMLCAP 100",
+    "NIFTY SMALLCAP 250": "NIFTY SMLCAP 250",
+    "NIFTY SMALLCAP 50": "NIFTY SMLCAP 50",
+    "NIFTY TOTAL MARKET": "NIFTY TOTAL MKT",
+    "NIFTY CAPITAL MARKETS": "NIFTY CAPITAL MKT",
+    "NIFTY FINANCIAL SERVICES": "NIFTY FIN SERVICE",
+    "NIFTY FINANCIAL SERVICES EX BANK": "NIFTY FINSEREXBNK",
+    "NIFTY FINANCIAL SERVICES 25 50": "NIFTY FINSRV25 50",
+    "NIFTY OIL GAS": "NIFTY OIL AND GAS",
+    "NIFTY INDIA INFRASTRUCTURE LOGISTICS": "NIFTY INFRALOG",
+    "NIFTY INDIA CONSUMPTION": "NIFTY CONSUMPTION",
+}
+def _norm_index(value):
+    import re
+    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
+def resolve_index_history_name(requested, available_names):
+    lookup = {_norm_index(name): name for name in available_names}
+    wanted = _norm_index(requested)
+    if wanted in lookup:
+        return lookup[wanted]
+    alias = INDEX_PRICE_ALIASES.get(str(requested).upper())
+    if alias and _norm_index(alias) in lookup:
+        return lookup[_norm_index(alias)]
+    return None
+
 WINDOWS = (5, 30, 60, 123)
 REQUIRED_MASTER = {"isin", "company_name", "nse_symbol", "nse_series", "segment"}
 REQUIRED_BHAV = {"DATE", "SYMBOL", "SERIES", "CLOSE"}
@@ -150,7 +183,9 @@ def calculate_dual(stock_master: pd.DataFrame, bhav: pd.DataFrame,
             row["SECONDARY_BENCHMARK_TYPE"] = selected["index_type"]
 
         if selected is not None:
-            secondary = idx[idx["INDEX"].eq(selected["index_name"])].set_index("DATE")["CLOSE"].sort_index()
+            history_name = resolve_index_history_name(selected["index_name"], idx["INDEX"].unique())
+            secondary = (idx[idx["INDEX"].eq(history_name)].set_index("DATE")["CLOSE"].sort_index()
+                         if history_name else pd.Series(dtype=float))
             aligned = hist.join(broad.rename("NIFTY500"), how="inner").join(
                 secondary.rename("SECONDARY"), how="inner"
             ).dropna().sort_index()
