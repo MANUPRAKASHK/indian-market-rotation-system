@@ -115,11 +115,16 @@ jobs:
           print((latest + timedelta(days=1)).isoformat())
           PY
           )
-          echo "Backfill start: $START_DATE"
-          python scripts/phase1_history_backfill.py \
-            --start "$START_DATE" \
-            --end "$(date -u +%F)" \
-            --out data/phase1_history
+          END_DATE="$(date -u +%F)"
+          echo "Backfill start: $START_DATE; end: $END_DATE"
+          if [[ "$START_DATE" > "$END_DATE" ]]; then
+            echo "History cache is already current; no new NSE session to backfill."
+          else
+            python scripts/phase1_history_backfill.py \
+              --start "$START_DATE" \
+              --end "$END_DATE" \
+              --out data/phase1_history
+          fi
       - name: Audit free official constituent sources across NSE sectoral and thematic indices
         run: |
           python scripts/audit_nse_index_constituents.py \
