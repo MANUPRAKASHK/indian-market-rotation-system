@@ -9,8 +9,8 @@ Exchange scope: NSE Main Board + NSE SME. BSE is explicitly deferred.
 
 **Development-branch acceptance build passed.** The integrated GitHub Actions run generated the stock master, current constituent snapshots, secondary mapping file, dual-RS dataset and weekly/monthly crossover dataset. It validated the datasets and published them to this branch.
 
-- Integrated build: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48325791692
-- Published data commit: `6bcd2ff08128184c3ab06fce75f0e6d78f950676`
+- Integrated build: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48326249617
+- Published data commit: `ed6442ed10f25592d5571cdf4fcc8ad27278ceda`
 - Build artifact: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48325791692
 
 ## Work packages 1–5
@@ -72,7 +72,7 @@ Important membership boundary:
 
 - `dashboard/stock-discovery.html` loads `data/stock_dual_rs.csv` and `data/rs_zero_crossovers.csv` from this development branch.
 - Includes the 5D/30D/60D/123D selector, independent sorting for Nifty 500 and secondary RS, Main Board/SME filtering, search, and weekly/monthly crossover views.
-- The integrated workflow verifies that the expected output files and columns are generated before publishing them.
+- The integrated workflow verifies the expected output files and columns, plus the dashboard's CSV paths, lookback selectors, segment/search controls, independent sort controls, and weekly/monthly selectors.
 - The workflow is configured for a weekday 17:00 IST refresh and manual dispatch. GitHub scheduled workflows run from the default branch, so automatic scheduled refresh becomes active after this workflow is merged to the default branch; the current development-branch build is push-triggered.
 - The dashboard code and data are on the isolated branch; the production GitHub Pages site has not been changed.
 
