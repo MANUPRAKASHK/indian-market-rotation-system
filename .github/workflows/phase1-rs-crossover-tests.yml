@@ -1,0 +1,28 @@
+name: Phase 1 RS crossover tests
+
+on:
+  push:
+    branches:
+      - "phase1/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test-rs-crossovers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install pandas pytest
+      - name: Run Phase 1 stock discovery tests
+        run: python -m pytest -q tests/test_rs_zero_crossovers.py tests/test_stock_dual_rs.py tests/test_stock_rs_nifty500.py
+      - name: Compile Phase 1 RS scripts
+        run: python -m py_compile scripts/rs_zero_crossovers.py scripts/stock_dual_rs.py scripts/stock_rs_nifty500.py
