@@ -140,16 +140,38 @@ def run_backfill(start: date, end: date, output_dir: Path,
         first_date=("DATE", "min"), last_date=("DATE", "max")
     ).reset_index()
     series_summary.to_csv(output_dir / "series_coverage.csv", index=False)
+
+    # Coverage for every index in the official daily PR archives. This is
+    # diagnostic only: it does not imply that an index is a valid benchmark
+    # for any particular stock.
+    total_sessions = int(index_all["DATE"].nunique())
+    index_coverage = index_all.groupby("INDEX").agg(
+        rows=("CLOSE", "size"),
+        sessions=("DATE", "nunique"),
+        first_date=("DATE", "min"),
+        last_date=("DATE", "max"),
+    ).reset_index()
+    index_coverage["coverage_pct"] = (
+        index_coverage["sessions"] / total_sessions * 100
+    ).round(2) if total_sessions else 0.0
+    index_coverage = index_coverage.sort_values(
+        ["sessions", "INDEX"], ascending=[False, True]
+    )
+    index_coverage.to_csv(output_dir / "index_coverage.csv", index=False)
+
     summary = {
         "requested_start": start.isoformat(),
         "requested_end": end.isoformat(),
         "captured_sessions_this_run": captured,
         "total_bhav_sessions": int(bhav_all["DATE"].nunique()),
+        "total_index_sessions": total_sessions,
+        "total_distinct_indices": int(index_all["INDEX"].nunique()),
         "nifty500_sessions": len(dates),
         "nifty500_first_date": dates[0] if dates else "",
         "nifty500_last_date": dates[-1] if dates else "",
         "bhav_rows": len(bhav_all),
         "series": {str(k): int(v) for k, v in bhav_all["SERIES"].value_counts().items()},
+        "index_coverage_file": str(output_dir / "index_coverage.csv"),
         "output_dir": str(output_dir),
     }
     pd.DataFrame([summary]).to_json(output_dir / "summary.json", orient="records", indent=2)
