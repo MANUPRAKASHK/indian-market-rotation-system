@@ -70,7 +70,7 @@ Verified:
 - Initial CSV contract and transparent 100-point scoring engine exist.
 - Missing values, coverage, source verification and ISIN identity safeguards are implemented.
 - Initial unit tests passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48329998985
-- Added mandatory `STATEMENT_BASIS` and `CURRENCY_UNIT` metadata and validation; corrected implementation and latest six-test workflow passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48333578042.
+- Added mandatory `STATEMENT_BASIS` and `CURRENCY_UNIT` metadata and validation; latest six-test workflow passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48333578042.
 
 Outstanding:
 - Add source-specific free filing importers and load verified real company records; statement basis and unit metadata are now mandatory in the input contract.
