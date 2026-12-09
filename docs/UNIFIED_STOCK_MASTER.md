@@ -1,0 +1,65 @@
+# Unified Stock Master — Phase 1
+
+## Purpose
+
+Create one canonical record per listed equity security across NSE and BSE, including Main Board and SME. The preferred cross-exchange key is ISIN. NSE symbols, NSE series, BSE scrip codes and BSE security IDs remain separate exchange identifiers.
+
+## Files
+
+- Builder: `scripts/build_stock_master.py`
+- Output: `data/reference/unified_stock_master.csv`
+- Existing classification evidence: `data/reference/security_industry_mapping.csv`
+- Taxonomy: `data/reference/industry_taxonomy.csv`
+
+## Exchange and segment design
+
+The builder accepts four separate downloaded exchange registers:
+
+| Input | Exchange | Segment |
+|---|---|---|
+| NSE equity securities list | NSE | MAIN_BOARD |
+| NSE SME securities list | NSE | SME |
+| BSE Main Board equity list | BSE | MAIN_BOARD |
+| BSE SME equity list | BSE | SME |
+
+NSE publishes separate current-trading CSV lists for Equity and SME. The official securities-available-for-trading page is https://www.nseindia.com/static/market-data/securities-available-for-trading. The files are linked there as “Securities available for Equity segment” and “Securities available for trading in SME”.
+
+BSE input files are intentionally accepted as downloaded CSVs rather than relying on an unverified automated endpoint. Supply the BSE Main Board and BSE SME files separately after confirming their official source, headers, current status and permitted use.
+
+## Build command
+
+Download the four current exchange lists from their official exchange pages, save them locally, then run:
+
+```bash
+python scripts/build_stock_master.py \
+  --nse-mainboard path/to/EQUITY_L.csv \
+  --nse-sme path/to/SME_EQUITY_L.csv \
+  --bse-mainboard path/to/bse_mainboard.csv \
+  --bse-sme path/to/bse_sme.csv \
+  --as-of-date YYYY-MM-DD
+```
+
+At least one input is required. For an NSE-only first validation, provide the two NSE files and omit the BSE options. The resulting output will show current NSE coverage while BSE remains unpopulated until its verified files are supplied.
+
+## Identity and duplicate rules
+
+1. Merge NSE and BSE listings only when the ISIN matches.
+2. Never merge records without ISIN by company name or ticker. Keep exchange-specific IDs and flag coverage limitations.
+3. A single ISIN listed on both exchanges becomes one row with both exchange identifiers.
+4. If the same ISIN appears in conflicting segments (for example, stale SME and current Main Board registers), mark the record `REVIEW`; do not silently choose a segment.
+5. Preserve NSE symbol/series and BSE scrip code/security ID as separate fields.
+6. This is a security-level master. Multiple share classes with different ISINs remain separate records, even if issued by the same company.
+
+## Sector, industry and theme fields
+
+The builder joins the existing `security_industry_mapping.csv` by ISIN. It does not infer sector, industry or theme from a company name, ticker or exchange group. Empty classification fields remain empty until verified using the evidence hierarchy in `docs/INDUSTRY_MAPPING_RULES.md`.
+
+## Data governance and limitations
+
+- Exchange registers represent a point-in-time snapshot, not historical listing membership.
+- Store the source snapshot date and retrieval timestamp.
+- Verify whether each input is a current active-trading list before use.
+- Do not treat BSE group letters as an SME/Main Board classification unless the source documentation explicitly defines that meaning.
+- Do not automatically scrape exchange pages until access terms and source reliability have been reviewed.
+- The first build is a standalone ingestion utility. It does not alter the scheduled NSE Bhavcopy workflow, sector rotation calculations, Google Sheets sync or dashboard.
+- Next tasks: validate actual source headers; ingest official NSE and BSE files; add automated validation and coverage reports; then integrate the master into stock price history and RS calculations.
