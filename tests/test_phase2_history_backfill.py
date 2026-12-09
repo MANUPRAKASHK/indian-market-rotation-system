@@ -17,6 +17,7 @@ def test_weekly_aggregation_uses_first_open_last_close_extremes_and_volume():
         ["2026-12-10","ABC","EQ",13,13,15,12,14,400,4,40,200,50],
         ["2026-12-11","ABC","EQ",14,14,16,13,15,500,5,50,250,50],
     ], columns=["DATE","SYMBOL","SERIES","PREV_CLOSE","OPEN","HIGH","LOW","CLOSE","VOLUME","TURNOVER_LACS","TRADES","DELIV_QTY","DELIV_PCT"])
+    daily["ISIN"] = ""
     weekly = aggregate_weekly(daily)
     assert len(weekly) == 1
     row = weekly.iloc[0]
