@@ -69,10 +69,11 @@ Branch: `phase4/fundamental-scoring`
 Verified:
 - Initial CSV contract and transparent 100-point scoring engine exist.
 - Missing values, coverage, source verification and ISIN identity safeguards are implemented.
-- Unit tests passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48329998985
+- Initial unit tests passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48329998985
+- Added mandatory `STATEMENT_BASIS` and `CURRENCY_UNIT` metadata and validation; corrected implementation and latest six-test workflow passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48333578042.
 
 Outstanding:
-- Add source-specific free filing importers and normalized statement metadata.
+- Add source-specific free filing importers and load verified real company records; statement basis and unit metadata are now mandatory in the input contract.
 - Load and validate actual company records; full-universe data is not yet present.
 - Validate units, consolidated/standalone basis, period alignment and restatements.
 - Add financial-sector and other sector-aware scoring.
@@ -100,3 +101,8 @@ Outstanding:
 - Do not merge stacked phase branches or publish a production release until the end-to-end acceptance gates pass and the user reviews the result.
 - Keep the NSE-first, free-data-only, Main Board/SME-separated, ISIN-based rules.
 - BSE, paid feeds, intraday data and automated order execution remain out of V1 scope.
+
+
+## Additional production observation — 2026-12-09
+
+The existing scheduled workflow on the default branch completed its daily data calculation and commit steps, but its dashboard deployment job failed in run https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48333016703. The log reports that `actions/deploy-pages` could not find a `github-pages` artifact, although a similarly named artifact upload step completed. This is a Phase 5 deployment defect to resolve on a reviewed development branch; no change was made to the default-branch workflow.
