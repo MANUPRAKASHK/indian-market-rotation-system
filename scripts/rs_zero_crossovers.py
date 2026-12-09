@@ -35,7 +35,7 @@ def active_mappings(mapping, as_of):
         m.verification_status.eq("VERIFIED_OFFICIAL")
         & m.effective_from.notna() & m.effective_from.le(as_of)
         & (m.effective_to.isna() | m.effective_to.ge(as_of))
-        & m.benchmark_priority.notna() & m.isin.ne("") & m.index_name.ne("")
+        & m.benchmark_priority.notna() & m["isin"].ne("") & m.index_name.ne("")
     ]
     return m.sort_values(["isin", "benchmark_priority", "index_type", "index_name"])
 
@@ -81,11 +81,11 @@ def calculate_scans(stock_master, bhav, indices, mappings, broad_benchmark="Nift
     master = stock_master.copy()
     for c in ("isin", "company_name", "nse_symbol", "nse_series", "segment"):
         master[c] = master[c].fillna("").astype(str).str.strip()
-    master["isin"] = master.isin.str.upper()
+    master["isin"] = master["isin"].str.upper()
     master["nse_symbol"] = master.nse_symbol.str.upper()
     master["nse_series"] = master.nse_series.str.upper()
     master = master[master.nse_symbol.ne("") & master.nse_series.ne("")]
-    if master.isin.eq("").any() or master.isin.duplicated().any():
+    if master["isin"].eq("").any() or master["isin"].duplicated().any():
         raise ValueError("Stock master must contain one nonblank ISIN row per security.")
     prices = clean_prices(bhav, "DATE", "SYMBOL")
     prices["SYMBOL"] = prices.SYMBOL.str.upper()
@@ -104,7 +104,7 @@ def calculate_scans(stock_master, bhav, indices, mappings, broad_benchmark="Nift
         broad_aligned = hist.join(broad.rename("BENCHMARK"), how="inner").dropna().sort_index()
         for freq, label in (("W-FRI", "WEEKLY"), ("ME", "MONTHLY")):
             output.append(scan_row(broad_aligned, freq, label, broad_benchmark, sec))
-        candidates = active[active.isin.eq(sec.isin)]
+        candidates = active[active["isin"].eq(sec.isin)]
         if not candidates.empty:
             selected = candidates.iloc[0]
             secondary = idx[idx.INDEX.eq(selected.index_name)].set_index("DATE").CLOSE.sort_index()
