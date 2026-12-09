@@ -161,12 +161,118 @@ def build_weekly_base_candidates(
     return pd.DataFrame(rows)
 
 
+
+def build_weekly_pattern_candidates(weekly: pd.DataFrame) -> pd.DataFrame:
+    """Emit transparent latest-bar VCP, flag and cup-with-handle heuristics.
+
+    These are deliberately broad algorithmic candidates, not visual chart-pattern
+    confirmations. Every calculation uses only the supplied completed weekly bars.
+    """
+    d = _validate(weekly, weekly=True)
+    rows = []
+    for (isin, symbol, series), g in d.groupby(["ISIN", "SYMBOL", "SERIES"], dropna=False, sort=True):
+        g = g.sort_values("WEEK_END").reset_index(drop=True)
+        if g.empty:
+            continue
+        row = {
+            "AS_OF_WEEK": g.iloc[-1]["WEEK_END"].date().isoformat(),
+            "ISIN": isin, "SYMBOL": symbol, "SERIES": series,
+            "VCP_CANDIDATE": False, "FLAG_CANDIDATE": False,
+            "CUP_HANDLE_CANDIDATE": False,
+            "VCP_RANGE_1_PCT": pd.NA, "VCP_RANGE_2_PCT": pd.NA,
+            "VCP_RANGE_3_PCT": pd.NA, "VCP_VOLUME_RATIO_3_TO_1": pd.NA,
+            "FLAG_PRIOR_ADVANCE_PCT": pd.NA, "FLAG_PULLBACK_PCT": pd.NA,
+            "FLAG_RANGE_WIDTH_PCT": pd.NA, "FLAG_VOLUME_RATIO": pd.NA,
+            "CUP_DEPTH_PCT": pd.NA, "CUP_RIGHT_RIM_GAP_PCT": pd.NA,
+            "HANDLE_PULLBACK_PCT": pd.NA, "HANDLE_VOLUME_RATIO": pd.NA,
+            "PRICE_ADJUSTMENT_STATUS": "UNVERIFIED_RAW_PRICES",
+        }
+        # Three successive 4-week contractions: narrowing ranges, lower lows
+        # avoided, and declining volume. This is a broad VCP-style proxy.
+        if len(g) >= 12:
+            x = g.tail(12).reset_index(drop=True)
+            segments = [x.iloc[i:i+4] for i in (0, 4, 8)]
+            ranges = [
+                (float(s["HIGH"].max()) - float(s["LOW"].min()))
+                / max(float(s["CLOSE"].median()), 1e-9) * 100
+                for s in segments
+            ]
+            vols = [float(s["VOLUME"].mean()) for s in segments]
+            lows = [float(s["LOW"].min()) for s in segments]
+            row.update({
+                "VCP_RANGE_1_PCT": ranges[0], "VCP_RANGE_2_PCT": ranges[1],
+                "VCP_RANGE_3_PCT": ranges[2],
+                "VCP_VOLUME_RATIO_3_TO_1": vols[2] / vols[0] if vols[0] > 0 else pd.NA,
+                "VCP_CANDIDATE": bool(
+                    ranges[0] > ranges[1] > ranges[2]
+                    and ranges[2] <= 20.0
+                    and lows[2] >= lows[0]
+                    and vols[0] > 0 and vols[2] < vols[0]
+                ),
+            })
+
+        # 12-week impulse followed by a 6-week compact flag/pennant-like pause.
+        if len(g) >= 18:
+            x = g.tail(18).reset_index(drop=True)
+            impulse, flag = x.iloc[:12], x.iloc[12:]
+            start_close = float(impulse.iloc[0]["CLOSE"])
+            impulse_peak = float(impulse["HIGH"].max())
+            flag_low, flag_high = float(flag["LOW"].min()), float(flag["HIGH"].max())
+            advance = (impulse_peak / start_close - 1) * 100 if start_close > 0 else pd.NA
+            pullback = (impulse_peak - flag_low) / impulse_peak * 100 if impulse_peak > 0 else pd.NA
+            width = (flag_high - flag_low) / max(float(flag["CLOSE"].median()), 1e-9) * 100
+            first_vol, flag_vol = float(impulse["VOLUME"].mean()), float(flag["VOLUME"].mean())
+            vol_ratio = flag_vol / first_vol if first_vol > 0 else pd.NA
+            row.update({
+                "FLAG_PRIOR_ADVANCE_PCT": advance, "FLAG_PULLBACK_PCT": pullback,
+                "FLAG_RANGE_WIDTH_PCT": width, "FLAG_VOLUME_RATIO": vol_ratio,
+                "FLAG_CANDIDATE": bool(
+                    pd.notna(advance) and advance >= 25.0
+                    and pd.notna(pullback) and pullback <= 25.0
+                    and width <= 20.0 and pd.notna(vol_ratio) and vol_ratio < 0.9
+                    and float(flag.iloc[-1]["CLOSE"]) >= start_close
+                ),
+            })
+
+        # 40-week cup proxy: left rim, 24-week rounded cup, right-side recovery,
+        # then a 4-week handle. It is a numerical candidate only.
+        if len(g) >= 40:
+            x = g.tail(40).reset_index(drop=True)
+            left_rim = float(x.iloc[:8]["HIGH"].max())
+            cup_body = x.iloc[8:32]
+            cup_low = float(cup_body["LOW"].min())
+            right_side = x.iloc[32:36]
+            right_rim = float(right_side["HIGH"].max())
+            handle = x.iloc[36:40]
+            cup_depth = (left_rim - cup_low) / left_rim * 100 if left_rim > 0 else pd.NA
+            rim_gap = abs(right_rim / left_rim - 1) * 100 if left_rim > 0 else pd.NA
+            handle_low = float(handle["LOW"].min())
+            handle_pullback = (right_rim - handle_low) / right_rim * 100 if right_rim > 0 else pd.NA
+            prior_vol = float(x.iloc[:36]["VOLUME"].mean())
+            handle_vol = float(handle["VOLUME"].mean())
+            handle_ratio = handle_vol / prior_vol if prior_vol > 0 else pd.NA
+            row.update({
+                "CUP_DEPTH_PCT": cup_depth, "CUP_RIGHT_RIM_GAP_PCT": rim_gap,
+                "HANDLE_PULLBACK_PCT": handle_pullback, "HANDLE_VOLUME_RATIO": handle_ratio,
+                "CUP_HANDLE_CANDIDATE": bool(
+                    pd.notna(cup_depth) and 12.0 <= cup_depth <= 35.0
+                    and pd.notna(rim_gap) and rim_gap <= 10.0
+                    and pd.notna(handle_pullback) and 0 <= handle_pullback <= 15.0
+                    and pd.notna(handle_ratio) and handle_ratio < 1.0
+                    and float(handle.iloc[-1]["CLOSE"]) >= right_rim * 0.85
+                ),
+            })
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def run(daily_path: Path, weekly_path: Path, out_dir: Path):
     daily = pd.read_csv(daily_path)
     weekly = pd.read_csv(weekly_path)
     indicators = build_daily_indicators(daily)
     ema_scan = build_weekly_ema20_scan(weekly)
     base_scan = build_weekly_base_candidates(weekly)
+    pattern_scan = build_weekly_pattern_candidates(weekly)
     out_dir.mkdir(parents=True, exist_ok=True)
     indicators.to_csv(out_dir / "daily_technical_indicators.csv.gz", index=False, compression="gzip")
     latest = indicators.sort_values("AS_OF_DATE").groupby(["ISIN", "SYMBOL", "SERIES"], dropna=False).tail(1)
@@ -176,14 +282,19 @@ def run(daily_path: Path, weekly_path: Path, out_dir: Path):
         ema_scan = ema_scan[ema_scan["AS_OF_WEEK"].eq(latest_week)]
     ema_scan.to_csv(out_dir / "weekly_ema20_candidates.csv", index=False)
     base_scan.to_csv(out_dir / "weekly_base_candidates.csv", index=False)
+    pattern_scan.to_csv(out_dir / "weekly_pattern_candidates.csv", index=False)
     if not base_scan.empty:
         latest_base_week = base_scan["AS_OF_WEEK"].max()
         base_scan = base_scan[base_scan["AS_OF_WEEK"].eq(latest_base_week)]
         base_scan.to_csv(out_dir / "latest_weekly_base_candidates.csv", index=False)
     print({"indicator_rows": len(indicators), "latest_securities": len(latest),
            "weekly_ema20_rows": len(ema_scan), "weekly_base_rows": len(base_scan),
+           "weekly_pattern_rows": len(pattern_scan),
+           "vcp_candidates": int(pattern_scan["VCP_CANDIDATE"].sum()) if not pattern_scan.empty else 0,
+           "flag_candidates": int(pattern_scan["FLAG_CANDIDATE"].sum()) if not pattern_scan.empty else 0,
+           "cup_handle_candidates": int(pattern_scan["CUP_HANDLE_CANDIDATE"].sum()) if not pattern_scan.empty else 0,
            "as_of_date": indicators["AS_OF_DATE"].max() if not indicators.empty else None})
-    return indicators, latest, ema_scan, base_scan
+    return indicators, latest, ema_scan, base_scan, pattern_scan
 
 
 def main():
