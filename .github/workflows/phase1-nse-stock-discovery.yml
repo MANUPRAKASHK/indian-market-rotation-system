@@ -41,14 +41,33 @@ jobs:
       - name: Download official NSE Main Board and SME masters
         run: |
           mkdir -p data/phase1_inputs
-          curl --fail --location --retry 3 --retry-delay 3 -A "Mozilla/5.0" \
-            "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv" \
-            -o data/phase1_inputs/EQUITY_L.csv
-          curl --fail --location --retry 3 --retry-delay 3 -A "Mozilla/5.0" \
-            "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv" \
-            -o data/phase1_inputs/SME_EQUITY_L.csv
-          test -s data/phase1_inputs/EQUITY_L.csv
-          test -s data/phase1_inputs/SME_EQUITY_L.csv
+          python - <<'PY'
+          from pathlib import Path
+          import requests
+          headers = {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+              "Accept": "*/*",
+              "Accept-Language": "en-US,en;q=0.9",
+              "Referer": "https://www.nseindia.com/all-reports",
+          }
+          session = requests.Session()
+          session.headers.update(headers)
+          try:
+              session.get("https://www.nseindia.com", timeout=20)
+          except requests.RequestException:
+              pass
+          sources = {
+              "EQUITY_L.csv": "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+              "SME_EQUITY_L.csv": "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv",
+          }
+          for filename, url in sources.items():
+              response = session.get(url, timeout=60)
+              response.raise_for_status()
+              if not response.content.strip():
+                  raise RuntimeError(f"Empty NSE security master: {filename}")
+              Path("data/phase1_inputs", filename).write_bytes(response.content)
+              print(f"Downloaded {filename}: {len(response.content)} bytes")
+          PY
       - name: Build current NSE stock master
         run: |
           python scripts/build_stock_master.py \
