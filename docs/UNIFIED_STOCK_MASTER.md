@@ -24,7 +24,7 @@ The builder accepts four separate downloaded exchange registers:
 
 NSE publishes separate current-trading CSV lists for Equity and SME. The official securities-available-for-trading page is https://www.nseindia.com/static/market-data/securities-available-for-trading. The files are linked there as “Securities available for Equity segment” and “Securities available for trading in SME”.
 
-BSE input files are intentionally accepted as downloaded CSVs rather than relying on an unverified automated endpoint. Supply the BSE Main Board and BSE SME files separately after confirming their official source, headers, current status and permitted use.
+BSE documents a standardised security master named `BSE_EQ_SCRIP_DDMMYYYY.csv`. Its documented fields include Scrip Code, Instrument Code, Group Name, Scrip Name, ISIN CODE and Security Type Flag. The builder recognises these headers and retains only rows marked EQ/EQUITY when the type flag is present. See the [BSE standardised security master format](https://www.bseindia.com/markets/MarketInfo/DownloadAttach.aspx?attachedId=e99e2ca5-95d7-4173-83da-7774412bbb2d&id=20220531-44).\n\nBSE Main Board and SME classification still must come from a verified segment-specific listing source. Do not infer SME/Main Board from the BSE group name. Until an official segment-separated SME register is validated, keep the BSE SME input empty rather than misclassifying securities. BSE input files are accepted as downloaded CSVs; unattended retrieval remains disabled pending source and access review.
 
 ## Build command
 
