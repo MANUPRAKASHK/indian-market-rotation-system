@@ -15,12 +15,12 @@ One record per ISIN, period type and period end. Input file:
 
 Required fields:
 - Identity: ISIN, SYMBOL, BOARD (MAIN_BOARD or SME)
-- Period: PERIOD_TYPE (Q, FY or TTM), PERIOD_END
+- Period: PERIOD_TYPE (Q, FY or TTM), PERIOD_END\n- Statement metadata: STATEMENT_BASIS (CONSOLIDATED or STANDALONE), CURRENCY_UNIT (e.g. INR_CRORE)
 - Financials: REVENUE, PAT, CFO, TOTAL_DEBT, TOTAL_EQUITY, ROCE_PCT
 - Business visibility: ORDER_BOOK, CAPEX, CAPACITY_ADDITION
 - Provenance: SOURCE_NAME, SOURCE_URL, REPORTED_DATE, VERIFICATION_STATUS
 
-All financial amounts must use one consistent currency/unit per company and dataset (recommended INR crore). The source and unit conventions must be documented by the importer. Do not mix consolidated and standalone statements in the same time series; V1 should use consolidated where available, and explicitly mark standalone when consolidated is unavailable.
+All financial amounts must use one consistent currency/unit per company and dataset (recommended INR crore). CURRENCY_UNIT is mandatory and preserved in outputs. STATEMENT_BASIS is mandatory; consolidated and standalone records are never mixed into one series. V1 should use consolidated where available, and explicitly mark standalone when consolidated is unavailable.
 
 ## Initial V1 score (100 points)
 
