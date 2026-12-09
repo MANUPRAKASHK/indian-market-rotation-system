@@ -125,3 +125,13 @@ The existing scheduled workflow on the default branch completed its daily data c
 3. Build free official-source Phase 4 filing importers and load verified financial records; add sector-aware financial scoring and multi-year trend metrics.
 4. Integrate Phase 1–4 outputs into the dashboard, including technical/fundamental intersection, independent RS sorting, period controls, data freshness and CSV/Excel exports.
 5. Test the Pages deployment fix on the development branch and complete end-to-end acceptance before any production release.
+
+
+## Latest verification addendum — 2026-12-09 21:xx IST
+
+- The integrated suite now passes **86 tests**, and all 23 Python script modules compile: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48338905857.
+- Phase 3 adds weekly VCP-style three-contraction, flag/pause and cup-with-handle candidate heuristics with transparent measurements and synthetic fixtures. The initial new cup/handle fixture had inconsistent array lengths; it was corrected, and the integrated suite subsequently passed. These are heuristic candidates only, not visually confirmed patterns.
+- Phase 4 comparison logic now isolates ISIN/period histories by board, statement basis and currency unit. Consolidated/standalone and INR crore/lakh periods are not compared across one another.
+- The updated Phase 2 artifact audit including the observed ISIN-transition review output passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48338897190. It still finds 247 symbol+series histories with multiple ISINs. The new `symbol_isin_transition_observations.csv` provides each ISIN's first/last observed dates and row count, explicitly marked as requiring official effective-date verification; it does not infer effective dates.
+- Observation coverage below 90% affects 2,351 symbol+series histories. This is an observation-density indicator only. No security is automatically removed; absent rows can reflect no trade, suspension or other security-specific conditions.
+- Audit report artifact: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48338897190/artifacts/16302414032.
