@@ -20,14 +20,15 @@ DEFAULT_OUT = ROOT / "data" / "reference" / "unified_stock_master.csv"
 DEFAULT_CLASSIFICATION = ROOT / "data" / "reference" / "security_industry_mapping.csv"
 
 ALIASES = {
-    "symbol": ["SYMBOL", "TRADING SYMBOL", "SECURITY ID", "SCRIP ID"],
-    "company_name": ["NAME OF COMPANY", "COMPANY NAME", "ISSUER NAME", "SECURITY NAME", "NAME"],
+    "symbol": ["SYMBOL", "TRADING SYMBOL", "SECURITY ID", "SCRIP ID", "INSTRUMENT CODE"],
+    "company_name": ["NAME OF COMPANY", "COMPANY NAME", "ISSUER NAME", "SECURITY NAME", "SCRIP NAME", "NAME"],
     "isin": ["ISIN NUMBER", "ISIN NO", "ISIN", "ISIN CODE", "ISINCODE"],
     "series": ["SERIES", "SECURITY SERIES"],
     "bse_scrip_code": ["SECURITY CODE", "SCRIP CODE", "BSE CODE", "SC_CODE", "SCRIP"],
+    "security_type": ["SECURITY TYPE FLAG", "SECURITY TYPE", "INSTRUMENT TYPE"],
     "listing_date": ["DATE OF LISTING", "LISTING DATE", "LISTED ON"],
     "listing_status": ["STATUS", "LISTING STATUS"],
-    "bse_group": ["GROUP", "SECURITY GROUP"],
+    "bse_group": ["GROUP", "GROUP NAME", "SECURITY GROUP"],
 }
 
 OUTPUT_COLUMNS = [
@@ -81,6 +82,9 @@ def read_exchange_file(path: Path, exchange: str, segment: str) -> pd.DataFrame:
         listing_date = _clean(source_row[selected["listing_date"]]) if selected["listing_date"] else ""
         status = _clean(source_row[selected["listing_status"]]).upper() if selected["listing_status"] else "ACTIVE"
         bse_group = _clean(source_row[selected["bse_group"]]).upper() if selected["bse_group"] else ""
+        security_type = _clean(source_row[selected["security_type"]]).upper() if selected["security_type"] else ""
+        if exchange == "BSE" and security_type and security_type not in {"EQ", "EQUITY"}:
+            continue
         if not (isin or symbol or bse_code):
             continue
         # The exchange's separate active-trading register determines segment. Do not
