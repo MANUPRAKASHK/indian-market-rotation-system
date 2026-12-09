@@ -43,10 +43,16 @@ def validate_fundamentals(frame: pd.DataFrame) -> pd.DataFrame:
     d["REPORTED_DATE"] = pd.to_datetime(d["REPORTED_DATE"], errors="coerce")
     d["PERIOD_TYPE"] = d["PERIOD_TYPE"].str.upper()
     d["BOARD"] = d["BOARD"].str.upper()
+    d["STATEMENT_BASIS"] = d["STATEMENT_BASIS"].str.upper()
+    d["CURRENCY_UNIT"] = d["CURRENCY_UNIT"].str.upper()
     if not d["PERIOD_TYPE"].isin(["Q", "FY", "TTM"]).all():
         raise ValueError("PERIOD_TYPE must be Q, FY or TTM")
     if not d["BOARD"].isin(["MAIN_BOARD", "SME"]).all():
         raise ValueError("BOARD must be MAIN_BOARD or SME")
+    if not d["STATEMENT_BASIS"].isin(["CONSOLIDATED", "STANDALONE"]).all():
+        raise ValueError("STATEMENT_BASIS must be CONSOLIDATED or STANDALONE")
+    if d["CURRENCY_UNIT"].eq("").any():
+        raise ValueError("CURRENCY_UNIT is required; do not mix units silently")
     if (d["ISIN"].str.len() != 12).any():
         raise ValueError("Every record must have a 12-character ISIN")
     for col in NUMERIC:
