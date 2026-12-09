@@ -1,40 +1,46 @@
 # Phase 1 completion status
 
 Last reviewed: 2026-12-09
-Working branch: phase1/unified-stock-master
+Working branch: `phase1/unified-stock-master`
 Production/default branch: unchanged
+Exchange scope: NSE Main Board + NSE SME. BSE is explicitly deferred to a later phase.
 
-## Implemented foundations
+## Implemented and verified foundations
 
-- Unified stock-master builder and tests use ISIN as the cross-exchange identity; Main Board and SME remain separate.
-- Daily NSE Bhav Copy history pipeline supports the configured equity and SME series.
-- Nifty 500 stock RS calculator supports 5D, 30D, 60D and 123D excess-return windows using aligned sessions.
-- Dual RS calculator supports Nifty 500 plus one selected, verified, date-effective secondary index. Undated or unverified memberships are not activated.
-- Official constituent snapshot import has been executed successfully for Nifty Chemicals and Nifty India Defence. The run retrieved 20 and 22 constituents respectively, with 0 unmatched ISINs. Snapshot rows are not assigned fabricated effective dates.
-- Index registry currently contains 170 rows: 158 NSE equity-index catalogue entries (24 broad-market, 34 sectoral, 51 thematic, 49 strategy) and 12 BSE reference entries requiring source verification.
-- A weekly/monthly zero-line crossover scanner has been added. It uses period excess returns, excludes the newest resampled bucket, and uses the same triple-aligned sessions for the broad and secondary benchmark scans when secondary membership and prices are available.
-- A stock discovery dashboard page has been added with 5D/30D/60D/123D selection, independent RS sorting, segment filtering and weekly/monthly crossover views.
+- Unified NSE stock master builder uses ISIN as security identity and keeps Main Board and SME separate.
+- User-provided NSE master snapshot is available in the ChatGPT Library: 3,228 securities (2,644 Main Board; 584 SME), 3,228 unique ISINs. It has not yet been committed to this public repository.
+- Daily NSE Bhav Copy backfill captured 150 sessions from 2026-05-04 through 2026-12-08: 492,529 price rows across EQ, BE, BZ, SM, ST and SZ series.
+- The same backfill captured 73 index price series for all 150 sessions, including Nifty 500 and a range of sectoral/thematic indices.
+- Nifty 500 stock RS calculator supports 5D, 30D, 60D and 123D excess-return windows on aligned sessions.
+- Dual RS calculator supports Nifty 500 plus one verified, date-effective secondary index. Unverified/undated memberships are not activated.
+- The index catalogue is maintained in `data/reference/index_universe.csv`; the detailed registry `data/reference/index_registry.csv` has now been expanded to all 170 catalogue rows. Each row is `CATALOGUE_ONLY` until its constituent source, index identity and data coverage are validated.
+- Official NSE constituent snapshots have been fetched for Nifty Chemicals and Nifty India Defence (42 rows total, 0 unmatched ISINs). These are observed snapshots, not effective-dated historical membership.
+- Weekly/monthly RS zero-line scanner is implemented with the newest incomplete resampled bucket excluded.
+- Stock discovery dashboard page includes period selection, separate RS sorting, segment filter, search, and weekly/monthly crossover views.
 
-## Validation already passed
+## Data validation observed
 
-- Unified stock master, Nifty 500 RS, constituent validation, dual RS and constituent importer tests passed in GitHub Actions.
-- Weekly/monthly crossover scanner tests and Python compilation passed in GitHub Actions.
-- Official NSE constituent snapshot workflow completed successfully for the two pilot indices.
-- Historical backfill previously completed successfully for 150 sessions (2026-05-01 through 2026-12-08), covering 492,529 Bhav rows and 73 index series. This is an artifact, not a committed public data file.
+Using the NSE stock master snapshot and the 150-session backfill:
+- 3,223 of 3,228 master securities have at least one matching price series in the backfill.
+- Current aligned price coverage for Nifty 500 RS: 2,994 securities at 5D, 2,791 at 30D, 2,555 at 60D and 2,315 at 123D.
+- 73 index price series are available in the backfill for 150 sessions.
+- No secondary mapping is currently active because the two constituent snapshots do not establish the official effective date required by the current activation gate.
+- The dashboard's required output CSVs (`data/stock_dual_rs.csv` and `data/rs_zero_crossovers.csv`) have not yet been generated and published by an integrated workflow.
 
-## Still required before Phase 1 can be declared complete
+## Remaining acceptance requirements
 
-1. Expand the constituent importer from the two pilot indices to the 85 NSE sectoral/thematic indices. The catalogue is present, but verified constituent download endpoints and schemas have not yet been established for the remaining indices.
-2. Populate and validate effective-date-aware stock-to-index mappings. Current undated snapshots must remain inactive for historical or current RS until their effective/as-of dates are established.
-3. Obtain and validate BSE equity and BSE SME security-master sources, and confirm how BSE-only securities will receive free daily price history. The existing NSE pipeline alone cannot cover BSE-only listings.
-4. Generate real stock_dual_rs.csv and rs_zero_crossovers.csv from the complete, approved stock master and historical price files; validate coverage, statuses, aligned dates and sample securities.
-5. Publish those outputs through the Phase 1 data workflow and connect the stock discovery page to real data; perform end-to-end dashboard validation.
-6. Re-run the full Phase 1 acceptance checklist on the resulting integrated data.
+1. Build and validate constituent-source discovery/import for the full relevant NSE sectoral, industry and thematic equity universe. Do not treat the 170-row catalogue as proof that all 170 indices have usable constituent data. The 170 rows include broad-market and strategy entries as well.
+2. Establish source-dated current membership and, where available, effective-dated membership history. A current snapshot must not be backdated to an index launch date or treated as proof of historical membership.
+3. Generate real `stock_dual_rs.csv` and `rs_zero_crossovers.csv` from the approved 3,228-row NSE master and historical price data; validate outputs, coverage, statuses, aligned dates and representative securities.
+4. Add an integrated, repeatable workflow to build/publish those output CSVs and connect the dashboard to the generated outputs. Validate the dashboard against real outputs.
+5. Re-run the full Phase 1 acceptance checklist and confirm that unavailable secondary mappings are clearly labelled rather than fabricated.
 
-## Scope safeguards
+## Scope and safety rules
 
-- Do not mark the phase complete based only on unit tests or the two-index pilot.
-- Do not infer historical membership from an index launch date or an undated constituent snapshot.
-- Do not label a benchmark RS-ready unless both membership and usable free index-price history are verified.
-- Keep BSE-only price coverage gaps visible; never silently substitute an NSE proxy or a similarly named ticker.
+- BSE is deferred and is not a Phase 1 blocker.
+- NSE Main Board and SME are separate segments; keep all supported equity series and preserve ISIN identity.
+- Nifty 500 remains the primary stock RS benchmark. Secondary RS uses the relevant verified sector/industry/thematic index, with multiple memberships retained and one eligible primary display association.
+- Do not mark an index RS-ready unless constituent membership and usable free daily index-price history are both verified.
+- Do not infer historical membership from an index launch date or an undated snapshot.
+- Missing/insufficient data remains blank with an explicit status; never substitute zero.
 - Keep development on the isolated Phase 1 branch until validation is complete and the user explicitly approves merging.
