@@ -15,7 +15,7 @@ DEFAULT_INPUT = ROOT / "data/fundamentals/fundamentals_input.csv"
 DEFAULT_OUTPUT = ROOT / "data/fundamentals/fundamental_scores.csv"
 
 REQUIRED = {
-    "ISIN", "SYMBOL", "BOARD", "PERIOD_TYPE", "PERIOD_END",
+    "ISIN", "SYMBOL", "BOARD", "PERIOD_TYPE", "PERIOD_END", "STATEMENT_BASIS", "CURRENCY_UNIT",
     "REVENUE", "PAT", "CFO", "TOTAL_DEBT", "TOTAL_EQUITY", "ROCE_PCT",
     "ORDER_BOOK", "CAPEX", "CAPACITY_ADDITION",
     "SOURCE_NAME", "SOURCE_URL", "REPORTED_DATE", "VERIFICATION_STATUS",
@@ -36,7 +36,7 @@ def validate_fundamentals(frame: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Fundamentals input missing columns: {sorted(missing)}")
     d = frame.copy()
-    for col in ("ISIN", "SYMBOL", "BOARD", "PERIOD_TYPE", "SOURCE_NAME",
+    for col in ("ISIN", "SYMBOL", "BOARD", "PERIOD_TYPE", "STATEMENT_BASIS", "CURRENCY_UNIT", "SOURCE_NAME",
                 "SOURCE_URL", "VERIFICATION_STATUS"):
         d[col] = d[col].fillna("").astype(str).str.strip()
     d["PERIOD_END"] = pd.to_datetime(d["PERIOD_END"], errors="coerce")
@@ -164,7 +164,7 @@ def calculate_fundamental_scores(frame: pd.DataFrame) -> pd.DataFrame:
             verified = current["VERIFICATION_STATUS"].upper() == "VERIFIED"
             rows.append({
                 "ISIN": isin, "SYMBOL": current["SYMBOL"], "BOARD": current["BOARD"],
-                "PERIOD_TYPE": period_type, "PERIOD_END": current["PERIOD_END"].date().isoformat(),
+                "PERIOD_TYPE": period_type, "PERIOD_END": current["PERIOD_END"].date().isoformat(),\n                "STATEMENT_BASIS": current["STATEMENT_BASIS"], "CURRENCY_UNIT": current["CURRENCY_UNIT"],
                 "REVENUE": current["REVENUE"], "PAT": current["PAT"], "CFO": current["CFO"],
                 "REVENUE_GROWTH_YOY_PCT": rev_growth, "PAT_GROWTH_YOY_PCT": pat_growth,
                 "CFO_TO_PAT": cfo_pat, "DEBT_TO_EQUITY": debt_equity,
