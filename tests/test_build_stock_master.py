@@ -66,3 +66,23 @@ def test_classification_is_joined_by_isin():
     assert out.iloc[0].primary_sector_id == "MAC_IND"
     assert out.iloc[0].primary_industry_id == "IND_INDUSTRIAL"
     assert out.iloc[0].custom_theme_tags == "Aerospace"
+
+
+
+def test_bse_standard_scrip_master_headers_and_equity_filter(tmp_path):
+    source = tmp_path / "bse_scrip_master.csv"
+    pd.DataFrame([
+        {"Scrip Code": "500010", "Instrument Code": "XYZ", "Group Name": "A",
+         "Scrip Name": "XYZ Limited", "ISIN CODE": "INE000B01000",
+         "Security Type Flag": "EQ"},
+        {"Scrip Code": "900010", "Instrument Code": "XYZMF", "Group Name": "MF",
+         "Scrip Name": "XYZ Mutual Fund", "ISIN CODE": "INF000B01000",
+         "Security Type Flag": "MF"},
+    ]).to_csv(source, index=False)
+
+    out = read_exchange_file(source, "BSE", "MAIN_BOARD")
+    assert len(out) == 1
+    assert out.iloc[0]["company_name"] == "XYZ Limited"
+    assert out.iloc[0]["bse_scrip_code"] == "500010"
+    assert out.iloc[0]["bse_security_id"] == "XYZ"
+    assert out.iloc[0]["isin"] == "INE000B01000"
