@@ -11,7 +11,9 @@ on:
       - 'scripts/normalize_corporate_actions.py'
       - 'tests/test_normalize_corporate_actions.py'
       - 'scripts/historical_index_membership.py'
-      - 'tests/test_historical_index_membership.py'
+      - 'tests/test_historical_index_membership.py tests/test_dated_security_identity.py'
+      - 'scripts/dated_security_identity.py'
+      - 'tests/test_dated_security_identity.py'
   workflow_dispatch:
     inputs:
       start_date:
