@@ -29,6 +29,17 @@ jobs:
       - name: Download isolated NSE history
         run: |
           python scripts/phase1_history_backfill.py --start 2026-05-01 --out data/phase1_history
+      - name: Upload compact Phase 1 diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-nse-diagnostics-${{ github.run_number }}
+          path: |
+            data/phase1_history/summary.json
+            data/phase1_history/index_coverage.csv
+            data/phase1_history/series_coverage.csv
+            data/phase1_history/backfill_log.csv
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload Phase 1 history and coverage report
         uses: actions/upload-artifact@v4
         with:
