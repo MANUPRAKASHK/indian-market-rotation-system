@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,10 @@ ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 def _valid_date(value: str, field: str, row_number: int) -> None:
     if value:
         try:
-            date.fromisoformat(value)
+            if field == "observed_at":
+                datetime.fromisoformat(value.replace("Z", "+00:00"))
+            else:
+                date.fromisoformat(value)
         except ValueError as exc:
             raise ValueError(f"row {row_number}: invalid {field} date {value!r}") from exc
 
