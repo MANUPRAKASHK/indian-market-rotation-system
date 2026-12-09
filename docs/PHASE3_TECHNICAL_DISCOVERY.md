@@ -1,6 +1,6 @@
 # Phase 3 – Technical Discovery
 
-Status: specification and implementation branch started; scans are not yet implemented or validated on the full historical universe.
+Status: daily indicators, breakout proximity, weekly EMA20 pullback, MA compression and multi-horizon base/contraction candidate scans implemented with passing unit tests. Full-universe execution, additional pattern families and historical validation remain outstanding.
 Branch: `phase3/technical-discovery`
 Base: `phase2/historical-data-expansion`
 Universe: NSE Main Board and SME, maintained as separate categories. BSE remains deferred.
