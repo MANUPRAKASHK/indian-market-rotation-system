@@ -96,7 +96,7 @@ jobs:
           m=pd.read_csv("data/reference/unified_stock_master.csv",dtype=str).fillna("")
           d=pd.read_csv("data/stock_dual_rs.csv")
           c=pd.read_csv("data/rs_zero_crossovers.csv")
-          assert len(m)>0 and m.isin.is_unique
+          assert len(m)>0 and m['isin'].is_unique
           assert len(d)>0 and d.ISIN.is_unique
           assert set(d.SEGMENT.dropna()).issubset({"MAIN_BOARD","SME"})
           assert {"RS_VS_NIFTY500_5D_PP","RS_VS_NIFTY500_30D_PP","RS_VS_NIFTY500_60D_PP","RS_VS_NIFTY500_123D_PP"}.issubset(d.columns)
