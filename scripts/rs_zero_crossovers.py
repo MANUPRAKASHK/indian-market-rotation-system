@@ -54,7 +54,7 @@ def scan_row(aligned, frequency, timeframe, benchmark, sec):
     row = {
         "ISIN": sec.isin, "SYMBOL": sec.nse_symbol, "COMPANY_NAME": sec.company_name,
         "SEGMENT": sec.segment, "TIMEFRAME": timeframe, "BENCHMARK": benchmark,
-        "COMPLETED_CANDLES": len(rs), "LATEST_RS_PP": pd.NA,
+        "COMPLETED_CANDLES": len(rs), "ALIGNED_SESSIONS": len(aligned), "LATEST_RS_PP": pd.NA,
         "PREVIOUS_RS_PP": pd.NA, "LATEST_CANDLE_END_DATE": "", "PREVIOUS_CANDLE_END_DATE": "",
         "CROSSOVER": "NO_CROSSOVER", "SIGNAL_DATE": "",
     }
