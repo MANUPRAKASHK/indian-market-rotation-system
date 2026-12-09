@@ -1,11 +1,11 @@
 # Phase 2 per-security history audit
 
 This audit consumes the multi-year Phase 2 artifact after extraction. It produces:
-- `security_history_coverage.csv`: one row per exact SYMBOL+SERIES history, with coverage measured against trading sessions present in the archive between that security's first and last observations.
+- `security_history_coverage.csv`: one row per exact SYMBOL+SERIES history, with observation coverage measured against all archive sessions between that security's first and last observations. An absent symbol row is not proof of a missing source file: it may reflect no trade, suspension, or another security-specific condition.
 - `isin_history_coverage.csv`: separate ISIN-keyed coverage/identity view; multiple symbols for one ISIN are flagged for review, never merged.
 - `history_audit_summary.json`: overall row/session/identity/error totals.
 
-The audit does not infer missing exchange sessions from weekdays, fill prices, resolve blank ISINs, or fuzzy-match names. A history below 90% coverage is a review flag, not an automatic exclusion. Blank ISINs and multiple ISINs for a symbol/series are explicitly reported. Raw prices remain unadjusted until verified corporate-action adjustment factors exist.
+The audit does not infer missing exchange sessions from weekdays, fill prices, resolve blank ISINs, or fuzzy-match names. Observation below 90% is a review flag only, not proof of missing data and never an automatic exclusion. Thinly traded SME and trade-to-trade securities can naturally have sparse rows. Blank ISINs and multiple ISINs for a symbol/series are explicitly reported. Raw prices remain unadjusted until verified corporate-action adjustment factors exist.
 
 ## Run locally
 
