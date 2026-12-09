@@ -164,7 +164,8 @@ def calculate_fundamental_scores(frame: pd.DataFrame) -> pd.DataFrame:
             verified = current["VERIFICATION_STATUS"].upper() == "VERIFIED"
             rows.append({
                 "ISIN": isin, "SYMBOL": current["SYMBOL"], "BOARD": current["BOARD"],
-                "PERIOD_TYPE": period_type, "PERIOD_END": current["PERIOD_END"].date().isoformat(),\n                "STATEMENT_BASIS": current["STATEMENT_BASIS"], "CURRENCY_UNIT": current["CURRENCY_UNIT"],
+                "PERIOD_TYPE": period_type, "PERIOD_END": current["PERIOD_END"].date().isoformat(),
+                "STATEMENT_BASIS": current["STATEMENT_BASIS"], "CURRENCY_UNIT": current["CURRENCY_UNIT"],
                 "REVENUE": current["REVENUE"], "PAT": current["PAT"], "CFO": current["CFO"],
                 "REVENUE_GROWTH_YOY_PCT": rev_growth, "PAT_GROWTH_YOY_PCT": pat_growth,
                 "CFO_TO_PAT": cfo_pat, "DEBT_TO_EQUITY": debt_equity,
