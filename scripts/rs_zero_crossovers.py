@@ -103,16 +103,20 @@ def calculate_scans(stock_master, bhav, indices, mappings, broad_benchmark="Nift
     for sec in master.itertuples(index=False):
         hist = prices[prices.SYMBOL.eq(sec.nse_symbol) & prices.SERIES.eq(sec.nse_series)][["DATE", "CLOSE"]].set_index("DATE").rename(columns={"CLOSE": "STOCK"}).sort_index()
         broad_aligned = hist.join(broad.rename("BENCHMARK"), how="inner").dropna().sort_index()
-        for freq, label in (("W-FRI", "WEEKLY"), ("ME", "MONTHLY")):
-            output.append(scan_row(broad_aligned, freq, label, broad_benchmark, sec))
         candidates = active[active["isin"].eq(sec.isin)]
         if not candidates.empty:
             selected = candidates.iloc[0]
             secondary = idx[idx.INDEX.eq(selected.index_name)].set_index("DATE").CLOSE.sort_index()
-            triple = hist.join(broad.rename("BROAD"), how="inner").join(secondary.rename("SECONDARY"), how="inner").dropna().sort_index()
-            secondary_aligned = triple[["STOCK", "SECONDARY"]].rename(columns={"SECONDARY": "BENCHMARK"})
-            for freq, label in (("W-FRI", "WEEKLY"), ("ME", "MONTHLY")):
-                output.append(scan_row(secondary_aligned, freq, label, selected.index_name, sec))
+            if not secondary.empty:
+                triple = hist.join(broad.rename("BROAD"), how="inner").join(secondary.rename("SECONDARY"), how="inner").dropna().sort_index()
+                if not triple.empty:
+                    # Both RS scans use the exact same triple-aligned sessions.
+                    broad_aligned = triple[["STOCK", "BROAD"]].rename(columns={"BROAD": "BENCHMARK"})
+                    secondary_aligned = triple[["STOCK", "SECONDARY"]].rename(columns={"SECONDARY": "BENCHMARK"})
+                    for freq, label in (("W-FRI", "WEEKLY"), ("ME", "MONTHLY")):
+                        output.append(scan_row(secondary_aligned, freq, label, selected.index_name, sec))
+        for freq, label in (("W-FRI", "WEEKLY"), ("ME", "MONTHLY")):
+            output.append(scan_row(broad_aligned, freq, label, broad_benchmark, sec))
     result = pd.DataFrame(output)
     if not result.empty:
         result = result.sort_values(["TIMEFRAME", "CROSSOVER", "LATEST_RS_PP"], ascending=[True, True, False], na_position="last").reset_index(drop=True)
