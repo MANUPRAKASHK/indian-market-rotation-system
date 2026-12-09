@@ -52,3 +52,37 @@ def test_invalid_ohlc_is_rejected():
     })
     with pytest.raises(ValueError, match="Invalid OHLC"):
         build_daily_indicators(daily)
+
+
+def test_weekly_base_scan_uses_close_zone_and_separate_wick_range():
+    from scripts.phase3_technical_discovery import build_weekly_base_candidates
+
+    weeks = pd.date_range("2024-01-05", periods=104, freq="W-FRI")
+    weekly = pd.DataFrame({
+        "WEEK_END": weeks, "SYMBOL": "BASE", "SERIES": "EQ", "ISIN": "INE000E01000",
+        "OPEN": [100.0] * 104, "CLOSE": [100.0] * 104,
+        "HIGH": [105.0] * 52 + [102.0] * 52,
+        "LOW": [95.0] * 52 + [98.0] * 52,
+        "VOLUME": [10000.0] * 52 + [5000.0] * 52,
+    })
+    out = build_weekly_base_candidates(weekly)
+    row = out[out["WINDOW_WEEKS"].eq(104)].iloc[0]
+    assert row["CLOSE_ZONE_WIDTH_PCT"] == pytest.approx(0.0)
+    assert row["FULL_WICK_RANGE_WIDTH_PCT"] == pytest.approx(10.0)
+    assert row["RANGE_CONTRACTION_RATIO"] < 1.0
+    assert row["VOLUME_CONTRACTION_RATIO"] < 1.0
+    assert bool(row["HIGHER_LOW_STRUCTURE"]) is True
+    assert bool(row["BASIC_CONTRACTION_CANDIDATE"]) is True
+
+
+def test_daily_ma_compression_is_reported_only_with_all_three_averages():
+    dates = pd.bdate_range("2025-01-01", periods=253)
+    close = [100.0] * 253
+    daily = pd.DataFrame({
+        "DATE": dates, "SYMBOL": "COMP", "SERIES": "EQ", "ISIN": "INE000F01000",
+        "OPEN": close, "HIGH": close, "LOW": close, "CLOSE": close, "VOLUME": 1000,
+    })
+    out = build_daily_indicators(daily)
+    assert pd.isna(out.iloc[198]["MA_COMPRESSION_WIDTH_PCT"])
+    assert out.iloc[-1]["MA_COMPRESSION_WIDTH_PCT"] == pytest.approx(0.0)
+    assert bool(out.iloc[-1]["MA_COMPRESSED_WITHIN_3PCT"]) is True
