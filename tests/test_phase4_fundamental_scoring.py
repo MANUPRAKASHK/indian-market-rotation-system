@@ -8,7 +8,7 @@ def base_row(period, revenue, pat, cfo, debt=20, equity=100, roce=18,
              order=120, capex=10, capacity=2, status="VERIFIED"):
     return {
         "ISIN": "INE000A01000", "SYMBOL": "AAA", "BOARD": "MAIN_BOARD",
-        "PERIOD_TYPE": "FY", "PERIOD_END": period, "REVENUE": revenue, "PAT": pat,
+        "PERIOD_TYPE": "FY", "PERIOD_END": period,\n        "STATEMENT_BASIS": "CONSOLIDATED", "CURRENCY_UNIT": "INR_CRORE", "REVENUE": revenue, "PAT": pat,
         "CFO": cfo, "TOTAL_DEBT": debt, "TOTAL_EQUITY": equity, "ROCE_PCT": roce,
         "ORDER_BOOK": order, "CAPEX": capex, "CAPACITY_ADDITION": capacity,
         "SOURCE_NAME": "NSE filing", "SOURCE_URL": "https://www.nseindia.com/",
@@ -55,3 +55,21 @@ def test_board_categories_remain_separate_and_invalid_period_rejected():
     bad = pd.DataFrame([dict(a, PERIOD_TYPE="MONTHLY")])
     with pytest.raises(ValueError, match="PERIOD_TYPE"):
         validate_fundamentals(bad)
+
+
+def test_statement_basis_and_currency_unit_are_mandatory_and_validated():
+    row = base_row("2025-03-31", 100, 10, 12)
+    row["STATEMENT_BASIS"] = "MIXED"
+    with pytest.raises(ValueError, match="STATEMENT_BASIS"):
+        validate_fundamentals(pd.DataFrame([row]))
+    row = base_row("2025-03-31", 100, 10, 12)
+    row["CURRENCY_UNIT"] = ""
+    with pytest.raises(ValueError, match="CURRENCY_UNIT"):
+        validate_fundamentals(pd.DataFrame([row]))
+
+
+def test_statement_basis_and_unit_are_preserved_in_scored_output():
+    row = base_row("2025-03-31", 100, 10, 12)
+    out = calculate_fundamental_scores(pd.DataFrame([row]))
+    assert out.iloc[0]["STATEMENT_BASIS"] == "CONSOLIDATED"
+    assert out.iloc[0]["CURRENCY_UNIT"] == "INR_CRORE"
