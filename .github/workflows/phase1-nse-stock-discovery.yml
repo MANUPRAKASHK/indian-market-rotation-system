@@ -180,6 +180,15 @@ jobs:
           print("Crossover counts:",c.CROSSOVER.value_counts().to_dict())
           audit=pd.read_csv("data/reference/index_constituent_source_audit.csv")
           print("Official free constituent sources available:",int((audit.source_status=="AVAILABLE").sum()),"/",len(audit))
+          from pathlib import Path
+          html=Path("dashboard/stock-discovery.html").read_text(encoding="utf-8")
+          required=["stock_dual_rs.csv","rs_zero_crossovers.csv","data-period=\"5\"",
+                    "data-period=\"30\"","data-period=\"60\"","data-period=\"123\"",
+                    "id=\"segment\"","id=\"search\"","id=\"sortBroad\"","id=\"sortSecondary\"",
+                    "data-timeframe=\"WEEKLY\"","data-timeframe=\"MONTHLY\""]
+          missing=[item for item in required if item not in html]
+          assert not missing, f"Dashboard wiring/controls missing: {missing}"
+          print("Dashboard HTML wiring and controls: PASS")
           PY
       - name: Save refreshed Phase 1 history cache
         if: success()
