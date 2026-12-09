@@ -55,7 +55,8 @@ def scan_row(aligned, frequency, timeframe, benchmark, sec):
         "ISIN": sec.isin, "SYMBOL": sec.nse_symbol, "COMPANY_NAME": sec.company_name,
         "SEGMENT": sec.segment, "TIMEFRAME": timeframe, "BENCHMARK": benchmark,
         "COMPLETED_CANDLES": len(rs), "LATEST_RS_PP": pd.NA,
-        "PREVIOUS_RS_PP": pd.NA, "LATEST_CANDLE_END_DATE": "", "PREVIOUS_CANDLE_END_DATE": "",\n        "CROSSOVER": "NO_CROSSOVER", "SIGNAL_DATE": "",
+        "PREVIOUS_RS_PP": pd.NA, "LATEST_CANDLE_END_DATE": "", "PREVIOUS_CANDLE_END_DATE": "",
+        "CROSSOVER": "NO_CROSSOVER", "SIGNAL_DATE": "",
     }
     if rs.empty:
         row["CROSSOVER"] = "INSUFFICIENT_COMPLETED_CANDLES"
