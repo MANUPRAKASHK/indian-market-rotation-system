@@ -93,7 +93,7 @@ def test_current_snapshot_membership_is_used_only_on_exact_snapshot_date():
 def test_current_snapshot_membership_is_not_backdated():
     master, bhav, indices, mappings = frames()
     snapshot_date = pd.Timestamp(indices[indices["INDEX"] == "Nifty 500"]["DATE"].max()).date()
-    mappings["effective_from"] = (snapshot_date + pd.Timedelta(days=1)).date().isoformat()
+    mappings["effective_from"] = (snapshot_date + pd.Timedelta(days=1)).isoformat()
     mappings["verification_status"] = "VERIFIED_OFFICIAL_CURRENT_SNAPSHOT"
     row = calculate_dual(master, bhav, indices, mappings).iloc[0]
     assert row["SECONDARY_BENCHMARK_NAME"] == ""
