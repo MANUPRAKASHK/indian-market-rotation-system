@@ -1,0 +1,36 @@
+# Official exchange security-register inputs for Unified Stock Master.
+# Download the current files from the exchange's official securities/trading lists.
+# Automated unattended downloads remain disabled pending access-terms and schema review.
+
+nse:
+  source_page: https://www.nseindia.com/static/market-data/securities-available-for-trading
+  main_board:
+    label: Securities available for Equity segment
+    expected_format: csv
+    segment: MAIN_BOARD
+  sme:
+    label: Securities available for trading in SME
+    expected_format: csv
+    segment: SME
+
+bse:
+  source_page: https://www.bseindia.com/
+  main_board:
+    expected_format: csv
+    segment: MAIN_BOARD
+    status: official_file_to_be_verified
+  sme:
+    expected_format: csv
+    segment: SME
+    status: official_file_to_be_verified
+
+identity:
+  preferred_key: ISIN
+  merge_cross_exchange_only_on_exact_isin: true
+  merge_without_isin: false
+  preserve_exchange_specific_identifiers: true
+
+classification:
+  source_file: data/reference/security_industry_mapping.csv
+  require_evidence: true
+  infer_from_ticker_or_company_name: false
