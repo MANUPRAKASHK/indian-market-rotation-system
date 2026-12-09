@@ -1,46 +1,109 @@
 # Phase 1 completion status
 
-Last reviewed: 2026-12-09
+Last validated: 2026-12-09
 Working branch: `phase1/unified-stock-master`
-Production/default branch: unchanged
-Exchange scope: NSE Main Board + NSE SME. BSE is explicitly deferred to a later phase.
+Production/default branch: unchanged; no merge or deployment performed.
+Exchange scope: NSE Main Board + NSE SME. BSE is explicitly deferred.
 
-## Implemented and verified foundations
+## Phase 1 result
 
-- Unified NSE stock master builder uses ISIN as security identity and keeps Main Board and SME separate.
-- User-provided NSE master snapshot is available in the ChatGPT Library: 3,228 securities (2,644 Main Board; 584 SME), 3,228 unique ISINs. It has not yet been committed to this public repository.
-- Daily NSE Bhav Copy backfill captured 150 sessions from 2026-05-04 through 2026-12-08: 492,529 price rows across EQ, BE, BZ, SM, ST and SZ series.
-- The same backfill captured 73 index price series for all 150 sessions, including Nifty 500 and a range of sectoral/thematic indices.
-- Nifty 500 stock RS calculator supports 5D, 30D, 60D and 123D excess-return windows on aligned sessions.
-- Dual RS calculator supports Nifty 500 plus one verified, date-effective secondary index. Unverified/undated memberships are not activated.
-- The index catalogue is maintained in `data/reference/index_universe.csv`; the detailed registry `data/reference/index_registry.csv` has now been expanded to all 170 catalogue rows. Each row is `CATALOGUE_ONLY` until its constituent source, index identity and data coverage are validated.
-- Official NSE constituent snapshots have been fetched for Nifty Chemicals and Nifty India Defence (42 rows total, 0 unmatched ISINs). These are observed snapshots, not effective-dated historical membership.
-- Weekly/monthly RS zero-line scanner is implemented with the newest incomplete resampled bucket excluded.
-- Stock discovery dashboard page includes period selection, separate RS sorting, segment filter, search, and weekly/monthly crossover views.
+**Development-branch acceptance build passed.** The integrated GitHub Actions run generated the stock master, current constituent snapshots, secondary mapping file, dual-RS dataset and weekly/monthly crossover dataset. It validated the datasets and published them to this branch.
 
-## Data validation observed
+- Integrated build: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48324655622
+- Published data commit: `2adcb2f5fc84cf844d64a02de81c10dfc22adc9b`
+- Build artifact: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48324655622/artifacts/16296930703
 
-Using the NSE stock master snapshot and the 150-session backfill:
-- 3,223 of 3,228 master securities have at least one matching price series in the backfill.
-- Current aligned price coverage for Nifty 500 RS: 2,994 securities at 5D, 2,791 at 30D, 2,555 at 60D and 2,315 at 123D.
-- 73 index price series are available in the backfill for 150 sessions.
-- No secondary mapping is currently active because the two constituent snapshots do not establish the official effective date required by the current activation gate.
-- The dashboard's required output CSVs (`data/stock_dual_rs.csv` and `data/rs_zero_crossovers.csv`) have not yet been generated and published by an integrated workflow.
+## Work packages 1–5
 
-## Remaining acceptance requirements
+### 1. NSE index universe and constituent-source audit
 
-1. Build and validate constituent-source discovery/import for the full relevant NSE sectoral, industry and thematic equity universe. Do not treat the 170-row catalogue as proof that all 170 indices have usable constituent data. The 170 rows include broad-market and strategy entries as well.
-2. Establish source-dated current membership and, where available, effective-dated membership history. A current snapshot must not be backdated to an index launch date or treated as proof of historical membership.
-3. Generate real `stock_dual_rs.csv` and `rs_zero_crossovers.csv` from the approved 3,228-row NSE master and historical price data; validate outputs, coverage, statuses, aligned dates and representative securities.
-4. Add an integrated, repeatable workflow to build/publish those output CSVs and connect the dashboard to the generated outputs. Validate the dashboard against real outputs.
-5. Re-run the full Phase 1 acceptance checklist and confirm that unavailable secondary mappings are clearly labelled rather than fabricated.
+- Index catalogue: 170 rows in `data/reference/index_universe.csv`; detailed registry expanded to 170 rows.
+- Constituent-source discovery covers the 85 NSE sectoral and thematic equity indices.
+- 34 of 85 currently have publicly accessible official NSE Indices constituent CSVs matching the discovery patterns.
+- 51 of 85 returned `NOT_FOUND` for the tested public static-file patterns. This is not a claim that they are paid-only; it means no matching public URL was found by this importer.
+- Current snapshot import generated 1,137 constituent rows across 34 indices.
+- 254 ISINs have membership in more than one imported index.
+- 11 constituent ISINs did not match the NSE stock master and are reported by validation; no symbol-based identity substitution is performed.
+- Current snapshots are date-stamped observations. They are not treated as historical membership intervals.
 
-## Scope and safety rules
+Files:
+- `data/reference/index_registry.csv`
+- `data/reference/index_constituent_source_audit.csv`
+- `data/reference/index_constituent_snapshots_current.csv`
+- `data/reference/secondary_benchmark_mapping.csv`
+
+### 2. Dual relative strength
+
+- 3,228 NSE securities: 2,644 Main Board and 584 SME.
+- ISIN is the primary identity; Main Board and SME remain separate.
+- 151 trading sessions from 2026-05-04 through 2026-12-09.
+- 496,002 Bhav Copy rows across EQ, BE, BZ, SM, ST and SZ.
+- 73 index price series.
+- Nifty 500 RS coverage:
+  - 5D: 3,195 securities
+  - 30D: 3,071
+  - 60D: 2,814
+  - 123D: 2,073
+- Secondary RS current-snapshot coverage:
+  - 350 securities have a usable secondary index price series.
+  - 281 have a constituent mapping but the corresponding index price history is unavailable under the verified name/alias set.
+  - 2,597 have no imported secondary constituent mapping.
+- Secondary RS values use common aligned sessions. Unavailable values remain blank with a status; they are not replaced with zero.
+- Multiple memberships are retained. The current display selects one eligible primary association, with sector/industry ahead of thematic as the current default priority.
+
+Important membership boundary:
+- Current official snapshots activate secondary RS for the snapshot date only.
+- They are not backdated to index launch dates or earlier periods.
+- Historical secondary weekly/monthly crossovers remain unavailable until effective-dated membership history is sourced.
+
+### 3. Weekly and monthly crossover scans
+
+- 6,456 records: one weekly and one monthly record per NSE security.
+- Only completed weekly/monthly candles are used; the newest incomplete resampled bucket is excluded.
+- Signals are calculated against Nifty 500 because current constituent snapshots do not establish historical secondary membership.
+- Results in the validated build:
+  - Bullish zero cross: 1,231
+  - Bearish zero cross: 1,415
+  - No crossover: 3,664
+  - Insufficient completed candles: 146
+
+### 4. Dashboard integration
+
+- `dashboard/stock-discovery.html` loads `data/stock_dual_rs.csv` and `data/rs_zero_crossovers.csv` from this development branch.
+- Includes the 5D/30D/60D/123D selector, independent sorting for Nifty 500 and secondary RS, Main Board/SME filtering, search, and weekly/monthly crossover views.
+- The integrated workflow verifies that the expected output files and columns are generated before publishing them.
+- The dashboard code and data are on the isolated branch; the production GitHub Pages site has not been changed.
+
+### 5. End-to-end validation
+
+The integrated workflow completed successfully:
+- Official NSE Main Board and SME masters downloaded.
+- Unified stock master built.
+- Historical data refreshed incrementally.
+- 85 sectoral/thematic constituent sources audited.
+- Current snapshots validated against the stock master.
+- Current snapshot mappings built.
+- Dual RS and crossover datasets generated.
+- Unit tests passed.
+- Dashboard dataset validation passed.
+- Data files published to the development branch.
+
+## Scope and remaining boundaries
 
 - BSE is deferred and is not a Phase 1 blocker.
-- NSE Main Board and SME are separate segments; keep all supported equity series and preserve ISIN identity.
-- Nifty 500 remains the primary stock RS benchmark. Secondary RS uses the relevant verified sector/industry/thematic index, with multiple memberships retained and one eligible primary display association.
-- Do not mark an index RS-ready unless constituent membership and usable free daily index-price history are both verified.
-- Do not infer historical membership from an index launch date or an undated snapshot.
-- Missing/insufficient data remains blank with an explicit status; never substitute zero.
-- Keep development on the isolated Phase 1 branch until validation is complete and the user explicitly approves merging.
+- The full 170-index catalogue is retained, but only 34 of the 85 sectoral/thematic constituent CSV sources were found by the current public-URL audit.
+- The 51 unresolved sources and 281 missing index-price mappings are explicitly reported; do not fabricate mappings or price series.
+- Secondary weekly/monthly crossovers require effective-dated constituent history and are not yet generated. Nifty 500 weekly/monthly scans are operational.
+- The stock discovery page is ready for review on the development branch. Publishing it to the production GitHub Pages site requires the user's explicit approval to merge the draft PR.
+
+## Safety and calculation rules
+
+- Free data only; no paid API or subscription.
+- Nifty 500 remains the primary stock RS benchmark.
+- RS is stock return minus benchmark return, in percentage points.
+- Both RS values use aligned sessions and the same selected lookback.
+- Preserve multiple index memberships and use a primary display association only for presentation.
+- No historical membership is inferred from index launch dates or current snapshots.
+- Missing/insufficient data stays blank with an explicit status.
+- Keep BSE out of Phase 1.
+- Do not merge the development branch without explicit user approval.
