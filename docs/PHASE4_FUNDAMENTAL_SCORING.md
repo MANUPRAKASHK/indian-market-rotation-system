@@ -75,3 +75,8 @@ The initial implementation deliberately accepts a normalized CSV instead of sile
 6. Backtest score stability and sector-relative usefulness before operational ranking.
 
 No automated live fundamentals feed, investment recommendation, or production deployment is claimed by this V1.
+
+
+## Comparability safeguard update — 2026-12-09
+
+Fundamental YoY comparisons are now grouped by ISIN, period type, board, statement basis and currency unit. Consolidated values are never compared with standalone values, and periods reported in different units are not compared. The input contract permits the same ISIN/period-end to have separate consolidated and standalone rows, while rejecting duplicates within the same basis/unit combination. The integration test suite includes a regression case for both mismatches.
