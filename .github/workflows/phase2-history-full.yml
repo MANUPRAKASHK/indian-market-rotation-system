@@ -6,6 +6,8 @@ on:
       - 'phase2/historical-data-expansion'
     paths:
       - '.github/workflows/phase2-history-full.yml'
+      - 'scripts/phase2_history_backfill.py'
+      - 'tests/test_phase2_history_backfill.py'
   workflow_dispatch:
     inputs:
       start_date:
