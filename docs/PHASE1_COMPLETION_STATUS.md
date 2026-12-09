@@ -72,6 +72,7 @@ Important membership boundary:
 - `dashboard/stock-discovery.html` loads `data/stock_dual_rs.csv` and `data/rs_zero_crossovers.csv` from this development branch.
 - Includes the 5D/30D/60D/123D selector, independent sorting for Nifty 500 and secondary RS, Main Board/SME filtering, search, and weekly/monthly crossover views.
 - The integrated workflow verifies that the expected output files and columns are generated before publishing them.
+- The workflow is configured for a weekday 17:00 IST refresh and manual dispatch. GitHub scheduled workflows run from the default branch, so automatic scheduled refresh becomes active after this workflow is merged to the default branch; the current development-branch build is push-triggered.
 - The dashboard code and data are on the isolated branch; the production GitHub Pages site has not been changed.
 
 ### 5. End-to-end validation
