@@ -28,6 +28,10 @@ BSE input files are intentionally accepted as downloaded CSVs rather than relyin
 
 ## Build command
 
+The builder is currently a standalone Phase 1 utility. It is not wired into the daily EOD workflow until real exchange files have passed schema and coverage validation.
+
+
+
 Download the four current exchange lists from their official exchange pages, save them locally, then run:
 
 ```bash
