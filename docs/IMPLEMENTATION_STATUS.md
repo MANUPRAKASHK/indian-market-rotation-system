@@ -33,7 +33,9 @@ Verified:
 
 Current run:
 - Multi-year backfill run: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48327887247
-- Last observed state: download step in progress; validation and artifact upload pending.
+- Completed successfully on 2026-12-09: 723 sessions (2024-01-02 to 2026-12-09), 2,040,539 equity rows, 4,018 symbols, 140 index series, 81,754 index rows and 446,546 weekly equity rows.
+- 44 requested dates were unavailable and are logged; do not treat the data as gap-free.
+- Validation and artifact upload passed. Artifact ID 16298257798 (683,120,152 bytes; 30-day retention).
 
 Outstanding:
 - Confirm full run completion, validation report and artifact.
@@ -49,12 +51,13 @@ Branch: `phase3/technical-discovery`
 
 Verified:
 - Initial daily indicators and weekly EMA20 scan code exist.
-- The first test workflow failed because the test runner could not import the `scripts` package.
-- Workflow was corrected to set `PYTHONPATH: .`.
+- The first test workflow failed because the test runner could not import the `scripts` package; the workflow was corrected to set `PYTHONPATH: .`.
 - Corrected workflow passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48330419377
+- Added MA20/50/200 compression measurements and 26/52/78/104-week close-zone/wick-range base-contraction candidate scan.
+- Added synthetic unit tests for 104-week base contraction and MA compression; latest workflow passed: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48332182055
 
 Outstanding:
-- Expand scans to MA compression, consolidation/long bases, basic VCP candidates, flags and cup-with-handle heuristics.
+- Expand beyond the new base/contraction candidate scan to basic VCP-style successive contractions, flags and cup-with-handle heuristics.
 - Ensure completed-bar/no-look-ahead and corporate-action safeguards across every scan.
 - Add full-universe output generation, history-aware treatment and historical validation.
 - Integrate with dashboard only after the data contracts are stable.
