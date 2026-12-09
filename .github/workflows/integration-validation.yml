@@ -1,0 +1,48 @@
+name: Integrated development validation
+
+on:
+  push:
+    branches:
+      - 'integration/all-phases-dev'
+    paths:
+      - 'scripts/**'
+      - 'tests/**'
+      - 'config/**'
+      - 'data/reference/**'
+      - 'requirements.txt'
+      - '.github/workflows/integration-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/all-phases-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile all Python modules
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import py_compile
+          files = sorted(Path("scripts").glob("*.py"))
+          for path in files:
+              py_compile.compile(str(path), doraise=True)
+          print(f"Compiled {len(files)} script modules")
+          PY
+      - name: Run complete test suite
+        env:
+          PYTHONPATH: .
+        run: pytest -q
