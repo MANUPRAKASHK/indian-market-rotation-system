@@ -1,6 +1,14 @@
 name: Phase 2 artifact security-history audit
 
 on:
+  push:
+    branches:
+      - 'integration/all-phases-dev'
+    paths:
+      - 'scripts/audit_phase2_history.py'
+      - 'tests/test_audit_phase2_history.py'
+      - 'docs/PHASE2_SECURITY_HISTORY_AUDIT.md'
+      - '.github/workflows/phase2-security-history-audit.yml'
   workflow_dispatch:
     inputs:
       backfill_run_id:
@@ -33,7 +41,7 @@ jobs:
         with:
           name: phase2-multi-year-history
           repository: MANUPRAKASHK/indian-market-rotation-system
-          run-id: ${{ inputs.backfill_run_id }}
+          run-id: ${{ inputs.backfill_run_id || '48327887247' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifact
       - name: Locate and audit daily/weekly files
