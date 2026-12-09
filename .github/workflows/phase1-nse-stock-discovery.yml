@@ -179,6 +179,7 @@ jobs:
           path: |
             data/reference/unified_stock_master.csv
             data/reference/index_constituent_snapshots.csv
+            data/reference/index_constituent_snapshots_current.csv
             data/reference/index_constituent_source_audit.csv
             data/reference/secondary_benchmark_mapping.csv
             data/stock_dual_rs.csv
