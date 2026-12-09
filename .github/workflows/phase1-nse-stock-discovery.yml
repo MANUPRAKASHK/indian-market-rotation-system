@@ -82,10 +82,19 @@ jobs:
             "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
             -o /tmp/phase1-history.zip
           unzip -oq /tmp/phase1-history.zip -d data/phase1_history
-      - name: Backfill 150+ NSE sessions
+      - name: Backfill NSE sessions since the last cached date
         run: |
+          START_DATE=$(python - <<'PY'
+          import pandas as pd
+          from datetime import timedelta
+          history = pd.read_csv("data/phase1_history/bhav_history.csv", usecols=["DATE"])
+          latest = pd.to_datetime(history["DATE"], errors="raise").max().date()
+          print((latest + timedelta(days=1)).isoformat())
+          PY
+          )
+          echo "Backfill start: $START_DATE"
           python scripts/phase1_history_backfill.py \
-            --start 2026-05-01 \
+            --start "$START_DATE" \
             --end "$(date -u +%F)" \
             --out data/phase1_history
       - name: Audit free official constituent sources across NSE sectoral and thematic indices
