@@ -45,6 +45,21 @@ python scripts/build_stock_master.py \
 
 At least one input is required. For an NSE-only first validation, provide the two NSE files and omit the BSE options. The resulting output will show current NSE coverage while BSE remains unpopulated until its verified files are supplied.
 
+
+## NSE source validation — 2026-12-09
+
+The first NSE-only snapshot was built from the two official NSE CSV exports uploaded on 2026-12-09:
+
+| Source file | Segment | Source rows |
+|---|---|---:|
+| `EQUITY_L.csv` | MAIN_BOARD | 2,644 |
+| `SME_EQUITY_L.csv` | SME | 584 |
+| **Total** | | **3,228** |
+
+Validation results: 3,228 unique ISINs; zero duplicate ISINs across the two source files; zero duplicate NSE symbols; zero blank ISINs, symbols or company names; all listing dates parsed successfully. Main Board series were retained as EQ (2,436), BE (175) and BZ (33). SME series were retained as SM (475), ST (108) and SZ (1). Segment assignment comes from the separate official NSE source file, not from the series code.
+
+The generated NSE-only CSV is a validation snapshot, not yet wired into the production pipeline. BSE fields and verified sector/industry classifications remain pending. The source listing-date ranges are 1995-02-08 to 2026-12-09 for the NSE Equity file and 2015-08-13 to 2026-12-08 for the NSE SME file.
+
 ## Identity and duplicate rules
 
 1. Merge NSE and BSE listings only when the ISIN matches.
@@ -66,4 +81,4 @@ The builder joins the existing `security_industry_mapping.csv` by ISIN. It does 
 - Do not treat BSE group letters as an SME/Main Board classification unless the source documentation explicitly defines that meaning.
 - Do not automatically scrape exchange pages until access terms and source reliability have been reviewed.
 - The first build is a standalone ingestion utility. It does not alter the scheduled NSE Bhavcopy workflow, sector rotation calculations, Google Sheets sync or dashboard.
-- Next tasks: validate actual source headers; ingest official NSE and BSE files; add automated validation and coverage reports; then integrate the master into stock price history and RS calculations.
+- Next tasks: validate BSE source files; add automated validation and coverage reports; then integrate the validated NSE/BSE master into stock price history and RS calculations.
