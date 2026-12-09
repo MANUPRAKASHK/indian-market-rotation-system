@@ -59,8 +59,8 @@ def validate_fundamentals(frame: pd.DataFrame) -> pd.DataFrame:
         d[col] = pd.to_numeric(d[col], errors="coerce")
     if d["PERIOD_END"].isna().any():
         raise ValueError("Invalid or missing PERIOD_END")
-    if d.duplicated(["ISIN", "PERIOD_TYPE", "PERIOD_END"]).any():
-        raise ValueError("Duplicate ISIN/PERIOD_TYPE/PERIOD_END records")
+    if d.duplicated(["ISIN", "PERIOD_TYPE", "PERIOD_END", "STATEMENT_BASIS", "CURRENCY_UNIT"]).any():
+        raise ValueError("Duplicate ISIN/PERIOD_TYPE/PERIOD_END/STATEMENT_BASIS/CURRENCY_UNIT records")
     if (d["REVENUE"].dropna() < 0).any() or (d["TOTAL_DEBT"].dropna() < 0).any():
         raise ValueError("Revenue and total debt cannot be negative")
     if (d["TOTAL_EQUITY"].dropna() < 0).any():
@@ -121,7 +121,11 @@ def _score_capex(value):
 def calculate_fundamental_scores(frame: pd.DataFrame) -> pd.DataFrame:
     d = validate_fundamentals(frame)
     rows = []
-    for (isin, period_type), g in d.groupby(["ISIN", "PERIOD_TYPE"], sort=True):
+    # Compare growth only within the same board, statement basis and currency unit.
+    # A standalone result must never be compared with a consolidated result, and
+    # a change in reported units must start a new comparable history.
+    group_cols = ["ISIN", "PERIOD_TYPE", "BOARD", "STATEMENT_BASIS", "CURRENCY_UNIT"]
+    for (isin, period_type, board, statement_basis, currency_unit), g in d.groupby(group_cols, sort=True):
         g = g.sort_values("PERIOD_END").reset_index(drop=True)
         for i, current in g.iterrows():
             previous = None
