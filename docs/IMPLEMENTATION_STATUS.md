@@ -127,7 +127,7 @@ The existing scheduled workflow on the default branch completed its daily data c
 5. Test the Pages deployment fix on the development branch and complete end-to-end acceptance before any production release.
 
 
-## Latest verification addendum — 2026-12-09 21:xx IST
+## Latest verification addendum — 2026-12-09
 
 - The integrated suite now passes **86 tests**, and all 23 Python script modules compile: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48338905857.
 - Phase 3 adds weekly VCP-style three-contraction, flag/pause and cup-with-handle candidate heuristics with transparent measurements and synthetic fixtures. The initial new cup/handle fixture had inconsistent array lengths; it was corrected, and the integrated suite subsequently passed. These are heuristic candidates only, not visually confirmed patterns.
