@@ -12,6 +12,7 @@ on:
       - "scripts/phase1_history_backfill.py"
       - "scripts/stock_dual_rs.py"
       - "scripts/rs_zero_crossovers.py"
+      - "scripts/validate_index_constituents.py"
 
 permissions:
   contents: write
