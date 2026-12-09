@@ -78,9 +78,11 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
             "ROW_COUNT": len(g), "UNIQUE_ISIN_COUNT": len(unique_isins),
             "ISIN_VALUES": "|".join(unique_isins),
             "BLANK_ISIN_ROWS": int(g["ISIN"].eq("").sum()),
+            "HAS_BLANK_ISIN": bool(g["ISIN"].eq("").any()),
             "DUPLICATE_KEY_ROWS": int(duplicate_mask.loc[g.index].sum()),
             "INVALID_OHLCV_ROWS": int(invalid_ohlc.loc[g.index].sum()),
             "IDENTITY_STATUS": "MULTIPLE_ISINS_REVIEW" if len(unique_isins) > 1 else
+                               "MIXED_IDENTIFIED_AND_BLANK_REVIEW" if unique_isins and g["ISIN"].eq("").any() else
                                "MISSING_ISIN_REVIEW" if not unique_isins else "SINGLE_ISIN",
         })
     security = pd.DataFrame(rows)
@@ -112,6 +114,7 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
         "invalid_ohlcv_rows": int(invalid_ohlc.sum()),
         "histories_below_90pct_archive_coverage": int((security["COVERAGE_PCT"] < 90).sum()) if len(security) else 0,
         "histories_with_identity_review": int((security["IDENTITY_STATUS"] != "SINGLE_ISIN").sum()) if len(security) else 0,
+        "histories_with_blank_isin_rows": int(security["HAS_BLANK_ISIN"].sum()) if len(security) else 0,
     }
     return security, by_isin, summary
 
