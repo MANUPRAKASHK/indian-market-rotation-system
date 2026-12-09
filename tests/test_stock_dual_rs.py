@@ -47,7 +47,7 @@ def test_dual_rs_uses_same_aligned_sessions_and_priority():
 
 def test_unknown_or_unverified_membership_is_not_used():
     master, bhav, indices, mappings = frames()
-    mappings.loc[0, "verification_status"] = "SNAPSHOT_DATE_UNKNOWN"
+    mappings["verification_status"] = "SNAPSHOT_DATE_UNKNOWN"
     row = calculate_dual(master, bhav, indices, mappings).iloc[0]
     assert row["SECONDARY_BENCHMARK_NAME"] == ""
     assert row["SECONDARY_STATUS"] == "BENCHMARK_UNAVAILABLE"
@@ -57,7 +57,7 @@ def test_unknown_or_unverified_membership_is_not_used():
 
 def test_future_membership_is_not_used():
     master, bhav, indices, mappings = frames()
-    mappings.loc[0, "effective_from"] = "2027-01-01"
+    mappings["effective_from"] = "2027-01-01"
     row = calculate_dual(master, bhav, indices, mappings).iloc[0]
     assert row["SECONDARY_BENCHMARK_NAME"] == ""
     assert pd.isna(row["RS_VS_SECONDARY_5D_PP"])
