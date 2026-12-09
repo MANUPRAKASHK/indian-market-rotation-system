@@ -23,6 +23,7 @@ See [Phase 2 official free data source register](PHASE2_OFFICIAL_DATA_SOURCES.md
 ## Current Phase 2 implementation
 
 - `scripts/phase2_history_backfill.py`: isolated NSE daily OHLCV/index OHLC ingestion, gzip outputs, weekly OHLCV aggregation, coverage and download log.
+- `scripts/normalize_corporate_actions.py`: normalizes an NSE corporate-actions CSV export and preserves ambiguous rows in a manual-review file. It does not yet download the corporate-actions export automatically or calculate adjusted prices.
 - `tests/test_phase2_history_backfill.py`: weekly aggregation and incomplete-week tests.
 - Pilot workflow: validates a short historical date range first. A successful pilot is required before attempting the full multi-year archive.
 
