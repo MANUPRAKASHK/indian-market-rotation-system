@@ -8,6 +8,8 @@ on:
       - '.github/workflows/phase2-history-pilot.yml'
       - 'scripts/phase2_history_backfill.py'
       - 'tests/test_phase2_history_backfill.py'
+      - 'scripts/normalize_corporate_actions.py'
+      - 'tests/test_normalize_corporate_actions.py'
   workflow_dispatch:
     inputs:
       start_date:
@@ -39,7 +41,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install pandas requests pytest
       - name: Run Phase 2 unit tests
-        run: pytest -q tests/test_phase2_history_backfill.py
+        run: pytest -q tests/test_phase2_history_backfill.py tests/test_normalize_corporate_actions.py
       - name: Run historical archive pilot
         run: |
           python scripts/phase2_history_backfill.py \
