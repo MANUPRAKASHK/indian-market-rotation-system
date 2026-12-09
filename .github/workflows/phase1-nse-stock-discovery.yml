@@ -1,6 +1,9 @@
 name: Phase 1 NSE stock discovery build
 
 on:
+  schedule:
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch:
   push:
     branches:
       - "phase1/unified-stock-master"
@@ -85,7 +88,7 @@ jobs:
           restore-keys: |
             phase1-nse-history-${{ runner.os }}-
       - name: Seed history cache from the last successful backfill artifact
-        if: steps.history-cache.outputs.cache-hit != 'true'
+        if: steps.history-cache.outputs.cache-matched-key == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
