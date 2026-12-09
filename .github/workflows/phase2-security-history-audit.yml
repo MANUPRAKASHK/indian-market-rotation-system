@@ -1,0 +1,53 @@
+name: Phase 2 artifact security-history audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      backfill_run_id:
+        description: "Successful Phase 2 backfill workflow run ID"
+        required: true
+        default: "48327887247"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/all-phases-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas pytest
+      - name: Download completed multi-year backfill artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: phase2-multi-year-history
+          repository: MANUPRAKASHK/indian-market-rotation-system
+          run-id: ${{ inputs.backfill_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Locate and audit daily/weekly files
+        run: |
+          DAILY="$(find artifact -name 'daily_ohlcv.csv.gz' -print -quit)"
+          WEEKLY="$(find artifact -name 'weekly_ohlcv.csv.gz' -print -quit)"
+          test -n "$DAILY" && test -n "$WEEKLY"
+          python scripts/audit_phase2_history.py --daily "$DAILY" --weekly "$WEEKLY" --out reports/phase2_history_audit
+      - name: Run audit tests
+        env:
+          PYTHONPATH: .
+        run: pytest -q tests/test_audit_phase2_history.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-security-history-audit
+          path: reports/phase2_history_audit/
+          retention-days: 30
