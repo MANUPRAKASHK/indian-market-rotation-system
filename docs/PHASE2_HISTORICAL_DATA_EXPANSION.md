@@ -16,6 +16,10 @@ Scope: NSE Main Board and SME; BSE remains deferred. Free official/public data o
 7. Reconstruct historical index membership only from dated official evidence; current snapshots are not backdated.
 8. Keep raw source archives, normalized datasets and Phase 1 outputs separate.
 
+## Official data sources
+
+See [Phase 2 official free data source register](PHASE2_OFFICIAL_DATA_SOURCES.md) for NSE bhavcopy, index PR archives, corporate actions, historical index membership and adjustment rules.
+
 ## Current Phase 2 implementation
 
 - `scripts/phase2_history_backfill.py`: isolated NSE daily OHLCV/index OHLC ingestion, gzip outputs, weekly OHLCV aggregation, coverage and download log.
