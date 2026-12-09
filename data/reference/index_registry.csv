@@ -1,0 +1,171 @@
+index_id,index_name,index_type,provider,family,rotation_role,index_formation_date,formation_date_source,review_frequency,effective_date_rule,registry_status,source_notes
+NIFTY_50,Nifty 50,BROAD_MARKET,NSE Indices,Broad Market,core_benchmark,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_NEXT_50,Nifty Next 50,BROAD_MARKET,NSE Indices,Broad Market,large_cap_extension,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_100,Nifty 100,BROAD_MARKET,NSE Indices,Broad Market,large_cap,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_NEXT_100,Nifty Next 100,BROAD_MARKET,NSE Indices,Broad Market,large_mid_extension,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_200,Nifty 200,BROAD_MARKET,NSE Indices,Broad Market,large_mid,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_500,Nifty 500,BROAD_MARKET,NSE Indices,Broad Market,core_broad_market,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_TOTAL_MARKET,Nifty Total Market,BROAD_MARKET,NSE Indices,Broad Market,full_market,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_1000,Nifty 1000,BROAD_MARKET,NSE Indices,Broad Market,extended_market,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDCAP_150,Nifty Midcap 150,BROAD_MARKET,NSE Indices,Broad Market,midcap_core,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDCAP_50,Nifty Midcap 50,BROAD_MARKET,NSE Indices,Broad Market,midcap_large,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDCAP_SELECT,Nifty Midcap Select,BROAD_MARKET,NSE Indices,Broad Market,midcap_derivative_universe,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDCAP_100,Nifty Midcap 100,BROAD_MARKET,NSE Indices,Broad Market,midcap,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_SMALLCAP_500,Nifty Smallcap 500,BROAD_MARKET,NSE Indices,Broad Market,smallcap_extended,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_SMALLCAP_250,Nifty Smallcap 250,BROAD_MARKET,NSE Indices,Broad Market,smallcap_core,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_SMALLCAP_50,Nifty Smallcap 50,BROAD_MARKET,NSE Indices,Broad Market,smallcap_large,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_SMALLCAP_100,Nifty Smallcap 100,BROAD_MARKET,NSE Indices,Broad Market,smallcap,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MICROCAP_250,Nifty Microcap 250,BROAD_MARKET,NSE Indices,Broad Market,microcap_core,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_LARGEMIDCAP_250,Nifty LargeMidcap 250,BROAD_MARKET,NSE Indices,Broad Market,large_mid_blend,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDSMALLCAP_400,Nifty MidSmallcap 400,BROAD_MARKET,NSE Indices,Broad Market,mid_small_blend,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_MIDSMALLCAP400_50_50,Nifty MidSmallcap400 50:50,BROAD_MARKET,NSE Indices,Broad Market,mid_small_blend,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY500_MULTICAP_50_25_25,Nifty500 Multicap 50:25:25,BROAD_MARKET,NSE Indices,Broad Market,multicap_blend,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY500_LARGEMIDSMALL_EQUAL_CAP_WEIGHTED,Nifty500 LargeMidSmall Equal-Cap Weighted,BROAD_MARKET,NSE Indices,Broad Market,multicap_equal_weight,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_INDIA_FPI_150,Nifty India FPI 150,BROAD_MARKET,NSE Indices,Broad Market,foreign_investor_focus,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+INDIA_VIX,India VIX,BROAD_MARKET,NSE Indices,Broad Market,volatility_regime,,,,,CATALOGUE_ONLY,"Verify factsheet, launch date, index code and history before ingestion"
+NIFTY_AUTO,Nifty Auto,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_BANK,Nifty Bank,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CAPITAL_GOODS,Nifty Capital Goods,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CEMENT,Nifty Cement,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CHEMICALS,Nifty Chemicals,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_COMMERCIAL_TRANSPORT_SERVICES,Nifty Commercial & Transport Services,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CONSTRUCTION,Nifty Construction,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CONSUMER_DURABLES,Nifty Consumer Durables,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_CONSUMER_SERVICES,Nifty Consumer Services,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_FINANCIAL_SERVICES,Nifty Financial Services,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_FINANCIAL_SERVICES_25_50,Nifty Financial Services 25/50,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_FINANCIAL_SERVICES_EX_BANK,Nifty Financial Services Ex-Bank,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_FMCG,Nifty FMCG,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_HEALTHCARE,Nifty Healthcare,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_HOSPITALS,Nifty Hospitals,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_HOUSING_FINANCE,Nifty Housing Finance,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_INSURANCE,Nifty Insurance,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_IT,Nifty IT,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_MEDIA,Nifty Media,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_METAL,Nifty Metal,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_NBFC,Nifty NBFC,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_OIL_AND_GAS,Nifty Oil and Gas,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_PHARMA,Nifty Pharma,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_POWER,Nifty Power,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_PRIVATE_BANK,Nifty Private Bank,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_PSU_BANK,Nifty PSU Bank,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_REALTY,Nifty Realty,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_REITS_REALTY,Nifty REITs & Realty,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_RETAIL,Nifty Retail,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_TELECOMMUNICATIONS,Nifty Telecommunications,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY500_HEALTHCARE,Nifty500 Healthcare,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_MIDSMALL_FINANCIAL_SERVICES,Nifty MidSmall Financial Services,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_MIDSMALL_HEALTHCARE,Nifty MidSmall Healthcare,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_MIDSMALL_IT_TELECOM,Nifty MidSmall IT & Telecom,SECTOR,NSE Indices,Sectoral,primary_sector_monitor,,,,,CATALOGUE_ONLY,Keep overlapping variants separate in index leaderboard; prevent double counting in consolidated industry score
+NIFTY_AI_CATALYSTS,Nifty AI Catalysts,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_ADITYA_BIRLA_GROUP,Nifty India Corporate Group Index - Aditya Birla Group,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_CAPITAL_MARKETS,Nifty Capital Markets,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_COMMODITIES,Nifty Commodities,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_CONGLOMERATE_50,Nifty Conglomerate 50,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_CORE_HOUSING,Nifty Core Housing,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_CPSE,Nifty CPSE,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_ENERGY,Nifty Energy,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_EV_NEW_AGE_AUTOMOTIVE,Nifty EV & New Age Automotive,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_HOUSING,Nifty Housing,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY100_ESG,Nifty100 ESG,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY100_ENHANCED_ESG,Nifty100 Enhanced ESG,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY100_ESG_SECTOR_LEADERS,Nifty100 ESG Sector Leaders,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_CONSUMPTION,Nifty India Consumption,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_DEFENCE,Nifty India Defence,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_DEFENCE_EQUAL_WEIGHT,Nifty India Defence Equal Weight,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_DIGITAL,Nifty India Digital,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_INFRASTRUCTURE_LOGISTICS,Nifty India Infrastructure & Logistics,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_INTERNET,Nifty India Internet,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_MANUFACTURING,Nifty India Manufacturing,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_NEW_AGE_CONSUMPTION,Nifty India New Age Consumption,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_RAILWAYS_PSU,Nifty India Railways PSU,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_TOURISM,Nifty India Tourism,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_SELECT_5_CORPORATE_GROUPS_MAATR,Nifty India Select 5 Corporate Groups (MAATR),THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INFRASTRUCTURE,Nifty Infrastructure,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_MAHINDRA_GROUP,Nifty India Corporate Group Index - Mahindra Group,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_IPO,Nifty IPO,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_MIDCAP_LIQUID_15,Nifty Midcap Liquid 15,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_MIDSMALL_INDIA_CONSUMPTION,Nifty MidSmall India Consumption,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_MNC,Nifty MNC,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_MOBILITY,Nifty Mobility,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_PSE,Nifty PSE,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_REITS_INVITS,Nifty REITs & InvITs,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_REITS_INVITS_90_10,Nifty REITs & InvITs 90:10,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_RURAL,Nifty Rural,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_NON_CYCLICAL_CONSUMER,Nifty Non-Cyclical Consumer,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_SERVICES_SECTOR,Nifty Services Sector,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_SHARIAH_25,Nifty Shariah 25,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_SMALL_FINANCE_BANKS_MICROFINANCE_INSTITUTIONS,Nifty Small Finance Banks & Microfinance Institutions,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_SUGAR_ETHANOL,Nifty Sugar & Ethanol,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_TATA_GROUP,Nifty India Corporate Group Index - Tata Group,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_TATA_GROUP_25_CAP,Nifty India Corporate Group Index - Tata Group 25% Cap,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_TRANSPORTATION_LOGISTICS,Nifty Transportation & Logistics,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY100_LIQUID_15,Nifty100 Liquid 15,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY50_SHARIAH,Nifty50 Shariah,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY500_SHARIAH,Nifty500 Shariah,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY500_MULTICAP_INDIA_MANUFACTURING_50_30_20,Nifty500 Multicap India Manufacturing 50:30:20,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY500_MULTICAP_INFRASTRUCTURE_50_30_20,Nifty500 Multicap Infrastructure 50:30:20,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY500_AHIMSA,Nifty500 Ahimsa,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_SME_EMERGE,Nifty SME Emerge,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_WAVES,Nifty Waves,THEMATIC,NSE Indices,Thematic,theme_monitor,,,,,CATALOGUE_ONLY,Not a pure sector; inspect constituent overlap
+NIFTY_100_EQUAL_WEIGHT,Nifty 100 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY100_LOW_VOLATILITY_30,Nifty100 Low Volatility 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_ALPHA_50,Nifty Alpha 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_ARBITRAGE,Nifty 50 Arbitrage,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_FUTURES_PR,Nifty 50 Futures PR,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_FUTURES_TR,Nifty 50 Futures TR,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_DIVIDEND_OPPORTUNITIES_50,Nifty Dividend Opportunities 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_HIGH_BETA_50,Nifty High Beta 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_LOW_VOLATILITY_50,Nifty Low Volatility 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_ALPHA_LOW_VOLATILITY_30,Nifty Alpha Low-Volatility 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_QUALITY_LOW_VOLATILITY_30,Nifty Quality Low-Volatility 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_PR_1X_INVERSE,Nifty50 PR 1x Inverse,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_ALPHA_QUALITY_VALUE_LOW_VOLATILITY_30,Nifty Alpha Quality Value Low-Volatility 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_PR_2X_LEVERAGE,Nifty50 PR 2x Leverage,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_ALPHA_QUALITY_LOW_VOLATILITY_30,Nifty Alpha Quality Low-Volatility 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_TR_1X_INVERSE,Nifty50 TR 1x Inverse,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY100_QUALITY_30,Nifty100 Quality 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_TR_2X_LEVERAGE,Nifty50 TR 2x Leverage,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_GROWTH_SECTORS_15,Nifty Growth Sectors 15,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_DIVIDEND_POINTS,Nifty 50 Dividend Points,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_EQUAL_WEIGHT,Nifty50 Equal weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_USD,Nifty 50 USD,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_VALUE_20,Nifty50 Value 20,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_VALUE_50,Nifty500 Value 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_50_AND_SHORT_DURATION_DEBT_DYNAMIC_P_B,Nifty 50 and Short Duration Debt – Dynamic P/B,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY100_ALPHA_30,Nifty100 Alpha 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY50_AND_SHORT_DURATION_DEBT_DYNAMIC_P_E,Nifty50 and Short Duration Debt – Dynamic P/E,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY200_QUALITY_30,Nifty200 Quality 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY200_MOMENTUM_30,Nifty200 Momentum 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY200_ALPHA_30,Nifty200 Alpha 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_MIDCAP150_QUALITY_50,Nifty Midcap150 Quality 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_MIDCAP150_MOMENTUM_50,Nifty Midcap150 Momentum 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_SMALLCAP250_QUALITY_50,Nifty Smallcap250 Quality 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_SMALLCAP250_MOMENTUM_QUALITY_100,Nifty Smallcap250 Momentum Quality 100,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_MIDSMALLCAP400_MOMENTUM_QUALITY_100,Nifty MidSmallcap400 Momentum Quality 100,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_EQUAL_WEIGHT,Nifty500 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_MOMENTUM_50,Nifty500 Momentum 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY200_VALUE_30,Nifty200 Value 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_TOP_10_EQUAL_WEIGHT,Nifty Top 10 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_TOP_15_EQUAL_WEIGHT,Nifty Top 15 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_TOP_20_EQUAL_WEIGHT,Nifty Top 20 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_QUALITY_50,Nifty500 Quality 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_LOW_VOLATILITY_50,Nifty500 Low Volatility 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_MULTIFACTOR_MQVLV_50,Nifty500 Multifactor MQVLv 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_FLEXICAP_QUALITY_30,Nifty500 Flexicap Quality 30,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_TOTAL_MARKET_MOMENTUM_QUALITY_50,Nifty Total Market Momentum Quality 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY500_GROWTH_50,Nifty500 Growth 50,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY_HIGH_DIVIDEND_YIELD_15,Nifty High Dividend Yield 15,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+NIFTY1000_EQUAL_WEIGHT,Nifty1000 Equal Weight,STRATEGY,NSE Indices,Strategy,secondary_context_only,,,,,CATALOGUE_ONLY,Not a primary industry rotation universe; use as factor/style context
+S_P_BSE_SENSEX,S&P BSE Sensex,OTHER,BSE,BSE broad_market,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_100,S&P BSE 100,OTHER,BSE,BSE broad_market,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_200,S&P BSE 200,OTHER,BSE,BSE broad_market,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_500,S&P BSE 500,OTHER,BSE,BSE broad_market,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_MIDCAP,S&P BSE MidCap,OTHER,BSE,BSE market_cap,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_SMALLCAP,S&P BSE SmallCap,OTHER,BSE,BSE market_cap,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_LARGECAP,S&P BSE LargeCap,OTHER,BSE,BSE market_cap,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_BHARAT_22,S&P BSE Bharat 22,OTHER,BSE,BSE thematic,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_HEALTHCARE,S&P BSE Healthcare,OTHER,BSE,BSE sectoral,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_INDIA_INFRASTRUCTURE,S&P BSE India Infrastructure,OTHER,BSE,BSE thematic,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_PSU,S&P BSE PSU,OTHER,BSE,BSE thematic,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"
+S_P_BSE_TECK,S&P BSE Teck,OTHER,BSE,BSE sectoral,cross_exchange_context,,,,,CATALOGUE_ONLY,"Confirm current family, methodology and historical availability on BSE official site"

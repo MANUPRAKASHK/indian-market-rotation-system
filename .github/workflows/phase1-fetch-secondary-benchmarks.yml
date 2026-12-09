@@ -1,0 +1,40 @@
+name: Fetch Official Secondary Benchmark Snapshots
+
+on:
+  push:
+    branches:
+      - phase1/unified-stock-master
+    paths:
+      - .github/workflows/phase1-fetch-secondary-benchmarks.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-secondary-benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch official NSE Indices constituent snapshots
+        run: python scripts/fetch_secondary_benchmarks.py
+
+      - name: Validate snapshot file
+        run: python scripts/validate_index_constituents.py
+
+      - name: Upload snapshot CSV for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: secondary-benchmark-snapshots
+          path: data/reference/index_constituent_snapshots.csv
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,137 @@
+index_id,index_name,index_type,family,source_status,source_url,http_status,constituent_count,as_of_date,detail
+NIFTY100_ENHANCED_ESG,Nifty100 Enhanced ESG,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty100EnhancedEsg_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY100_ESG,Nifty100 ESG,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty100Esg_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY100_ESG_SECTOR_LEADERS,Nifty100 ESG Sector Leaders,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty100EsgSectorLeaders_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY100_LIQUID_15,Nifty100 Liquid 15,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty100Liquid15_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY500_AHIMSA,Nifty500 Ahimsa,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty500Ahimsa_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY500_HEALTHCARE,Nifty500 Healthcare,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty500Healthcare_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY500_MULTICAP_INDIA_MANUFACTURING_50_30_20,Nifty500 Multicap India Manufacturing 50:30:20,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty500MulticapIndiaManufacturing503020_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY500_MULTICAP_INFRASTRUCTURE_50_30_20,Nifty500 Multicap Infrastructure 50:30:20,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty500MulticapInfrastructure503020_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY500_SHARIAH,Nifty500 Shariah,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty500Shariah_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY50_SHARIAH,Nifty50 Shariah,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynifty50Shariah_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_AI_CATALYSTS,Nifty AI Catalysts,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyaiCatalysts_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_AUTO,Nifty Auto,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyauto_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_BANK,Nifty Bank,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftybank_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_CAPITAL_GOODS,Nifty Capital Goods,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalGoods_list.csv,200,50,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CAPITAL_MARKETS,Nifty Capital Markets,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftycapitalMarkets_list.csv,200,17,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CEMENT,Nifty Cement,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyCement_list.csv,200,12,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CHEMICALS,Nifty Chemicals,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyChemicals_list.csv,200,20,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_COMMERCIAL_TRANSPORT_SERVICES,Nifty Commercial & Transport Services,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyCommercialTransportServices_list.csv,200,25,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_COMMODITIES,Nifty Commodities,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftycommodities_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_CONGLOMERATE_50,Nifty Conglomerate 50,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyConglomerate50_list.csv,200,50,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CONSTRUCTION,Nifty Construction,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyConstruction_list.csv,200,23,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CONSUMER_DURABLES,Nifty Consumer Durables,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyconsumerDurables_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_CONSUMER_SERVICES,Nifty Consumer Services,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyConsumerServices_list.csv,200,43,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CORE_HOUSING,Nifty Core Housing,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyCoreHousing_list.csv,200,30,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_CPSE,Nifty CPSE,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftycpse_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_ENERGY,Nifty Energy,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyenergy_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_EV_NEW_AGE_AUTOMOTIVE,Nifty EV & New Age Automotive,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyevNewAgeAutomotive_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_FINANCIAL_SERVICES,Nifty Financial Services,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyFinService_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_FINANCIAL_SERVICES_25_50,Nifty Financial Services 25/50,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyFinService2550_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_FINANCIAL_SERVICES_EX_BANK,Nifty Financial Services Ex-Bank,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyFinServiceExBank_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_FMCG,Nifty FMCG,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyfmcg_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_HEALTHCARE,Nifty Healthcare,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyhealthcare_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_HOSPITALS,Nifty Hospitals,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyHospitals_list.csv,200,11,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_HOUSING,Nifty Housing,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyHousing_list.csv,200,50,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_HOUSING_FINANCE,Nifty Housing Finance,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv,200,10,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_CONSUMPTION,Nifty India Consumption,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaConsumption_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_ADITYA_BIRLA_GROUP,Nifty India Corporate Group Index - Aditya Birla Group,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaCorporateGroupIndexAdityaBirlaGroup_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_MAHINDRA_GROUP,Nifty India Corporate Group Index - Mahindra Group,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaCorporateGroupIndexMahindraGroup_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_TATA_GROUP,Nifty India Corporate Group Index - Tata Group,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaCorporateGroupIndexTataGroup_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_CORPORATE_GROUP_INDEX_TATA_GROUP_25_CAP,Nifty India Corporate Group Index - Tata Group 25% Cap,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaCorporateGroupIndexTataGroup25Cap_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_DEFENCE,Nifty India Defence,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaDefence_list.csv,200,22,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_DEFENCE_EQUAL_WEIGHT,Nifty India Defence Equal Weight,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaDefenceEqualWeight_list.csv,200,22,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_DIGITAL,Nifty India Digital,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaDigital_list.csv,200,50,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_INFRASTRUCTURE_LOGISTICS,Nifty India Infrastructure & Logistics,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaInfrastructureLogistics_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INDIA_INTERNET,Nifty India Internet,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaInternet_list.csv,200,23,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_MANUFACTURING,Nifty India Manufacturing,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyindiaManufacturing_list.csv,200,77,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_NEW_AGE_CONSUMPTION,Nifty India New Age Consumption,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaNewAgeConsumption_list.csv,200,75,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_RAILWAYS_PSU,Nifty India Railways PSU,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaRailwaysPsu_list.csv,200,17,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_SELECT_5_CORPORATE_GROUPS_MAATR,Nifty India Select 5 Corporate Groups (MAATR),THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaSelect5CorporateGroupsMaatr_list.csv,200,40,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INDIA_TOURISM,Nifty India Tourism,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaTourism_list.csv,200,11,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_INFRASTRUCTURE,Nifty Infrastructure,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyinfrastructure_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_INSURANCE,Nifty Insurance,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv,200,11,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_IPO,Nifty IPO,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyIpo_list.csv,200,130,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_IT,Nifty IT,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyit_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MEDIA,Nifty Media,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymedia_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_METAL,Nifty Metal,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymetal_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MIDCAP_LIQUID_15,Nifty Midcap Liquid 15,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymidcapLiquid15_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MIDSMALL_FINANCIAL_SERVICES,Nifty MidSmall Financial Services,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymidsmallFinancialServices_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MIDSMALL_HEALTHCARE,Nifty MidSmall Healthcare,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyMidsmallHealthcare_list.csv,200,30,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_MIDSMALL_INDIA_CONSUMPTION,Nifty MidSmall India Consumption,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyMidsmallIndiaConsumption_list.csv,200,30,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_MIDSMALL_IT_TELECOM,Nifty MidSmall IT & Telecom,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymidsmallItTelecom_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MNC,Nifty MNC,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftymnc_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_MOBILITY,Nifty Mobility,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyMobility_list.csv,200,30,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_NBFC,Nifty NBFC,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyNbfc_list.csv,200,21,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_NON_CYCLICAL_CONSUMER,Nifty Non-Cyclical Consumer,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftynonCyclicalConsumer_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_OIL_AND_GAS,Nifty Oil and Gas,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyoilAndGas_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_PHARMA,Nifty Pharma,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftypharma_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_POWER,Nifty Power,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyPower_list.csv,200,23,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_PRIVATE_BANK,Nifty Private Bank,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyprivateBank_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_PSE,Nifty PSE,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftypse_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_PSU_BANK,Nifty PSU Bank,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftypsuBank_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_REALTY,Nifty Realty,SECTOR,Sectoral,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyrealty_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_REITS_INVITS,Nifty REITs & InvITs,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyreitsInvits_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_REITS_INVITS_90_10,Nifty REITs & InvITs 90:10,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyreitsInvits9010_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_REITS_REALTY,Nifty REITs & Realty,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyReitsRealty_list.csv,200,15,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_RETAIL,Nifty Retail,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv,200,24,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_RURAL,Nifty Rural,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyRural_list.csv,200,75,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_SERVICES_SECTOR,Nifty Services Sector,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyservicesSector_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_SHARIAH_25,Nifty Shariah 25,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftyshariah25_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_SMALL_FINANCE_BANKS_MICROFINANCE_INSTITUTIONS,Nifty Small Finance Banks & Microfinance Institutions,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftysmallFinanceBanksMicrofinanceInstitutions_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_SME_EMERGE,Nifty SME Emerge,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftysmeEmerge_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_SUGAR_ETHANOL,Nifty Sugar & Ethanol,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftySugarEthanol_list.csv,200,15,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_TELECOMMUNICATIONS,Nifty Telecommunications,SECTOR,Sectoral,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyTelecommunications_list.csv,200,12,2026-12-09,Official NSE Indices CSV parsed
+NIFTY_TRANSPORTATION_LOGISTICS,Nifty Transportation & Logistics,THEMATIC,Thematic,NOT_FOUND,https://www.niftyindices.com/IndexConstituent/ind_niftytransportationLogistics_list.csv,200,0,2026-12-09,"Error tokenizing data. C error: Expected 3 fields in line 8, saw 6
+"
+NIFTY_WAVES,Nifty Waves,THEMATIC,Thematic,AVAILABLE,https://www.niftyindices.com/IndexConstituent/ind_niftyWaves_list.csv,200,43,2026-12-09,Official NSE Indices CSV parsed
