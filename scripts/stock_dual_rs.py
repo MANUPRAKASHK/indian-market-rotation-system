@@ -54,11 +54,21 @@ def _active_mappings(mapping: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame
     m["effective_to"] = pd.to_datetime(m["effective_to"], errors="coerce")
     m["benchmark_priority"] = pd.to_numeric(m["benchmark_priority"], errors="coerce")
     # Only official, explicitly verified membership with a known start date is active.
-    m = m[
+    official_interval = (
         m["verification_status"].eq("VERIFIED_OFFICIAL")
         & m["effective_from"].notna()
         & m["effective_from"].le(as_of)
         & (m["effective_to"].isna() | m["effective_to"].ge(as_of))
+    )
+    # A source-dated current constituent snapshot is usable for the current
+    # end-of-day dual-RS view only on that exact observation date. It is never
+    # used by the weekly/monthly historical crossover scanner.
+    current_snapshot = (
+        m["verification_status"].eq("VERIFIED_OFFICIAL_CURRENT_SNAPSHOT")
+        & m["effective_from"].eq(as_of)
+    )
+    m = m[
+        (official_interval | current_snapshot)
         & m["benchmark_priority"].notna()
         & m["isin"].ne("")
         & m["index_name"].ne("")
