@@ -35,7 +35,8 @@ def test_run_backfill_writes_only_to_phase1_output_and_is_resumable(tmp_path, mo
         "SYMBOL": ["A", "B"], "SERIES": ["EQ", "SM"], "CLOSE": [100, 50],
     })
     indices = pd.DataFrame({
-        "DATE": [day.isoformat()], "INDEX": ["Nifty 500"], "CLOSE": [20000],
+        "DATE": [day.isoformat(), day.isoformat()],
+        "INDEX": ["Nifty 500", "Nifty IT"], "CLOSE": [20000, 35000],
     })
     monkeypatch.setattr(backfill, "parse_bhav", lambda raw, expected: prices.copy())
     monkeypatch.setattr(backfill, "parse_indices", lambda raw, expected: indices.copy())
@@ -57,6 +58,12 @@ def test_run_backfill_writes_only_to_phase1_output_and_is_resumable(tmp_path, mo
     assert result["series"] == {"EQ": 1, "SM": 1}
     assert (tmp_path / "phase1_history" / "bhav_history.csv").exists()
     assert (tmp_path / "phase1_history" / "index_history.csv").exists()
+    coverage_path = tmp_path / "phase1_history" / "index_coverage.csv"
+    assert coverage_path.exists()
+    coverage = pd.read_csv(coverage_path)
+    assert set(coverage["INDEX"]) == {"Nifty 500", "Nifty IT"}
+    assert set(coverage["sessions"]) == {1}
+    assert result["total_distinct_indices"] == 2
     assert not (tmp_path / "bhav_master.csv").exists()
     assert calls == {"bhav": 1, "index": 1}
 
