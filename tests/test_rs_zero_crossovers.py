@@ -38,3 +38,14 @@ def test_secondary_rows_require_verified_dated_membership():
     result = calculate_scans(master, bhav, indices, mappings)
     assert set(result.BENCHMARK) == {"Nifty 500", "Nifty Chemicals"}
     assert len(result) == 4
+
+def test_broad_and_secondary_scans_use_same_triple_aligned_sessions():
+    master, bhav, indices, mappings = fixture()
+    mappings = pd.DataFrame([{"isin": "INE000A01001", "index_name": "Nifty Chemicals", "index_type": "SECTOR", "benchmark_priority": "1", "effective_from": "2026-01-01", "effective_to": "", "verification_status": "VERIFIED_OFFICIAL"}])
+    missing_date = pd.Timestamp("2026-01-12")
+    indices = indices[~((indices.INDEX == "Nifty Chemicals") & (pd.to_datetime(indices.DATE) == missing_date))]
+    result = calculate_scans(master, bhav, indices, mappings)
+    broad = result[(result.TIMEFRAME == "WEEKLY") & (result.BENCHMARK == "Nifty 500")].iloc[0]
+    secondary = result[(result.TIMEFRAME == "WEEKLY") & (result.BENCHMARK == "Nifty Chemicals")].iloc[0]
+    assert broad.ALIGNED_SESSIONS == secondary.ALIGNED_SESSIONS
+    assert broad.LATEST_CANDLE_END_DATE == secondary.LATEST_CANDLE_END_DATE
