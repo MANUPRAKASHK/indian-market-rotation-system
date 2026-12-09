@@ -65,6 +65,10 @@ def build_daily_indicators(daily: pd.DataFrame) -> pd.DataFrame:
                 "PRICE_ADJUSTMENT_STATUS": "UNVERIFIED_RAW_PRICES",
             }
             row["ATR14_PCT"] = row["ATR14"] / row["CLOSE"] * 100 if pd.notna(row["ATR14"]) else pd.NA
+            ma_values = [ema[n].iloc[i] for n in (20, 50, 200)]
+            valid_ma = [v for v in ma_values if pd.notna(v) and v > 0]
+            row["MA_COMPRESSION_WIDTH_PCT"] = ((max(valid_ma) / min(valid_ma) - 1) * 100) if len(valid_ma) == 3 else pd.NA
+            row["MA_COMPRESSED_WITHIN_3PCT"] = bool(pd.notna(row["MA_COMPRESSION_WIDTH_PCT"]) and row["MA_COMPRESSION_WIDTH_PCT"] <= 3.0)
             row["NEW_252D_CLOSING_HIGH"] = bool(pd.notna(row["PRIOR_252D_HIGH"]) and close.iloc[i] > row["PRIOR_252D_HIGH"])
             row["NEAR_252D_HIGH_3PCT"] = bool(pd.notna(row["DISTANCE_TO_252D_HIGH_PCT"]) and -3 <= row["DISTANCE_TO_252D_HIGH_PCT"] <= 0)
             rows.append(row)
@@ -98,11 +102,71 @@ def build_weekly_ema20_scan(weekly: pd.DataFrame, proximity_pct: float = 3.0) ->
     return pd.DataFrame(rows)
 
 
+
+def build_weekly_base_candidates(
+    weekly: pd.DataFrame,
+    windows: tuple[int, ...] = (26, 52, 78, 104),
+    max_close_zone_width_pct: float = 30.0,
+) -> pd.DataFrame:
+    """Measure multi-horizon bases using closes for the zone and wicks for extremes.
+
+    This is a broad base/contraction candidate screen, not a visual pattern label.
+    It intentionally retains 2+ year flat bases when 104 weekly bars exist.
+    """
+    d = _validate(weekly, weekly=True)
+    rows = []
+    for (isin, symbol, series), g in d.groupby(["ISIN", "SYMBOL", "SERIES"], dropna=False, sort=True):
+        g = g.sort_values("WEEK_END").reset_index(drop=True)
+        for window in windows:
+            if len(g) < window:
+                continue
+            x = g.tail(window).reset_index(drop=True)
+            close = x["CLOSE"]
+            high = x["HIGH"]
+            low = x["LOW"]
+            volume = x["VOLUME"]
+            mid = float(close.median())
+            if mid <= 0:
+                continue
+            close_width = (float(close.max()) - float(close.min())) / mid * 100
+            full_range = (float(high.max()) - float(low.min())) / mid * 100
+            drawdown = (float(close.max()) - float(close.min())) / float(close.max()) * 100
+            half = window // 2
+            first, second = x.iloc[:half], x.iloc[-half:]
+            first_tr = (first["HIGH"] - first["LOW"]).mean()
+            second_tr = (second["HIGH"] - second["LOW"]).mean()
+            range_contraction = (second_tr / first_tr) if pd.notna(first_tr) and first_tr > 0 else pd.NA
+            first_vol, second_vol = first["VOLUME"].mean(), second["VOLUME"].mean()
+            volume_contraction = (second_vol / first_vol) if pd.notna(first_vol) and first_vol > 0 else pd.NA
+            higher_low = float(second["LOW"].min()) >= float(first["LOW"].min())
+            candidate = close_width <= max_close_zone_width_pct
+            rows.append({
+                "AS_OF_WEEK": x.iloc[-1]["WEEK_END"].date().isoformat(),
+                "ISIN": isin, "SYMBOL": symbol, "SERIES": series,
+                "WINDOW_WEEKS": window, "BASE_DURATION_WEEKS": window,
+                "CLOSE_ZONE_WIDTH_PCT": close_width,
+                "FULL_WICK_RANGE_WIDTH_PCT": full_range,
+                "CLOSE_DRAWDOWN_PCT": drawdown,
+                "RANGE_CONTRACTION_RATIO": range_contraction,
+                "VOLUME_CONTRACTION_RATIO": volume_contraction,
+                "HIGHER_LOW_STRUCTURE": higher_low,
+                "BASE_CANDIDATE": bool(candidate),
+                "BASIC_CONTRACTION_CANDIDATE": bool(
+                    candidate and pd.notna(range_contraction) and range_contraction < 1.0
+                    and higher_low
+                ),
+                "PRICE_ADJUSTMENT_STATUS": "UNVERIFIED_RAW_PRICES",
+                "CANDIDATE_NOTE": "Close-defined base zone; wick extremes and contraction reported separately",
+            })
+    return pd.DataFrame(rows)
+
+
 def run(daily_path: Path, weekly_path: Path, out_dir: Path):
     daily = pd.read_csv(daily_path)
     weekly = pd.read_csv(weekly_path)
     indicators = build_daily_indicators(daily)
     ema_scan = build_weekly_ema20_scan(weekly)
+    base_scan = build_weekly_base_candidates(weekly)
     out_dir.mkdir(parents=True, exist_ok=True)
     indicators.to_csv(out_dir / "daily_technical_indicators.csv.gz", index=False, compression="gzip")
     latest = indicators.sort_values("AS_OF_DATE").groupby(["ISIN", "SYMBOL", "SERIES"], dropna=False).tail(1)
@@ -111,9 +175,15 @@ def run(daily_path: Path, weekly_path: Path, out_dir: Path):
         latest_week = ema_scan["AS_OF_WEEK"].max()
         ema_scan = ema_scan[ema_scan["AS_OF_WEEK"].eq(latest_week)]
     ema_scan.to_csv(out_dir / "weekly_ema20_candidates.csv", index=False)
+    base_scan.to_csv(out_dir / "weekly_base_candidates.csv", index=False)
+    if not base_scan.empty:
+        latest_base_week = base_scan["AS_OF_WEEK"].max()
+        base_scan = base_scan[base_scan["AS_OF_WEEK"].eq(latest_base_week)]
+        base_scan.to_csv(out_dir / "latest_weekly_base_candidates.csv", index=False)
     print({"indicator_rows": len(indicators), "latest_securities": len(latest),
-           "weekly_ema20_rows": len(ema_scan), "as_of_date": indicators["AS_OF_DATE"].max() if not indicators.empty else None})
-    return indicators, latest, ema_scan
+           "weekly_ema20_rows": len(ema_scan), "weekly_base_rows": len(base_scan),
+           "as_of_date": indicators["AS_OF_DATE"].max() if not indicators.empty else None})
+    return indicators, latest, ema_scan, base_scan
 
 
 def main():
