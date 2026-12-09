@@ -112,3 +112,14 @@ A stock may appear in several scan results. Keep scan-specific rows and provide 
 ## Not yet complete
 
 This file is the Phase 3 specification only. No technical scan code, candidate output, dashboard integration, or historical performance validation is claimed yet.
+
+
+## Added candidate heuristics — 2026-12-09
+
+The integrated development branch now adds a latest-completed-week candidate output, `weekly_pattern_candidates.csv`, with three transparent heuristic families:
+
+- **VCP-style contraction:** three successive four-week segments; range widths must narrow, the third segment must remain compact, segment lows must not undercut the first segment, and average volume must decline.
+- **Flag/pause:** a 12-week impulse advance followed by a six-week compact pause, with bounded pullback and lower average volume.
+- **Cup-with-handle:** a 40-week numerical proxy with a 12–35% cup depth, right rim within 10% of the left rim, a handle pullback no greater than 15%, and lower handle volume.
+
+These rules are deliberately conservative starting proxies and do not visually confirm chart patterns. The CSV includes the measured inputs and continues to label prices `UNVERIFIED_RAW_PRICES`. Do not use these candidates as actionable signals until corporate-action adjustment, full-universe execution and historical validation are complete.
