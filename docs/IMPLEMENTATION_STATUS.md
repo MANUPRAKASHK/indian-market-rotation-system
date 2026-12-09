@@ -106,3 +106,22 @@ Outstanding:
 ## Additional production observation — 2026-12-09
 
 The existing scheduled workflow on the default branch completed its daily data calculation and commit steps, but its dashboard deployment job failed in run https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48333016703. The log reports that `actions/upload-pages-artifact@v3` completed and created artifact ID 16299327820, but `actions/deploy-pages@v4` then reported that it found zero `github-pages` artifacts. The likely permission gap is that the workflow grants `pages: write` and `id-token: write` but not `actions: read`, which the deploy action may need to inspect the workflow artifact. A proposed `actions: read` permission was added only on `phase5/platform-integration`; it has not been tested by a Pages deployment. The default-branch workflow was not changed.
+
+
+## Development integration and audit update — 2026-12-09
+
+- Pull requests #2, #3 and #4 were merged into `integration/all-phases-dev` only. The default branch remains `main`; Phase 1 PR #1 remains open as a draft.
+- Integrated development validation passed on run https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48337638598 after the latest Phase 4 comparability regression test.
+- Added `scripts/audit_phase2_history.py`, tests, documentation and `.github/workflows/phase2-security-history-audit.yml`. The workflow downloads the actual Phase 2 multi-year artifact from run 48327887247, audits it, and uploads separate CSV/JSON reports.
+- Initial full-artifact audit passed on run https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48337305276. Results: 2,040,539 daily rows; 446,546 weekly rows; 723 archive sessions from 2024-01-02 to 2026-12-09; 5,804 exact symbol+series histories; 4,071 distinct source ISINs; zero blank ISIN rows, duplicate daily keys or invalid OHLCV rows; 247 symbol+series histories contain more than one ISIN; 2,351 histories have below 90% observation coverage.
+- Important interpretation: observation coverage is NOT proof of missing data. An absent symbol row can mean no trade, suspension, or a security-specific absence. Low observation coverage must not automatically exclude thinly traded Main Board or SME securities. The report labels were updated to use `OBSERVATION_COVERAGE_PCT` and `ABSENT_ARCHIVE_SESSIONS` for clarity; the renamed report is being rerun.
+- Multiple ISINs within one symbol+series are identity-review cases, not records to merge. Corporate-action history and dated official symbol/ISIN crosswalks remain necessary before adjusted-price technical signals can be trusted.
+- Phase 4 now prevents YoY growth comparisons across different statement bases or currency units. The latest integrated test run passed after this change.
+
+## Still outstanding
+
+1. Complete Phase 2 review of the 247 multi-ISIN histories against official dated identity/corporate-action evidence; populate dated index membership ADD/REMOVE events; build verified split/bonus adjustment factors and separate dividend total-return treatment.
+2. Expand Phase 3 beyond broad base/contraction heuristics to successive VCP-style contractions, flags and cup-with-handle candidates; then validate full-universe outputs with raw-price and corporate-action warnings.
+3. Build free official-source Phase 4 filing importers and load verified financial records; add sector-aware financial scoring and multi-year trend metrics.
+4. Integrate Phase 1–4 outputs into the dashboard, including technical/fundamental intersection, independent RS sorting, period controls, data freshness and CSV/Excel exports.
+5. Test the Pages deployment fix on the development branch and complete end-to-end acceptance before any production release.
