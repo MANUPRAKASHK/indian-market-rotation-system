@@ -8,6 +8,8 @@ No production writers, Google Sheets, or Phase 1 outputs are modified.
 from __future__ import annotations
 
 import argparse
+import io
+import zipfile
 from datetime import date, timedelta
 from pathlib import Path
 import sys
@@ -35,18 +37,66 @@ def weekdays(start: date, end: date):
 
 
 def parse_bhav_ohlcv(raw: bytes, expected: date) -> pd.DataFrame:
-    frame = ub.parse(raw)
-    frame["SERIES"] = frame["SERIES"].astype(str).str.strip().str.upper()
-    frame = frame[frame["SERIES"].isin(SERIES)].copy()
-    frame = frame[OHLCV].copy()
-    if set(frame["DATE"].astype(str)) != {expected.isoformat()}:
-        raise ValueError(f"Bhavcopy date mismatch for {expected}")
-    numeric = OHLCV[3:]
-    for col in numeric:
-        frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    if frame.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
+    """Normalize UDiFF, legacy bhavcopy, or full bhavdata while retaining ISIN."""
+    payload = raw
+    if payload[:2] == b"PK":
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            names = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+            if not names:
+                raise ValueError("Bhavcopy ZIP contains no CSV")
+            payload = archive.read(names[0])
+    source = pd.read_csv(io.BytesIO(payload), skipinitialspace=True)
+    source.columns = [str(c).strip() for c in source.columns]
+    if "TckrSymb" in source.columns:
+        if "Sgmt" in source.columns:
+            source = source[source["Sgmt"].astype(str).str.strip().eq("CM")].copy()
+        out = pd.DataFrame({
+            "DATE": source["TradDt"], "SYMBOL": source["TckrSymb"],
+            "SERIES": source["SctySrs"], "ISIN": source.get("ISIN", ""),
+            "PREV_CLOSE": source["PrvsClsgPric"], "OPEN": source["OpnPric"],
+            "HIGH": source["HghPric"], "LOW": source["LwPric"],
+            "CLOSE": source["ClsPric"], "VOLUME": source["TtlTradgVol"],
+            "TURNOVER_LACS": pd.to_numeric(source["TtlTrfVal"], errors="coerce") / 1e5,
+            "TRADES": source["TtlNbOfTxsExctd"],
+            "DELIV_QTY": pd.NA, "DELIV_PCT": pd.NA,
+        })
+    elif "SYMBOL" in source.columns and "DATE1" in source.columns:
+        out = source.rename(columns={
+            "DATE1":"DATE", "OPEN_PRICE":"OPEN", "HIGH_PRICE":"HIGH",
+            "LOW_PRICE":"LOW", "CLOSE_PRICE":"CLOSE", "PREV_CLOSE":"PREV_CLOSE",
+            "TTL_TRD_QNTY":"VOLUME", "NO_OF_TRADES":"TRADES",
+            "DELIV_PER":"DELIV_PCT",
+        }).copy()
+        out["ISIN"] = out["ISIN"] if "ISIN" in out.columns else ""
+        out["TURNOVER_LACS"] = pd.to_numeric(out.get("TURNOVER_LACS"), errors="coerce")
+        out["DELIV_QTY"] = out["DELIV_QTY"] if "DELIV_QTY" in out.columns else pd.NA
+        out["DELIV_PCT"] = out["DELIV_PCT"] if "DELIV_PCT" in out.columns else pd.NA
+    elif "SYMBOL" in source.columns:
+        # Legacy CM bhavcopy has ISIN and TOTTRDQTY/TOTTRDVAL fields.
+        out = pd.DataFrame({
+            "DATE": expected.isoformat(), "SYMBOL": source["SYMBOL"],
+            "SERIES": source["SERIES"], "ISIN": source.get("ISIN", ""),
+            "PREV_CLOSE": source.get("PREVCLOSE", source.get("PREV_CLOSE")),
+            "OPEN": source.get("OPEN"), "HIGH": source.get("HIGH"),
+            "LOW": source.get("LOW"), "CLOSE": source.get("CLOSE"),
+            "VOLUME": source.get("TOTTRDQTY", source.get("VOLUME")),
+            "TURNOVER_LACS": pd.to_numeric(source.get("TOTTRDVAL", source.get("TURNOVER_LACS")), errors="coerce") / 1e5,
+            "TRADES": source.get("TOTALTRADES", source.get("TRADES")),
+            "DELIV_QTY": pd.NA, "DELIV_PCT": pd.NA,
+        })
+    else:
+        raise ValueError(f"Unrecognized NSE bhavcopy columns: {list(source.columns)[:12]}")
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.strftime("%Y-%m-%d")
+    for col in ["SYMBOL", "SERIES", "ISIN"]:
+        out[col] = out[col].fillna("").astype(str).str.strip()
+    for col in OHLCV[3:]:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+    out = out[out["SERIES"].str.upper().isin(SERIES)].copy()
+    if set(out["DATE"].dropna().astype(str)) != {expected.isoformat()}:
+        raise ValueError(f"Bhavcopy date mismatch for {expected}: {out['DATE'].dropna().unique()[:3]}")
+    if out.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
         raise ValueError(f"Duplicate symbol/series rows on {expected}")
-    eq = frame[frame["SERIES"].eq("EQ")]
+    eq = out[out["SERIES"].eq("EQ")]
     if eq.empty:
         raise ValueError(f"No EQ rows for {expected}")
     if eq[["OPEN", "HIGH", "LOW", "CLOSE"]].isna().any().any():
@@ -55,12 +105,34 @@ def parse_bhav_ohlcv(raw: bytes, expected: date) -> pd.DataFrame:
         raise ValueError(f"Invalid EQ prices for {expected}")
     if (eq["VOLUME"].dropna() < 0).any():
         raise ValueError(f"Negative EQ volume for {expected}")
-    return frame.sort_values(["SYMBOL", "SERIES"]).reset_index(drop=True)
+    return out[["DATE", "SYMBOL", "SERIES", "ISIN"] + OHLCV[3:]].sort_values(
+        ["SYMBOL", "SERIES"]).reset_index(drop=True)
 
 
 def parse_index_ohlc(raw: bytes, expected: date) -> pd.DataFrame:
-    idx, _, _ = ix.read_pd(raw, expected)
-    out = idx[INDEX_OHLC].copy()
+    """Keep every NSE market index row from the daily PR archive, not only a hand-picked list."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        name = next((n for n in archive.namelist()
+                     if n.lower().startswith("pd") and n.lower().endswith(".csv")), None)
+        if not name:
+            raise ValueError(f"Index PR archive has no pd*.csv: {archive.namelist()}")
+        frame = pd.read_csv(archive.open(name), skipinitialspace=True)
+    frame.columns = [str(c).strip() for c in frame.columns]
+    required = {"MKT", "SECURITY", "PREV_CL_PR", "OPEN_PRICE", "HIGH_PRICE",
+                "LOW_PRICE", "CLOSE_PRICE", "HI_52_WK", "LO_52_WK"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(f"Index PR file missing fields: {sorted(missing)}")
+    frame = frame[frame["MKT"].astype(str).str.strip().eq("Y")].copy()
+    out = frame.rename(columns={
+        "SECURITY":"INDEX", "PREV_CL_PR":"PREV_CLOSE", "OPEN_PRICE":"OPEN",
+        "HIGH_PRICE":"HIGH", "LOW_PRICE":"LOW", "CLOSE_PRICE":"CLOSE",
+    })
+    out["DATE"] = expected.isoformat()
+    for col in INDEX_OHLC[2:]:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+    out["INDEX"] = out["INDEX"].astype(str).str.strip()
+    out = out[INDEX_OHLC].drop_duplicates(["DATE", "INDEX"])
     if out.empty or "Nifty 500" not in set(out["INDEX"]):
         raise ValueError(f"Index archive missing Nifty 500 on {expected}")
     if out.duplicated(["DATE", "INDEX"]).any():
@@ -70,7 +142,7 @@ def parse_index_ohlc(raw: bytes, expected: date) -> pd.DataFrame:
 
 def aggregate_weekly(daily: pd.DataFrame) -> pd.DataFrame:
     """Aggregate completed Monday-Friday trading weeks; no partial latest week."""
-    required = set(OHLCV)
+    required = set(OHLCV) | {"ISIN"}
     if not required.issubset(daily.columns):
         raise ValueError(f"Daily history missing columns: {sorted(required-set(daily.columns))}")
     d = daily.copy()
@@ -88,7 +160,7 @@ def aggregate_weekly(daily: pd.DataFrame) -> pd.DataFrame:
     for (symbol, series, week), g in d.groupby(["SYMBOL", "SERIES", "WEEK_END"], sort=True):
         g = g.sort_values("DATE")
         rows.append({
-            "WEEK_END": week.date().isoformat(), "SYMBOL": symbol, "SERIES": series,
+            "WEEK_END": week.date().isoformat(), "SYMBOL": symbol, "SERIES": series, "ISIN": g.iloc[-1]["ISIN"],
             "OPEN": g.iloc[0]["OPEN"], "HIGH": g["HIGH"].max(), "LOW": g["LOW"].min(),
             "CLOSE": g.iloc[-1]["CLOSE"], "VOLUME": g["VOLUME"].sum(min_count=1),
             "TURNOVER_LACS": g["TURNOVER_LACS"].sum(min_count=1),
