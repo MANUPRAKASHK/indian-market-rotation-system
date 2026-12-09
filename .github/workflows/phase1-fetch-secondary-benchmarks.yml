@@ -1,6 +1,11 @@
 name: Fetch Official Secondary Benchmark Snapshots
 
 on:
+  push:
+    branches:
+      - phase1/unified-stock-master
+    paths:
+      - .github/workflows/phase1-fetch-secondary-benchmarks.yml
   workflow_dispatch:
 
 permissions:
