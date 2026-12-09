@@ -80,11 +80,10 @@ def test_growth_never_compares_standalone_with_consolidated_or_mixed_units():
     consolidated_prior = base_row("2024-03-31", 100, 10, 12)
     standalone_current = base_row("2025-03-31", 200, 30, 35)
     standalone_current["STATEMENT_BASIS"] = "STANDALONE"
-    crore_prior = base_row("2024-03-31", 100, 10, 12)
     crore_current = base_row("2025-03-31", 250, 35, 40)
     crore_current["CURRENCY_UNIT"] = "INR_LAKH"
     out = calculate_fundamental_scores(pd.DataFrame([
-        consolidated_prior, standalone_current, crore_prior, crore_current
+        consolidated_prior, standalone_current, crore_current
     ]))
     standalone = out[(out["PERIOD_END"] == "2025-03-31") & (out["STATEMENT_BASIS"] == "STANDALONE")].iloc[0]
     lakh = out[(out["PERIOD_END"] == "2025-03-31") & (out["CURRENCY_UNIT"] == "INR_LAKH")].iloc[0]
