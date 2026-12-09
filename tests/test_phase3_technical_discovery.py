@@ -131,7 +131,7 @@ def test_cup_handle_candidate_requires_depth_rim_recovery_and_tight_handle():
 
     left = [98.0] * 8
     down = [96, 92, 88, 84, 80, 76, 72, 70]
-    recovery = [72, 75, 78, 82, 86, 90, 94, 96, 97, 98, 98, 98, 98, 98, 98, 98]
+    recovery = [72, 75, 78, 82, 86, 90, 94, 96, 97, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98]
     handle = [96, 95, 94, 95]
     close = left + down + recovery + handle
     high = [100.0] * 8 + [x + 2 for x in down] + [x + 2 for x in recovery] + [x + 1 for x in handle]
