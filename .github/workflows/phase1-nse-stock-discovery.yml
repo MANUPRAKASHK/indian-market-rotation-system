@@ -122,6 +122,11 @@ jobs:
           python scripts/audit_nse_index_constituents.py \
             --snapshots data/reference/index_constituent_snapshots_current.csv \
             --as-of-date "$(date -u +%F)"
+      - name: Validate imported official current constituent snapshots
+        run: |
+          python scripts/validate_index_constituents.py \
+            --snapshots data/reference/index_constituent_snapshots_current.csv \
+            --stock-master data/reference/unified_stock_master.csv
       - name: Build exact-date current snapshot mappings
         run: |
           python scripts/build_current_snapshot_mappings.py \
