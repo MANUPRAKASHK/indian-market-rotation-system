@@ -46,6 +46,7 @@ Files:
   - 123D: 2,073
 - Secondary RS current-snapshot coverage:
   - 350 securities have a usable secondary index price series.
+  - Secondary RS coverage: 5D 349; 30D 338; 60D 293; 123D 248.
   - 281 have a constituent mapping but the corresponding index price history is unavailable under the verified name/alias set.
   - 2,597 have no imported secondary constituent mapping.
 - Secondary RS values use common aligned sessions. Unavailable values remain blank with a status; they are not replaced with zero.
