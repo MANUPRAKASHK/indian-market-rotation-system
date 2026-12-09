@@ -26,7 +26,7 @@ def test_nse_mainboard_and_sme_dual_listings_merge_by_isin(tmp_path):
                        pd.DataFrame(), "2026-12-09", "2026-12-09T00:00:00+00:00")
 
     assert len(out) == 1
-    assert out.iloc[0].isin == "INE000A01000"
+    assert out.iloc[0]["isin"] == "INE000A01000"
     assert out.iloc[0].nse_symbol == "ABC"
     assert out.iloc[0].bse_scrip_code == "500001"
     assert out.iloc[0].exchange_listings == "BSE;NSE"
