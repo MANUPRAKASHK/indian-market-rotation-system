@@ -43,7 +43,7 @@ def _ratio(purpose: str):
 
 def _face_values(purpose: str):
     p = str(purpose)
-    match = re.search(r"FROM\s+(?:RS\.?\s*)?(\d+(?:\.\d+)?)\s*/?-?\s*PER\s*SHARE\s+TO\s+(?:RS\.?\s*)?(\d+(?:\.\d+)?)", p, re.I)
+    match = re.search(r"FROM\s+(?:RS\.?|RE\.?)\s*(\d+(?:\.\d+)?)\s*/?-?\s*PER\s*SHARE\s+TO\s+(?:RS\.?|RE\.?)\s*(\d+(?:\.\d+)?)", p, re.I)
     return (float(match.group(1)), float(match.group(2))) if match else (pd.NA, pd.NA)
 
 
