@@ -28,8 +28,8 @@ def test_latest_partial_week_and_month_are_excluded():
     result = calculate_scans(*fixture())
     weekly = result[result.TIMEFRAME == "WEEKLY"].iloc[0]
     monthly = result[result.TIMEFRAME == "MONTHLY"].iloc[0]
-    assert weekly.COMPLETED_CANDLES < 9
-    assert monthly.COMPLETED_CANDLES == 1
+    assert pd.Timestamp(weekly.LATEST_CANDLE_END_DATE) < pd.Timestamp('2026-03-04')
+    assert pd.Timestamp(monthly.LATEST_CANDLE_END_DATE) < pd.Timestamp('2026-03-04')\n    assert monthly.COMPLETED_CANDLES == 1
 
 def test_secondary_rows_require_verified_dated_membership():
     master, bhav, indices, mappings = fixture()
