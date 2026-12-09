@@ -82,3 +82,18 @@ The builder joins the existing `security_industry_mapping.csv` by ISIN. It does 
 - Do not automatically scrape exchange pages until access terms and source reliability have been reviewed.
 - The first build is a standalone ingestion utility. It does not alter the scheduled NSE Bhavcopy workflow, sector rotation calculations, Google Sheets sync or dashboard.
 - Next tasks: validate BSE source files; add automated validation and coverage reports; then integrate the validated NSE/BSE master into stock price history and RS calculations.
+
+
+## NSE stock relative strength — next build step
+
+The NSE-only stock master is the universe input for `scripts/stock_rs_nifty500.py`. This calculator produces 5D, 30D, 60D and 123D stock relative strength against the Nifty 500 benchmark:
+
+`RS (percentage points) = stock return (%) - Nifty 500 return (%)`
+
+Each stock and the benchmark are joined on identical observed trading dates before the return window is measured. A window is available only when there are at least window + 1 aligned closes. Missing or insufficient history remains blank; it is never filled with zero. The output includes each stock's return, benchmark return, RS, ISIN, NSE symbol, series, segment and aligned-session count.
+
+The existing `data/index_master.csv` stores the Nifty 500 index observations from the NSE PR daily pack. The current repository snapshot has only a short recent history (the backfill log begins 2026-11-02), which is not sufficient for 123D RS. Historical EOD backfill must therefore be completed before production RS values can be published. The existing backfill utility downloads NSE equity bhavcopy and index PR archives, but it also refreshes other analysis outputs; it must be run only in an isolated Phase 1 branch/workflow until validated, not as an unreviewed change to the production pipeline.
+
+The daily equity master must retain all relevant NSE series: EQ, BE, BZ, SM, ST and SZ. The Phase 1 branch adds SZ to the retained series set. The stock RS calculator joins the security master by NSE symbol + series and keeps Main Board and SME as separate segment labels. The current historical source pipeline still needs a real-data coverage check for every SME series before claiming complete history for all SME securities.
+
+The new calculator is tested with synthetic aligned price histories. It is not yet connected to the production workflow or dashboard. Next: backfill enough historical sessions, validate price coverage by segment/series, run the calculator against the NSE master, and only then add dashboard sorting and period selection.
