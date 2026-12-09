@@ -20,11 +20,11 @@ def test_reports_archive_session_gaps_and_blank_isins():
     security, by_isin, summary = audit_history(daily, weekly)
     aaa = security[security.SYMBOL.eq("AAA")].iloc[0]
     bbb = security[security.SYMBOL.eq("BBB")].iloc[0]
-    assert aaa["EXPECTED_ARCHIVE_SESSIONS"] == 3
-    assert aaa["MISSING_ARCHIVE_SESSIONS"] == 0
+    assert aaa["ARCHIVE_SESSIONS_IN_SPAN"] == 3
+    assert aaa["ABSENT_ARCHIVE_SESSIONS"] == 0
     assert aaa["BLANK_ISIN_ROWS"] == 1
     assert aaa["IDENTITY_STATUS"] == "MIXED_IDENTIFIED_AND_BLANK_REVIEW"
-    assert bbb["MISSING_ARCHIVE_SESSIONS"] == 1
+    assert bbb["ABSENT_ARCHIVE_SESSIONS"] == 1
     assert summary["blank_isin_rows"] == 1
     assert len(by_isin) == 2
 
