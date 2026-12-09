@@ -33,7 +33,7 @@ def _load(path: str | Path, required: set[str], date_col: str) -> pd.DataFrame:
     return frame
 
 
-def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
     missing = DAILY_REQUIRED - set(daily.columns)
     if missing:
         raise ValueError(f"Daily data missing columns: {sorted(missing)}")
@@ -101,6 +101,22 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
         })
     by_isin = pd.DataFrame(isin_rows)
 
+    transition_rows = []
+    for (symbol, series), g in d.groupby(["SYMBOL", "SERIES"], dropna=False, sort=True):
+        isins = [x for x in sorted(g["ISIN"].unique()) if x]
+        if len(isins) <= 1:
+            continue
+        for isin, part in g[g["ISIN"].isin(isins)].groupby("ISIN", sort=True):
+            transition_rows.append({
+                "SYMBOL": symbol, "SERIES": series, "ISIN": isin,
+                "FIRST_OBSERVED_DATE": part["DATE"].min().date().isoformat(),
+                "LAST_OBSERVED_DATE": part["DATE"].max().date().isoformat(),
+                "OBSERVED_ROWS": int(len(part)),
+                "REVIEW_STATUS": "OBSERVED_ISIN_CHANGE_REQUIRES_OFFICIAL_EFFECTIVE_DATE",
+                "NOTE": "Observed date bounds are not an official effective date; verify using NSE corporate-action/issuer records.",
+            })
+    identity_observations = pd.DataFrame(transition_rows)
+
     summary = {
         "daily_rows": int(len(d)),
         "weekly_rows": int(len(w)),
@@ -116,17 +132,18 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
         "histories_with_identity_review": int((security["IDENTITY_STATUS"] != "SINGLE_ISIN").sum()) if len(security) else 0,
         "histories_with_blank_isin_rows": int(security["HAS_BLANK_ISIN"].sum()) if len(security) else 0,
     }
-    return security, by_isin, summary
+    return security, by_isin, identity_observations, summary
 
 
 def run_audit(daily_path: str | Path, weekly_path: str | Path, output_dir: str | Path) -> dict:
     daily = _load(daily_path, DAILY_REQUIRED, "DATE")
     weekly = _load(weekly_path, WEEKLY_REQUIRED, "WEEK_END")
-    security, by_isin, summary = audit_history(daily, weekly)
+    security, by_isin, identity_observations, summary = audit_history(daily, weekly)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     security.to_csv(out / "security_history_coverage.csv", index=False)
     by_isin.to_csv(out / "isin_history_coverage.csv", index=False)
+    identity_observations.to_csv(out / "symbol_isin_transition_observations.csv", index=False)
     (out / "history_audit_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     return summary
