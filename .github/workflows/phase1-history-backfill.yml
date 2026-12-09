@@ -32,7 +32,7 @@ jobs:
       - name: Upload Phase 1 history and coverage report
         uses: actions/upload-artifact@v4
         with:
-          name: phase1-nse-history-\${{ github.run_number }}
+          name: phase1-nse-history-${{ github.run_number }}
           path: data/phase1_history/
           if-no-files-found: error
           retention-days: 30
