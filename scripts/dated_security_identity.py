@@ -54,7 +54,8 @@ def resolve_historical_isins(daily: pd.DataFrame,mapping: pd.DataFrame)->pd.Data
     lookup=candidates.set_index("_ROW_ID")["ISIN_MAP"].to_dict()
     statuses=[]
     resolved=[]
-    for rid,row in d.iterrows():
+    for _,row in d.iterrows():
+        rid=row["_ROW_ID"]
         mapped=lookup.get(rid,"")
         original=row["ISIN"]
         if original:
