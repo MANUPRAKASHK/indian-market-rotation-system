@@ -23,5 +23,6 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install pandas pytest
-      - run: python -m pytest -q tests/test_build_stock_master.py tests/test_stock_rs_nifty500.py tests/test_index_constituents.py tests/test_stock_dual_rs.py
+      - run: python -m pytest -q tests/test_build_stock_master.py tests/test_stock_rs_nifty500.py tests/test_index_constituents.py tests/test_stock_dual_rs.py tests/test_fetch_secondary_benchmarks.py
       - run: python scripts/validate_index_constituents.py
+      - run: python -m py_compile scripts/fetch_secondary_benchmarks.py
