@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from scripts.stock_dual_rs import calculate_dual
+from scripts.stock_dual_rs import calculate_dual, resolve_index_history_name
 
 
 def frames(n=130):
@@ -110,3 +110,12 @@ def test_secondary_index_price_history_alias_is_resolved():
     assert row["SECONDARY_BENCHMARK_NAME"] == "Nifty India Defence"
     assert row["SECONDARY_STATUS"] == "AVAILABLE"
     assert pd.notna(row["RS_VS_SECONDARY_5D_PP"])
+
+def test_normalized_aliases_resolve_public_nse_price_history_names():
+    available = ["NIFTY OIL AND GAS", "Nifty Internet", "Nifty CoreHousing",
+                 "Nifty New Consump", "Nifty RailwaysPSU"]
+    assert resolve_index_history_name("Nifty Oil & Gas", available) == "NIFTY OIL AND GAS"
+    assert resolve_index_history_name("Nifty India Internet", available) == "Nifty Internet"
+    assert resolve_index_history_name("Nifty Core Housing", available) == "Nifty CoreHousing"
+    assert resolve_index_history_name("Nifty India New Age Consumption", available) == "Nifty New Consump"
+    assert resolve_index_history_name("Nifty India Railways PSU", available) == "Nifty RailwaysPSU"
