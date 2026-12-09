@@ -78,3 +78,24 @@ def test_missing_stock_price_series_returns_blank_values():
     row = calculate_dual(master, bhav, indices, mappings).iloc[0]
     assert row["DATA_STATUS"] == "NO_PRICE_SERIES"
     assert pd.isna(row["RS_VS_NIFTY500_5D_PP"])
+
+def test_current_snapshot_membership_is_used_only_on_exact_snapshot_date():
+    master, bhav, indices, mappings = frames()
+    snapshot_date = pd.Timestamp(indices[indices["INDEX"] == "Nifty 500"]["DATE"].max()).date().isoformat()
+    mappings["effective_from"] = snapshot_date
+    mappings["verification_status"] = "VERIFIED_OFFICIAL_CURRENT_SNAPSHOT"
+    row = calculate_dual(master, bhav, indices, mappings).iloc[0]
+    assert row["SECONDARY_BENCHMARK_NAME"] == "Nifty Chemicals"
+    assert row["SECONDARY_STATUS"] == "AVAILABLE"
+    assert pd.notna(row["RS_VS_SECONDARY_5D_PP"])
+
+
+def test_current_snapshot_membership_is_not_backdated():
+    master, bhav, indices, mappings = frames()
+    snapshot_date = pd.Timestamp(indices[indices["INDEX"] == "Nifty 500"]["DATE"].max()).date()
+    mappings["effective_from"] = (snapshot_date + pd.Timedelta(days=1)).date().isoformat()
+    mappings["verification_status"] = "VERIFIED_OFFICIAL_CURRENT_SNAPSHOT"
+    row = calculate_dual(master, bhav, indices, mappings).iloc[0]
+    assert row["SECONDARY_BENCHMARK_NAME"] == ""
+    assert row["SECONDARY_STATUS"] == "BENCHMARK_UNAVAILABLE"
+    assert pd.isna(row["RS_VS_SECONDARY_5D_PP"])
