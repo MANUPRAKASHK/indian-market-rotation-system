@@ -63,9 +63,11 @@ def scan_row(aligned, frequency, timeframe, benchmark, sec):
         return row
     latest = float(rs.iloc[-1])
     row["LATEST_RS_PP"] = latest
+    row["LATEST_CANDLE_END_DATE"] = rs.index[-1].date().isoformat()
     if len(rs) > 1:
         previous = float(rs.iloc[-2])
         row["PREVIOUS_RS_PP"] = previous
+        row["PREVIOUS_CANDLE_END_DATE"] = rs.index[-2].date().isoformat()
         if previous <= 0 < latest:
             row["CROSSOVER"] = "BULLISH_ZERO_CROSS"
             row["SIGNAL_DATE"] = rs.index[-1].date().isoformat()
