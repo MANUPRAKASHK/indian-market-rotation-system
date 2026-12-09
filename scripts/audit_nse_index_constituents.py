@@ -7,6 +7,7 @@ recorded in an audit CSV so the catalogue remains complete without fabricated da
 """
 from __future__ import annotations
 import argparse, csv, io, re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
@@ -63,26 +64,26 @@ def main():
     args=ap.parse_args()
     universe=pd.read_csv(args.universe,dtype=str,keep_default_na=False)
     universe=universe[universe.family.str.lower().isin(["sectoral","thematic"])]
-    session=requests.Session()
-    session.headers.update({"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
-      "Accept":"text/csv,text/plain,*/*","Referer":"https://www.niftyindices.com/"})
+    headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
+      "Accept":"text/csv,text/plain,*/*","Referer":"https://www.niftyindices.com/"}
     observed=datetime.now(timezone.utc).isoformat(timespec="seconds")
-    snapshots=[]
-    audit=[]
-    for item in universe.itertuples(index=False):
+    def audit_one(item):
         typ="SECTOR" if item.family.lower()=="sectoral" else "THEMATIC"
         record={"index_id":item.index_id,"index_name":item.index_name,"index_type":typ,"family":item.family,
           "source_status":"NOT_FOUND","source_url":"","http_status":"","constituent_count":0,"as_of_date":args.as_of_date,"detail":""}
+        rows_out=[]
+        session=requests.Session()
+        session.headers.update(headers)
         for slug in candidates(item.index_name):
             url=BASE.format(slug)
             try:
-                response=session.get(url,timeout=25)
+                response=session.get(url,timeout=(5,10))
                 record["source_url"]=url;record["http_status"]=str(response.status_code)
                 if response.status_code!=200 or not response.content.strip(): continue
                 rows=parse_csv(response.content)
                 record["source_status"]="AVAILABLE";record["constituent_count"]=len(rows);record["detail"]="Official NSE Indices CSV parsed"
                 for r in rows:
-                    snapshots.append({"snapshot_id":f"{item.index_id}_{args.as_of_date}","index_name":item.index_name,"index_type":typ,
+                    rows_out.append({"snapshot_id":f"{item.index_id}_{args.as_of_date}","index_name":item.index_name,"index_type":typ,
                       "company_name":r["company_name"],"industry":r["industry"],"symbol":r["symbol"],"series":r["series"],
                       "isin":r["isin"],"observed_at":observed,"as_of_date":args.as_of_date,"effective_from":"","effective_to":"",
                       "membership_status":"AS_OF_DATE_RECORDED","source_type":"NSE_INDICES_OFFICIAL_CURRENT_SNAPSHOT","source_reference":url})
@@ -91,8 +92,17 @@ def main():
                 record["detail"]=str(e)[:250]
         if record["source_status"]=="NOT_FOUND" and not record["detail"]:
             record["detail"]="No matching public constituent CSV found using official static-file naming patterns"
-        audit.append(record)
-        print(f"{record['source_status']} | {item.index_name} | {record['constituent_count']}")
+        return record,rows_out
+    snapshots=[]
+    audit=[]
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        futures=[pool.submit(audit_one,item) for item in universe.itertuples(index=False)]
+        for future in as_completed(futures):
+            record,rows_out=future.result()
+            audit.append(record);snapshots.extend(rows_out)
+            print(f"{record['source_status']} | {record['index_name']} | {record['constituent_count']}",flush=True)
+    audit.sort(key=lambda x:x["index_id"])
+    snapshots.sort(key=lambda x:(x["index_name"],x["isin"]))
     args.snapshots.parent.mkdir(parents=True,exist_ok=True)
     fields=["snapshot_id","index_name","index_type","company_name","industry","symbol","series","isin","observed_at","as_of_date","effective_from","effective_to","membership_status","source_type","source_reference"]
     existing=[]
