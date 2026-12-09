@@ -166,7 +166,7 @@ jobs:
           assert {"BULLISH_ZERO_CROSS","BEARISH_ZERO_CROSS","NO_CROSSOVER","INSUFFICIENT_COMPLETED_CANDLES"}.issuperset(set(c.CROSSOVER.unique()))
           assert c.groupby(["ISIN","TIMEFRAME"]).size().max() <= 2
           print("Master rows:",len(m),"Dual-RS rows:",len(d),"Crossover rows:",len(c))
-          print("Segment counts:",m.SEGMENT.value_counts().to_dict())
+          print("Segment counts:",m.segment.value_counts().to_dict())
           print("RS coverage:",{w:int(d[f"RS_VS_NIFTY500_{w}D_PP"].notna().sum()) for w in (5,30,60,123)})
           print("Secondary status:",d.SECONDARY_STATUS.value_counts().to_dict())
           print("Crossover counts:",c.CROSSOVER.value_counts().to_dict())
