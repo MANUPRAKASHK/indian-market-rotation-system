@@ -1,0 +1,84 @@
+name: Phase 2 multi-year NSE history backfill
+
+on:
+  push:
+    branches:
+      - 'phase2/historical-data-expansion'
+    paths:
+      - '.github/workflows/phase2-history-full.yml'
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Historical start date (YYYY-MM-DD)"
+        required: true
+        default: "2024-01-02"
+      end_date:
+        description: "Historical end date (YYYY-MM-DD)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase2-multi-year-history
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase2/historical-data-expansion
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas requests pytest
+      - name: Run Phase 2 unit tests
+        run: pytest -q tests/test_phase2_history_backfill.py
+      - name: Download multi-year NSE history
+        run: |
+          START_DATE="${{ inputs.start_date || '2024-01-02' }}"
+          END_DATE="${{ inputs.end_date }}"
+          if [ -z "$END_DATE" ]; then END_DATE="$(date -u +%F)"; fi
+          echo "NSE historical backfill: $START_DATE to $END_DATE"
+          python scripts/phase2_history_backfill.py \
+            --start "$START_DATE" --end "$END_DATE" \
+            --out data/phase2_history
+      - name: Validate multi-year history
+        run: |
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          root=Path("data/phase2_history")
+          daily=pd.read_csv(root/"daily_ohlcv.csv.gz")
+          weekly=pd.read_csv(root/"weekly_ohlcv.csv.gz")
+          indices=pd.read_csv(root/"index_daily_ohlc.csv.gz")
+          summary=json.loads((root/"summary.json").read_text())
+          required={"DATE","SYMBOL","SERIES","ISIN","OPEN","HIGH","LOW","CLOSE","VOLUME"}
+          assert required.issubset(daily.columns)
+          assert not daily.duplicated(["DATE","SYMBOL","SERIES"]).any()
+          eq=daily[daily.SERIES=="EQ"]
+          assert (eq.CLOSE>0).all() and (eq.HIGH>=eq.LOW).all()
+          assert (eq.HIGH>=eq[["OPEN","CLOSE"]].max(axis=1)).all()
+          assert (eq.LOW<=eq[["OPEN","CLOSE"]].min(axis=1)).all()
+          assert daily.DATE.nunique() >= 500, f"Only {daily.DATE.nunique()} sessions; investigate archive gaps"
+          assert len(weekly)>0 and "Nifty 500" in set(indices.INDEX)
+          assert indices.DATE.nunique() >= 500
+          assert (daily.ISIN.fillna("").astype(str).str.len().isin([0,12])).all()
+          print("PHASE 2 MULTI-YEAR HISTORY PASS")
+          print(json.dumps(summary,indent=2))
+          print("weekly_rows",len(weekly),"index_rows",len(indices))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-multi-year-history
+          path: data/phase2_history/
+          retention-days: 30
