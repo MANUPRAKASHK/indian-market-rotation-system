@@ -30,6 +30,12 @@ INDEX_PRICE_ALIASES = {
     "NIFTY OIL GAS": "NIFTY OIL AND GAS",
     "NIFTY INDIA INFRASTRUCTURE LOGISTICS": "NIFTY INFRALOG",
     "NIFTY INDIA CONSUMPTION": "NIFTY CONSUMPTION",
+    "NIFTY CORE HOUSING": "NIFTY CORESHOUSE",
+    "NIFTY INDIA INTERNET": "NIFTY INTERNET",
+    "NIFTY INDIA NEW AGE CONSUMPTION": "NIFTY NEW CONSUM",
+    "NIFTY INDIA RAILWAYS PSU": "NIFTY RAILWAYSP SU",
+    "NIFTY MIDSMALL HEALTHCARE": "NIFTY MIDSML HLTH",
+    "NIFTY MIDSMALL INDIA CONSUMPTION": "NIFTY MS IND CONS",
 }
 def _norm_index(value):
     import re
@@ -39,7 +45,7 @@ def resolve_index_history_name(requested, available_names):
     wanted = _norm_index(requested)
     if wanted in lookup:
         return lookup[wanted]
-    alias = INDEX_PRICE_ALIASES.get(str(requested).upper())
+    alias = next((v for k, v in INDEX_PRICE_ALIASES.items() if _norm_index(k) == wanted), None)
     if alias and _norm_index(alias) in lookup:
         return lookup[_norm_index(alias)]
     return None
