@@ -50,3 +50,10 @@ def test_unmapped_date_remains_unresolved():
         pd.DataFrame([mapping("ABC","INE000A01000","2024-01-01","2024-12-31")]))
     assert out.iloc[0]["ISIN_RESOLVED"]==""
     assert out.iloc[0]["ISIN_RESOLUTION_STATUS"]=="UNRESOLVED"
+
+
+def test_non_default_dataframe_index_does_not_change_identity_match():
+    daily_frame=pd.DataFrame([daily("2024-06-01","ABC")],index=[99])
+    out=resolve_historical_isins(daily_frame,
+        pd.DataFrame([mapping("ABC","INE000A01000","2024-01-01","")]))
+    assert out.iloc[0]["ISIN_RESOLVED"]=="INE000A01000"
