@@ -8,7 +8,8 @@ def base_row(period, revenue, pat, cfo, debt=20, equity=100, roce=18,
              order=120, capex=10, capacity=2, status="VERIFIED"):
     return {
         "ISIN": "INE000A01000", "SYMBOL": "AAA", "BOARD": "MAIN_BOARD",
-        "PERIOD_TYPE": "FY", "PERIOD_END": period,\n        "STATEMENT_BASIS": "CONSOLIDATED", "CURRENCY_UNIT": "INR_CRORE", "REVENUE": revenue, "PAT": pat,
+        "PERIOD_TYPE": "FY", "PERIOD_END": period,
+        "STATEMENT_BASIS": "CONSOLIDATED", "CURRENCY_UNIT": "INR_CRORE", "REVENUE": revenue, "PAT": pat,
         "CFO": cfo, "TOTAL_DEBT": debt, "TOTAL_EQUITY": equity, "ROCE_PCT": roce,
         "ORDER_BOOK": order, "CAPEX": capex, "CAPACITY_ADDITION": capacity,
         "SOURCE_NAME": "NSE filing", "SOURCE_URL": "https://www.nseindia.com/",
