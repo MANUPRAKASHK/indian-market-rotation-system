@@ -138,11 +138,21 @@ def calculate_dual(stock_master: pd.DataFrame, bhav: pd.DataFrame,
     prices["SYMBOL"] = prices["SYMBOL"].str.upper()
     prices["SERIES"] = prices["SERIES"].astype(str).str.strip().str.upper()
     prices = prices.drop_duplicates(["DATE", "SYMBOL", "SERIES"], keep="last")
+    # Index once by security key; avoid rescanning the full 500k-row history
+    # for every one of the 3k+ securities.
+    price_groups = {
+        key: group[["DATE", "CLOSE"]].copy()
+        for key, group in prices.groupby(["SYMBOL", "SERIES"], sort=False)
+    }
 
     idx = _prices(indices, "DATE", "INDEX")
     idx["INDEX"] = idx["INDEX"].str.strip()
     idx = idx.drop_duplicates(["DATE", "INDEX"], keep="last")
-    broad = idx[idx["INDEX"].eq(broad_benchmark)].set_index("DATE")["CLOSE"].sort_index()
+    index_series = {
+        name: group.set_index("DATE")["CLOSE"].sort_index()
+        for name, group in idx.groupby("INDEX", sort=False)
+    }
+    broad = index_series.get(broad_benchmark, pd.Series(dtype=float))
     if broad.empty:
         raise ValueError(f"Broad benchmark {broad_benchmark!r} is missing from index history.")
     as_of = broad.index.max()
@@ -150,9 +160,12 @@ def calculate_dual(stock_master: pd.DataFrame, bhav: pd.DataFrame,
 
     output = []
     for sec in master.itertuples(index=False):
-        hist = prices[
-            prices["SYMBOL"].eq(sec.nse_symbol) & prices["SERIES"].eq(sec.nse_series)
-        ][["DATE", "CLOSE"]].set_index("DATE").rename(columns={"CLOSE": "STOCK"}).sort_index()
+        hist_frame = price_groups.get((sec.nse_symbol, sec.nse_series))
+        hist = (
+            hist_frame.set_index("DATE").rename(columns={"CLOSE": "STOCK"}).sort_index()
+            if hist_frame is not None
+            else pd.DataFrame(columns=["STOCK"], index=pd.DatetimeIndex([], name="DATE"))
+        )
         broad_name = broad_benchmark
         row = {
             "AS_OF_DATE": as_of.date().isoformat(),
@@ -184,8 +197,7 @@ def calculate_dual(stock_master: pd.DataFrame, bhav: pd.DataFrame,
 
         if selected is not None:
             history_name = resolve_index_history_name(selected["index_name"], idx["INDEX"].unique())
-            secondary = (idx[idx["INDEX"].eq(history_name)].set_index("DATE")["CLOSE"].sort_index()
-                         if history_name else pd.Series(dtype=float))
+            secondary = index_series.get(history_name, pd.Series(dtype=float))
             aligned = hist.join(broad.rename("NIFTY500"), how="inner").join(
                 secondary.rename("SECONDARY"), how="inner"
             ).dropna().sort_index()
