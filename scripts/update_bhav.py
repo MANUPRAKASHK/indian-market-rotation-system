@@ -27,7 +27,7 @@ DAILY = DATA / "daily"
 RAW = DATA / "raw"
 XLSX = DATA / "bhav_sheet.xlsx"
 # Series kept in the master file (the full day file is always saved in data/daily).
-MASTER_SERIES = {"EQ", "BE", "BZ", "SM", "ST"}
+MASTER_SERIES = {"EQ", "BE", "BZ", "SM", "ST", "SZ"}
 
 URLS = [  # UDiFF first (repo's format), sec_bhavdata_full fallback
     "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip",
