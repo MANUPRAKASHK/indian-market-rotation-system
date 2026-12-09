@@ -8,15 +8,18 @@ All downloads and outputs stay below data/phase1_history/.
 from __future__ import annotations
 
 import argparse
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from scripts import update_bhav as ub
 from scripts import index_daily as ix
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "data" / "phase1_history"
 KEEP_SERIES = {"EQ", "BE", "BZ", "SM", "ST", "SZ"}
 PRICE_COLUMNS = ["DATE", "SYMBOL", "SERIES", "CLOSE"]
