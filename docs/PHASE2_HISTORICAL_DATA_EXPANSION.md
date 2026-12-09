@@ -1,6 +1,6 @@
 # Phase 2 – Historical data expansion
 
-Status: development work started; no Phase 2 acceptance claim until the historical backfill and validation workflows pass.
+Status: multi-year daily/weekly/index history backfill and validation passed on 2026-12-09. Corporate actions, historical membership and symbol/ISIN history remain outstanding; Phase 2 is not complete.
 Branch: `phase2/historical-data-expansion`
 Base: Phase 1 development branch. Production/default branch is unchanged.
 Scope: NSE Main Board and SME; BSE remains deferred. Free official/public data only.
@@ -56,3 +56,22 @@ F. Phase 2 completion report updated only after the acceptance gates are met.
 ## Not yet complete
 
 This branch currently contains the pipeline foundation and a pilot test suite. No claim is made yet that NSE archives provide a continuous 2–3 years for every security, that corporate actions are fully sourced, or that historical index membership is complete.
+
+
+## Multi-year history run — 2026-12-09
+
+Workflow: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48327887247
+
+The end-to-end download, validation and artifact upload completed successfully.
+
+- Requested range: 2024-01-02 to 2026-12-09
+- Available equity/index sessions: 723
+- Equity rows: 2,040,539
+- Distinct symbols: 4,018
+- Index series: 140
+- Index rows: 81,754
+- Weekly equity rows: 446,546
+- Unavailable requested dates: 44 (logged; not silently filled)
+- Artifact: `phase2-multi-year-history`, 683,120,152 bytes, ID `16298257798`, retained until 2027-01-08.
+
+This confirms a usable 2024–2026 historical base, not complete history for every security. Per-security gaps and ISIN availability still require review. The artifact is a workflow artifact, not committed to the repository.
