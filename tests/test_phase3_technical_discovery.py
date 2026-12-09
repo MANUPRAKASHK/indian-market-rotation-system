@@ -86,3 +86,59 @@ def test_daily_ma_compression_is_reported_only_with_all_three_averages():
     assert pd.isna(out.iloc[198]["MA_COMPRESSION_WIDTH_PCT"])
     assert out.iloc[-1]["MA_COMPRESSION_WIDTH_PCT"] == pytest.approx(0.0)
     assert bool(out.iloc[-1]["MA_COMPRESSED_WITHIN_3PCT"]) is True
+
+
+def _weekly_frame(close, high, low, volume, symbol="PAT"):
+    weeks = pd.date_range("2025-01-03", periods=len(close), freq="W-FRI")
+    return pd.DataFrame({
+        "WEEK_END": weeks, "SYMBOL": symbol, "SERIES": "EQ", "ISIN": "INE000P01000",
+        "OPEN": close, "HIGH": high, "LOW": low, "CLOSE": close, "VOLUME": volume,
+    })
+
+
+def test_vcp_candidate_requires_three_narrowing_contractions_and_lower_volume():
+    from scripts.phase3_technical_discovery import build_weekly_pattern_candidates
+
+    close = [100.0] * 12
+    high = [105.0] * 4 + [103.0] * 4 + [101.0] * 4
+    low = [95.0] * 4 + [97.0] * 4 + [99.0] * 4
+    volume = [1000.0] * 4 + [700.0] * 4 + [400.0] * 4
+    out = build_weekly_pattern_candidates(_weekly_frame(close, high, low, volume))
+    row = out.iloc[0]
+    assert bool(row["VCP_CANDIDATE"]) is True
+    assert row["VCP_RANGE_1_PCT"] > row["VCP_RANGE_2_PCT"] > row["VCP_RANGE_3_PCT"]
+    assert row["VCP_VOLUME_RATIO_3_TO_1"] < 1
+
+
+def test_flag_candidate_requires_prior_advance_compact_pause_and_volume_contraction():
+    from scripts.phase3_technical_discovery import build_weekly_pattern_candidates
+
+    impulse = [100 + i * 3 for i in range(12)]
+    flag = [132, 131, 130, 131, 129, 130]
+    close = impulse + flag
+    high = [x + 2 for x in impulse] + [x + 2 for x in flag]
+    low = [x - 2 for x in impulse] + [x - 2 for x in flag]
+    volume = [1000.0] * 12 + [500.0] * 6
+    out = build_weekly_pattern_candidates(_weekly_frame(close, high, low, volume))
+    row = out.iloc[0]
+    assert bool(row["FLAG_CANDIDATE"]) is True
+    assert row["FLAG_PRIOR_ADVANCE_PCT"] >= 25
+    assert row["FLAG_VOLUME_RATIO"] < 1
+
+
+def test_cup_handle_candidate_requires_depth_rim_recovery_and_tight_handle():
+    from scripts.phase3_technical_discovery import build_weekly_pattern_candidates
+
+    left = [98.0] * 8
+    down = [96, 92, 88, 84, 80, 76, 72, 70]
+    recovery = [72, 75, 78, 82, 86, 90, 94, 96, 97, 98, 98, 98, 98, 98, 98, 98]
+    handle = [96, 95, 94, 95]
+    close = left + down + recovery + handle
+    high = [100.0] * 8 + [x + 2 for x in down] + [x + 2 for x in recovery] + [x + 1 for x in handle]
+    low = [96.0] * 8 + [x - 2 for x in down] + [x - 2 for x in recovery] + [x - 3 for x in handle]
+    volume = [1000.0] * 36 + [500.0] * 4
+    out = build_weekly_pattern_candidates(_weekly_frame(close, high, low, volume))
+    row = out.iloc[0]
+    assert bool(row["CUP_HANDLE_CANDIDATE"]) is True
+    assert 12 <= row["CUP_DEPTH_PCT"] <= 35
+    assert row["HANDLE_PULLBACK_PCT"] <= 15
