@@ -9,9 +9,9 @@ Exchange scope: NSE Main Board + NSE SME. BSE is explicitly deferred.
 
 **Development-branch acceptance build passed.** The integrated GitHub Actions run generated the stock master, current constituent snapshots, secondary mapping file, dual-RS dataset and weekly/monthly crossover dataset. It validated the datasets and published them to this branch.
 
-- Integrated build: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48324655622
-- Published data commit: `2adcb2f5fc84cf844d64a02de81c10dfc22adc9b`
-- Build artifact: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48324655622/artifacts/16296930703
+- Integrated build: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48325791692
+- Published data commit: `6bcd2ff08128184c3ab06fce75f0e6d78f950676`
+- Build artifact: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48325791692
 
 ## Work packages 1–5
 
