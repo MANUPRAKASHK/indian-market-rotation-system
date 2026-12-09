@@ -72,9 +72,9 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
         rows.append({
             "SYMBOL": symbol, "SERIES": series,
             "FIRST_DATE": first.date().isoformat(), "LAST_DATE": last.date().isoformat(),
-            "OBSERVED_SESSIONS": observed, "EXPECTED_ARCHIVE_SESSIONS": expected,
-            "MISSING_ARCHIVE_SESSIONS": max(0, expected - observed),
-            "COVERAGE_PCT": round(observed / expected * 100, 2) if expected else 0.0,
+            "OBSERVED_SESSIONS": observed, "ARCHIVE_SESSIONS_IN_SPAN": expected,
+            "ABSENT_ARCHIVE_SESSIONS": max(0, expected - observed),
+            "OBSERVATION_COVERAGE_PCT": round(observed / expected * 100, 2) if expected else 0.0,
             "ROW_COUNT": len(g), "UNIQUE_ISIN_COUNT": len(unique_isins),
             "ISIN_VALUES": "|".join(unique_isins),
             "BLANK_ISIN_ROWS": int(g["ISIN"].eq("").sum()),
@@ -112,7 +112,7 @@ def audit_history(daily: pd.DataFrame, weekly: pd.DataFrame) -> tuple[pd.DataFra
         "blank_isin_rows": int(d["ISIN"].eq("").sum()),
         "duplicate_daily_key_rows": int(duplicate_mask.sum()),
         "invalid_ohlcv_rows": int(invalid_ohlc.sum()),
-        "histories_below_90pct_archive_coverage": int((security["COVERAGE_PCT"] < 90).sum()) if len(security) else 0,
+        "histories_below_90pct_observation_coverage": int((security["OBSERVATION_COVERAGE_PCT"] < 90).sum()) if len(security) else 0,
         "histories_with_identity_review": int((security["IDENTITY_STATUS"] != "SINGLE_ISIN").sum()) if len(security) else 0,
         "histories_with_blank_isin_rows": int(security["HAS_BLANK_ISIN"].sum()) if len(security) else 0,
     }
