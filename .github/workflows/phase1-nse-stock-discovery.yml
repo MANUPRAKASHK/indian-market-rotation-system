@@ -13,6 +13,7 @@ on:
       - "scripts/build_current_snapshot_mappings.py"
       - "scripts/build_stock_master.py"
       - "scripts/phase1_history_backfill.py"
+      - "scripts/index_rs_nifty500.py"
       - "scripts/stock_dual_rs.py"
       - "scripts/rs_zero_crossovers.py"
       - "scripts/validate_index_constituents.py"
@@ -140,8 +141,9 @@ jobs:
           python scripts/build_current_snapshot_mappings.py \
             --snapshots data/reference/index_constituent_snapshots_current.csv \
             --as-of-date "$(date -u +%F)"
-      - name: Calculate real dual RS and weekly/monthly scans
+      - name: Calculate index rotation RS, stock dual RS and weekly/monthly scans
         run: |
+          python scripts/index_rs_nifty500.py
           python scripts/stock_dual_rs.py
           python scripts/rs_zero_crossovers.py
       - name: Run Phase 1 tests
@@ -149,6 +151,7 @@ jobs:
           python -m pytest -q \
             tests/test_build_stock_master.py \
             tests/test_stock_rs_nifty500.py \
+            tests/test_index_rs_nifty500.py \
             tests/test_stock_dual_rs.py \
             tests/test_rs_zero_crossovers.py \
             tests/test_index_constituents.py \
@@ -157,6 +160,7 @@ jobs:
             scripts/audit_nse_index_constituents.py \
             scripts/build_current_snapshot_mappings.py \
             scripts/build_stock_master.py \
+            scripts/index_rs_nifty500.py \
             scripts/stock_dual_rs.py \
             scripts/rs_zero_crossovers.py
       - name: Validate generated dashboard datasets
@@ -166,14 +170,18 @@ jobs:
           m=pd.read_csv("data/reference/unified_stock_master.csv",dtype=str).fillna("")
           d=pd.read_csv("data/stock_dual_rs.csv")
           c=pd.read_csv("data/rs_zero_crossovers.csv")
+          i=pd.read_csv("data/index_rs_vs_nifty500.csv")
           assert len(m)>0 and m['isin'].is_unique
+          assert len(i)>0 and i.INDEX_NAME.is_unique
+          assert {f"RS_VS_NIFTY500_{w}D_PP" for w in (5,30,60,123)}.issubset(i.columns)
           assert len(d)>0 and d.ISIN.is_unique
           assert set(d.SEGMENT.dropna()).issubset({"MAIN_BOARD","SME"})
           assert {"RS_VS_NIFTY500_5D_PP","RS_VS_NIFTY500_30D_PP","RS_VS_NIFTY500_60D_PP","RS_VS_NIFTY500_123D_PP"}.issubset(d.columns)
           assert set(c.TIMEFRAME.unique()).issubset({"WEEKLY","MONTHLY"})
           assert {"BULLISH_ZERO_CROSS","BEARISH_ZERO_CROSS","NO_CROSSOVER","INSUFFICIENT_COMPLETED_CANDLES"}.issuperset(set(c.CROSSOVER.unique()))
           assert c.groupby(["ISIN","TIMEFRAME"]).size().max() <= 2
-          print("Master rows:",len(m),"Dual-RS rows:",len(d),"Crossover rows:",len(c))
+          print("Master rows:",len(m),"Index rotation rows:",len(i),"Dual-RS rows:",len(d),"Crossover rows:",len(c))
+          print("Index RS coverage:",{w:int(i[f"RS_VS_NIFTY500_{w}D_PP"].notna().sum()) for w in (5,30,60,123)})
           print("Segment counts:",m.segment.value_counts().to_dict())
           print("RS coverage:",{w:int(d[f"RS_VS_NIFTY500_{w}D_PP"].notna().sum()) for w in (5,30,60,123)})
           print("Secondary status:",d.SECONDARY_STATUS.value_counts().to_dict())
@@ -206,6 +214,7 @@ jobs:
             data/reference/index_constituent_snapshots_current.csv
             data/reference/index_constituent_source_audit.csv
             data/reference/secondary_benchmark_mapping.csv
+            data/index_rs_vs_nifty500.csv
             data/stock_dual_rs.csv
             data/rs_zero_crossovers.csv
             data/phase1_history/summary.json
@@ -220,7 +229,7 @@ jobs:
             data/reference/index_constituent_snapshots_current.csv \
             data/reference/index_constituent_source_audit.csv \
             data/reference/secondary_benchmark_mapping.csv \
-            data/stock_dual_rs.csv data/rs_zero_crossovers.csv
+            data/index_rs_vs_nifty500.csv data/stock_dual_rs.csv data/rs_zero_crossovers.csv
           if git diff --cached --quiet; then
             echo "No generated data changes to publish."
           else
