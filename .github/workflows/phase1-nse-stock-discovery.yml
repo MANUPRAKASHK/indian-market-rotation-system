@@ -12,14 +12,13 @@ on:
       - "scripts/phase1_history_backfill.py"
       - "scripts/stock_dual_rs.py"
       - "scripts/rs_zero_crossovers.py"
-      - "tests/**"
 
 permissions:
   contents: write
 
 concurrency:
   group: phase1-nse-stock-discovery
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-validate:
@@ -56,6 +55,32 @@ jobs:
             --nse-sme data/phase1_inputs/SME_EQUITY_L.csv \
             --as-of-date "$(date -u +%F)" \
             --out data/reference/unified_stock_master.csv
+      - name: Restore cached Phase 1 NSE history
+        id: history-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/phase1_history
+          key: phase1-nse-history-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            phase1-nse-history-${{ runner.os }}-
+      - name: Seed history cache from the last successful backfill artifact
+        if: steps.history-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p data/phase1_history
+          ARTIFACT_ID=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/48277994451/artifacts \
+            | jq -r '.artifacts[] | select(.name=="phase1-nse-history-6") | .id' | head -n 1)
+          test -n "$ARTIFACT_ID"
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            -o /tmp/phase1-history.zip
+          unzip -oq /tmp/phase1-history.zip -d data/phase1_history
       - name: Backfill 150+ NSE sessions
         run: |
           python scripts/phase1_history_backfill.py \
@@ -111,6 +136,12 @@ jobs:
           audit=pd.read_csv("data/reference/index_constituent_source_audit.csv")
           print("Official free constituent sources available:",int((audit.source_status=="AVAILABLE").sum()),"/",len(audit))
           PY
+      - name: Save refreshed Phase 1 history cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: data/phase1_history
+          key: phase1-nse-history-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload validated Phase 1 datasets
         uses: actions/upload-artifact@v4
         with:
