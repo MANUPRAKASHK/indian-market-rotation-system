@@ -10,7 +10,37 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import pandas as pd
-from scripts.stock_dual_rs import resolve_index_history_name
+import re
+
+INDEX_ALIASES = {
+    "NIFTY INDIA DEFENCE": "NIFTY IND DEFENCE",
+    "NIFTY INDIA MANUFACTURING": "NIFTY INDIA MFG",
+    "NIFTY INDIA DIGITAL": "NIFTY IND DIGITAL",
+    "NIFTY INDIA TOURISM": "NIFTY IND TOURISM",
+    "NIFTY CONSUMER DURABLES": "NIFTY CONSR DURBL",
+    "NIFTY LARGE MIDCAP 250": "NIFTY LARGEMID250",
+    "NIFTY MIDCAP SELECT": "NIFTY MID SELECT",
+    "NIFTY SMALLCAP 100": "NIFTY SMLCAP 100",
+    "NIFTY SMALLCAP 250": "NIFTY SMLCAP 250",
+    "NIFTY SMALLCAP 50": "NIFTY SMLCAP 50",
+    "NIFTY TOTAL MARKET": "NIFTY TOTAL MKT",
+    "NIFTY CAPITAL MARKETS": "NIFTY CAPITAL MKT",
+    "NIFTY FINANCIAL SERVICES": "NIFTY FIN SERVICE",
+    "NIFTY OIL GAS": "NIFTY OIL AND GAS",
+}
+
+
+def _normalise_name(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
+
+
+def _resolve_history_name(requested: str, available: list[str]) -> str | None:
+    lookup = {_normalise_name(name): name for name in available}
+    key = _normalise_name(requested)
+    if key in lookup:
+        return lookup[key]
+    alias = next((v for k, v in INDEX_ALIASES.items() if _normalise_name(k) == key), None)
+    return lookup.get(_normalise_name(alias)) if alias else None
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = (5, 30, 60, 123)
@@ -46,7 +76,7 @@ def calculate_index_rs(index_history: pd.DataFrame, registry: pd.DataFrame,
     rows = []
     for item in registry.itertuples(index=False):
         name = str(item.index_name).strip()
-        history_name = resolve_index_history_name(name, series.keys())
+        history_name = _resolve_history_name(name, list(series.keys()))
         price = series.get(history_name) if history_name else None
         row = {
             "AS_OF_DATE": broad.index.max().date().isoformat(),
