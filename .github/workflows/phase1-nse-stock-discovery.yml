@@ -120,10 +120,12 @@ jobs:
       - name: Audit free official constituent sources across NSE sectoral and thematic indices
         run: |
           python scripts/audit_nse_index_constituents.py \
+            --snapshots data/reference/index_constituent_snapshots_current.csv \
             --as-of-date "$(date -u +%F)"
       - name: Build exact-date current snapshot mappings
         run: |
           python scripts/build_current_snapshot_mappings.py \
+            --snapshots data/reference/index_constituent_snapshots_current.csv \
             --as-of-date "$(date -u +%F)"
       - name: Calculate real dual RS and weekly/monthly scans
         run: |
@@ -193,7 +195,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/reference/unified_stock_master.csv \
-            data/reference/index_constituent_snapshots.csv \
+            data/reference/index_constituent_snapshots_current.csv \
             data/reference/index_constituent_source_audit.csv \
             data/reference/secondary_benchmark_mapping.csv \
             data/stock_dual_rs.csv data/rs_zero_crossovers.csv
