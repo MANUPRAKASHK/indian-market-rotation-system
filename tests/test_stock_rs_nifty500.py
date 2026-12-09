@@ -72,3 +72,8 @@ def test_duplicate_isin_in_stock_master_is_rejected():
     master = pd.concat([master, master], ignore_index=True)
     with pytest.raises(ValueError, match="duplicate ISIN"):
         calculate(master, bhav, indices)
+
+
+def test_nse_bhav_master_retains_all_current_nse_equity_series():
+    from scripts.update_bhav import MASTER_SERIES
+    assert {"EQ", "BE", "BZ", "SM", "ST", "SZ"}.issubset(MASTER_SERIES)
