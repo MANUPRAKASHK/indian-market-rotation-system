@@ -1,6 +1,11 @@
 name: Phase 2 historical data pilot
 
 on:
+  push:
+    branches:
+      - 'phase2/historical-data-expansion'
+    paths:
+      - '.github/workflows/phase2-history-pilot.yml'
   workflow_dispatch:
     inputs:
       start_date:
