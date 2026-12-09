@@ -43,8 +43,8 @@ jobs:
       - name: Run historical archive pilot
         run: |
           python scripts/phase2_history_backfill.py \
-            --start "${{ inputs.start_date }}" \
-            --end "${{ inputs.end_date }}" \
+            --start "${{ inputs.start_date || '2024-01-02' }}" \
+            --end "${{ inputs.end_date || '2024-01-12' }}" \
             --out data/phase2_history
       - name: Validate pilot datasets
         run: |
