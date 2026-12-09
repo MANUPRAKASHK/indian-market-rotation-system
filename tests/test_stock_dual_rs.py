@@ -99,3 +99,14 @@ def test_current_snapshot_membership_is_not_backdated():
     assert row["SECONDARY_BENCHMARK_NAME"] == ""
     assert row["SECONDARY_STATUS"] == "BENCHMARK_UNAVAILABLE"
     assert pd.isna(row["RS_VS_SECONDARY_5D_PP"])
+
+def test_secondary_index_price_history_alias_is_resolved():
+    master, bhav, indices, mappings = frames()
+    mappings = mappings[mappings["index_name"] == "Nifty India Defence"].copy()
+    mappings["effective_from"] = pd.Timestamp(indices[indices["INDEX"] == "Nifty 500"]["DATE"].max()).date().isoformat()
+    mappings["verification_status"] = "VERIFIED_OFFICIAL_CURRENT_SNAPSHOT"
+    indices.loc[indices["INDEX"] == "Nifty India Defence", "INDEX"] = "Nifty Ind Defence"
+    row = calculate_dual(master, bhav, indices, mappings).iloc[0]
+    assert row["SECONDARY_BENCHMARK_NAME"] == "Nifty India Defence"
+    assert row["SECONDARY_STATUS"] == "AVAILABLE"
+    assert pd.notna(row["RS_VS_SECONDARY_5D_PP"])
