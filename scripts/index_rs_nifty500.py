@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import pandas as pd
+from scripts.stock_dual_rs import resolve_index_history_name
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = (5, 30, 60, 123)
@@ -45,7 +46,8 @@ def calculate_index_rs(index_history: pd.DataFrame, registry: pd.DataFrame,
     rows = []
     for item in registry.itertuples(index=False):
         name = str(item.index_name).strip()
-        price = series.get(name)
+        history_name = resolve_index_history_name(name, series.keys())
+        price = series.get(history_name) if history_name else None
         row = {
             "AS_OF_DATE": broad.index.max().date().isoformat(),
             "INDEX_NAME": name, "INDEX_TYPE": str(item.index_type),
@@ -77,12 +79,12 @@ def calculate_index_rs(index_history: pd.DataFrame, registry: pd.DataFrame,
                 row[sc] = "INSUFFICIENT_BENCHMARK_HISTORY"
                 continue
             dates = broad.index[-(window + 1):]
+            if dates[-1] not in price.index:
+                row[sc] = "STALE_INDEX_PRICE"
+                continue
             aligned = price.reindex(dates)
             if aligned.isna().any():
                 row[sc] = "MISSING_EXACT_BENCHMARK_SESSION"
-                continue
-            if dates[-1] != broad.index[-1]:
-                row[sc] = "STALE_INDEX_PRICE"
                 continue
             index_return = (aligned.iloc[-1] / aligned.iloc[0] - 1) * 100
             benchmark_return = (broad.loc[dates[-1]] / broad.loc[dates[0]] - 1) * 100
