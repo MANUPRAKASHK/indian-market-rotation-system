@@ -108,14 +108,18 @@ def test_corrected_price_source_requires_explicit_reprocess_and_preserves_old_va
 
 def test_corrected_price_batch_with_internal_conflict_fails_closed(tmp_path):
     source = tmp_path / "bad-correction.csv"
+    baseline = {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "OPEN": 9,
+                "HIGH": 11, "LOW": 8, "CLOSE": 10, "VOLUME": 100}
+    pd.DataFrame([baseline]).to_csv(source, index=False)
+    previous, _, _ = import_price_files([source], "NSE", security_master())
     rows = [
         {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "OPEN": 9, "HIGH": 11, "LOW": 8, "CLOSE": 10, "VOLUME": 100},
         {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "OPEN": 9, "HIGH": 12, "LOW": 8, "CLOSE": 12, "VOLUME": 100},
     ]
     pd.DataFrame(rows).to_csv(source, index=False)
-    previous, _, _ = import_price_files([source], "NSE", security_master())
     with pytest.raises(ValueError, match="conflicting rows"):
         import_price_files([source], "NSE", security_master(), previous, replace_sources=[source.name])
+    assert previous.iloc[0]["CLOSE"] == 10
 
 
 def test_conflicting_duplicate_price_is_quarantined_not_selected(tmp_path):
