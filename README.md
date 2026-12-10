@@ -30,11 +30,21 @@ Nifty Microcap 250 is one market-cap segment within the wider system, not the pr
 9. Never invent or silently substitute missing data. Show explicit data statuses and coverage.
 10. Do not use unattended scraping of exchange websites unless permitted by the applicable terms or a licensed arrangement.
 
-## Current build stage
+## Current build status
 
-**Stage 1 — Automated EOD data foundation.** A scheduled GitHub Actions workflow downloads the NSE CM-UDiFF equity bhav copy and NSE PR index pack, updates the historical master files, and exports daily workbooks. Manual file input remains available as a fallback. The pipeline is being validated progressively; successful downloads do not by themselves prove full universe coverage or long-term source reliability.
+The repository retains the original NSE daily pipeline, index rotation CSV,
+stock-versus-own-index RS output, Google Sheets integration and dashboard
+contracts. Additive Stage 3 history/V2 scorecard, exchange-aware ingestion,
+stock RS/discovery, market environment, fundamentals and alert-ready CSV
+modules are being integrated. See [implementation notes](docs/IMPLEMENTATION_V1.md)
+for calculation rules and data dependencies.
 
-**Stage 2 — Index-level sector rotation V1.** The first calculation engine reads `data/index_master.csv` and creates 5/20/60-session absolute returns, relative strength versus Nifty 500, Leading/Improving/Weakening/Lagging phases, provisional sector scores, moving-average context and a broad-market regime view. Missing history is reported as `NOT AVAILABLE`. Sector breadth and stock-level leadership are later modules.
+The repository currently lacks a verified NSE/BSE security master, complete
+exchange-specific trading calendar, point-in-time index membership, and
+normalized exchange-aware historical price store. Thus some new screens are
+implemented but intentionally report unavailable until verified inputs are
+provided. Do not infer listing segment, identity, membership, or historical
+fundamentals from symbols or company names.
 
 ## Quick start
 
@@ -75,6 +85,8 @@ pytest -q
 - [First EOD build](docs/FIRST_BUILD_EOD.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Free dashboard setup](docs/DASHBOARD_SETUP.md)
+- [Integrated V1 implementation notes](docs/IMPLEMENTATION_V1.md)
+- [Exact NSE/BSE data request](docs/DATA_REQUEST.md)
 
 ## Important
 

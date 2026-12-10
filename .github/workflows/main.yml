@@ -69,11 +69,48 @@ jobs:
       - name: Calculate constituent relative strength
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/stock_relative_strength.py
+      - name: Calculate Stage 3 historical index rotation
+        run: python scripts/sector_rotation_history.py
+      - name: Calculate Stage 3 sector participation
+        run: python scripts/sector_participation.py
+      - name: Calculate market environment history
+        run: python scripts/market_environment.py
+      - name: Calculate Stage 3 V2 scorecard
+        run: python scripts/sector_rotation_v2.py
+      - name: Calculate daily stock RS versus Nifty 500
+        run: python scripts/stock_rs_daily.py
+      - name: Scan completed weekly and monthly stock RS
+        run: python scripts/stock_rs_period_scans.py
+      - name: Calculate stock technical discovery
+        run: python scripts/stock_technical.py
+      - name: Calculate point-in-time fundamentals
+        run: python scripts/fundamentals.py
+      - name: Build research alert history
+        run: python scripts/research_alerts.py
       - name: Commit changes
         run: |
           git config user.name "bhav-bot"
           git config user.email "bhav-bot@users.noreply.github.com"
-          git add -f data
+          for file in \
+            data/bhav_master.csv data/index_master.csv data/sector_rotation.csv data/sector_rotation.xlsx \
+            data/stock_indicators.csv data/stock_relative_strength.csv data/bhav_sheet.xlsx \
+            data/daily_analysis.xlsx data/historical_backfill_log.csv \
+            data/sector_index_rotation_history.csv data/sector_participation_history.csv \
+            data/sector_rotation_scorecard_v2.csv data/market_environment_history.csv \
+            data/stock_rs_daily_history.csv data/stock_rs_weekly_history.csv \
+            data/stock_rs_monthly_history.csv data/stock_discovery_history.csv data/stock_discovery_weekly.csv \
+            data/stock_discovery_monthly.csv \
+            data/fundamental_quality_history.csv data/research_alerts_history.csv \
+            data/normalized/source_manifest.csv data/normalized/price_quarantine.csv \
+            data/normalized/data_coverage.csv data/normalized/index_source_manifest.csv \
+            data/normalized/index_quarantine.csv \
+            data/reference/security_master.csv data/reference/listing_history.csv \
+            data/reference/trading_calendar.csv data/reference/verified_index_membership.csv \
+            data/reference/group_benchmark_mapping.csv \
+            data/reference/verified_security_classification.csv data/reference/corporate_actions.csv \
+            data/reference/fundamental_observations.csv data/reference/company_events.csv; do
+            if [ -f "$file" ]; then git add -f "$file"; fi
+          done
           git diff --cached --quiet || git commit -m "Update market data and sector rotation $(date -u +%F)"
           git pull --rebase --strategy-option=theirs origin main
           git push

@@ -1,0 +1,133 @@
+import pandas as pd
+import pytest
+
+from scripts.fundamentals import calculate_fundamentals, score_record
+from scripts.market_environment import calculate_environment
+from scripts.research_alerts import build_alerts
+from scripts.sector_rotation_v2 import calculate_scorecard
+from scripts.stock_discovery import calculate_daily_rs, calculate_period_rs, calculate_technical_setups
+
+
+def market_fixture(days=270):
+    dates = pd.bdate_range("2025-01-01", periods=days)
+    index = pd.DataFrame([{"DATE": d, "INDEX": "Nifty 500", "CLOSE": 100 + i,
+                           "CATEGORY": "Broad"} for i, d in enumerate(dates)])
+    prices = pd.DataFrame([{"TRADE_DATE": d, "SECURITY_ID": "S1", "LISTING_ID": "L1", "ISIN": "IN0001",
+                            "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD", "EXCHANGE_SECURITY_CODE": "1",
+                            "SYMBOL": "AAA", "SERIES": "EQ", "OPEN": 100 + 2*i, "HIGH": 101 + 2*i,
+                            "LOW": 99 + 2*i, "CLOSE": 100 + 2*i, "VOLUME": 1000+i,
+                            "PRICE_ADJUSTMENT_STATUS": "UNADJUSTED", "PRICE_SOURCE": "fixture",
+                            "VERIFICATION_STATUS": "VERIFIED"} for i, d in enumerate(dates)])
+    calendar = pd.DataFrame([{"EXCHANGE": "NSE", "SESSION_DATE": d, "SESSION_STATUS": "OPEN",
+                              "SOURCE": "fixture", "VERIFICATION_STATUS": "VERIFIED"} for d in dates])
+    return dates, index, prices, calendar
+
+
+def test_stock_rs_requires_h_plus_one_sessions_and_exact_prices():
+    dates, index, prices, _ = market_fixture(125)
+    result = calculate_daily_rs(prices, index)
+    latest = result[result["AS_OF_DATE"].eq(dates[-1].date().isoformat())].iloc[0]
+    assert latest["RS_STATUS_123S"] == "AVAILABLE"
+    assert latest["RS_123S_PP"] == pytest.approx(latest["STOCK_RETURN_123S_PCT"] - latest["NIFTY500_RETURN_123S_PCT"])
+    missing = prices[prices["TRADE_DATE"].ne(dates[-1])]
+    result = calculate_daily_rs(missing, index)
+    latest = result[result["AS_OF_DATE"].eq(dates[-1].date().isoformat())].iloc[0]
+    assert latest["RS_STATUS_5S"] == "MISSING EXACT-DATE PRICE"
+
+
+def test_stock_rs_flags_mixed_adjustment_basis_instead_of_mixing():
+    dates, index, prices, _ = market_fixture(130)
+    prices.loc[prices["TRADE_DATE"].eq(dates[-20]), "PRICE_ADJUSTMENT_STATUS"] = "ADJUSTED"
+    result = calculate_daily_rs(prices, index)
+    latest = result[result["AS_OF_DATE"].eq(dates[-1].date().isoformat())].iloc[0]
+    assert latest["RS_STATUS_123S"] == "MIXED ADJUSTMENT BASIS"
+
+
+def test_period_rs_uses_calendar_completed_periods_and_counts_positive_streak():
+    dates, index, prices, calendar = market_fixture(270)
+    result = calculate_period_rs(prices, index, calendar, "WEEKLY")
+    available = result[result["RS_STATUS"].eq("AVAILABLE")]
+    assert not available.empty
+    assert available["CONSECUTIVE_PERIODS_ABOVE_ZERO"].max() > 0
+    assert set(result["CROSSOVER_DIRECTION"]).issubset({"NO CROSSOVER", "CROSSED ABOVE ZERO", "CROSSED BELOW ZERO", "NOT AVAILABLE"})
+    current_period_start = dates[-1].to_period("W-SUN").start_time.date().isoformat()
+    assert not result["PERIOD_START"].eq(current_period_start).any()
+
+
+def test_period_scans_without_calendar_are_explicitly_unavailable():
+    _, index, prices, _ = market_fixture(150)
+    result = calculate_period_rs(prices, index, None, "MONTHLY")
+    assert not result.empty
+    assert result["RS_STATUS"].str.contains("PENDING CALENDAR VERIFICATION").all()
+    assert result["CROSSOVER_DIRECTION"].eq("NOT AVAILABLE").all()
+
+
+def test_technical_candidates_report_history_and_ema_fields():
+    _, _, prices, _ = market_fixture(250)
+    result = calculate_technical_setups(prices)
+    row = result.iloc[0]
+    assert row["EMA_9"] > 0 and row["EMA_20"] > 0 and row["EMA_50"] > 0 and row["EMA_200"] > 0
+    assert row["EMA_BULLISH_ALIGNMENT_STATUS"] == "YES"
+    assert row["SCORE_COVERAGE_PCT"] < 100
+    assert row["SCORE_STATUS"] == "PROVISIONAL"
+
+
+def test_market_environment_uses_five_state_vocabulary_and_history_gates():
+    dates, index, _, _ = market_fixture(250)
+    index = pd.concat([index, pd.DataFrame([{"DATE": d, "INDEX": name, "CLOSE": 90 + i*1.2}
+                       for i, d in enumerate(dates) for name in ("Nifty 50", "Nifty Midcap 150", "Nifty Smallcap 250")])], ignore_index=True)
+    result = calculate_environment(index)
+    assert result.iloc[-1]["MARKET_ENVIRONMENT"] in {"STRONG", "SUPPORTIVE", "NEUTRAL", "WEAK", "VERY WEAK", "NOT AVAILABLE"}
+    assert result.iloc[20]["MARKET_ENVIRONMENT"] == "NOT AVAILABLE"
+
+
+def test_scorecard_keeps_partial_scores_unranked():
+    history = pd.DataFrame([{"AS_OF_DATE": "2026-01-01", "INDEX": "Nifty IT", "CATEGORY": "Sector",
+                             "RS_1M_PP": 2, "RS_3M_PP": 1, "RS_6M_PP": 2, "RS_12M_PP": 3,
+                             "RS_1M_CHANGE_1M_PP": 1, "RETURN_1M_PCT": 3, "RETURN_3M_PCT": 6}])
+    out = calculate_scorecard(history, pd.DataFrame(), pd.DataFrame())
+    assert out.iloc[0]["SCORE_STATUS"] == "PROVISIONAL"
+    assert pd.isna(out.iloc[0]["CATEGORY_RANK_V2"])
+
+
+def test_fundamentals_use_only_published_verified_observations_as_of_date():
+    data = pd.DataFrame([
+        {"SECURITY_ID": "S1", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q", "PUBLICATION_DATE": "2026-02-15",
+         "SOURCE": "filing", "VERIFICATION_STATUS": "VERIFIED", "REVENUE_GROWTH_PCT": 12,
+         "NET_PROFIT_GROWTH_PCT": 15, "OPERATING_MARGIN_PCT": 12, "NET_PROFIT": 10,
+         "CFO": 12, "FCF": 3, "DEBT_TO_EQUITY": .4, "ROE_PCT": 16, "ROCE_PCT": 18,
+         "CAPEX_GROWTH_PCT": 15, "ORDER_BOOK_GROWTH_PCT": 11},
+        {"SECURITY_ID": "S1", "PERIOD_END": "2026-03-31", "PERIOD_TYPE": "Q", "PUBLICATION_DATE": "2026-05-20",
+         "SOURCE": "filing", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "REVENUE_GROWTH_PCT": 99},
+    ])
+    result = calculate_fundamentals(data, ["2026-01-31", "2026-03-01", "2026-06-01"])
+    assert result["AS_OF_DATE"].tolist() == ["2026-03-01", "2026-06-01"]
+    assert result.iloc[0]["SCORE_STATUS"] == "ACTIVE"
+    assert result.iloc[1]["SCORE_STATUS"] == "PENDING VERIFICATION"
+    missing = calculate_fundamentals(data.iloc[[1]], ["2026-06-01"])
+    assert missing.iloc[0]["SCORE_STATUS"] == "PENDING VERIFICATION"
+
+
+def test_unavailable_fundamental_components_are_not_scored_zero():
+    components, score, coverage = score_record({"REVENUE_GROWTH_PCT": 0})
+    assert components["GROWTH"] == 50
+    assert pd.isna(components["PROFITABILITY"])
+    assert coverage == 20
+    assert score == 50
+
+
+def test_alerts_include_only_fresh_crossovers_and_verified_company_events():
+    weekly = pd.DataFrame([{"AS_OF_DATE": "2026-01-02", "SECURITY_ID": "S1", "LISTING_ID": "L1",
+                            "SYMBOL": "AAA", "EXCHANGE": "NSE", "LISTING_SEGMENT": "SME",
+                            "CROSSOVER_DIRECTION": "CROSSED ABOVE ZERO", "RS_CLOSE_PP": 1.2,
+                            "CONSECUTIVE_PERIODS_ABOVE_ZERO": 1}])
+    events = pd.DataFrame([
+        {"SECURITY_ID": "S1", "EVENT_TYPE": "ORDER", "ANNOUNCEMENT_DATE": "2026-01-01",
+         "SOURCE": "filing", "VERIFICATION_STATUS": "VERIFIED", "DETAILS": "new verified order"},
+        {"SECURITY_ID": "S2", "EVENT_TYPE": "CAPEX", "ANNOUNCEMENT_DATE": "2026-01-01",
+         "SOURCE": "unverified", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "DETAILS": "unverified"},
+    ])
+    alerts = build_alerts(weekly=weekly, events=events)
+    assert set(alerts["ALERT_TYPE"]) == {"WEEKLY_RS_CROSSOVER", "VERIFIED_COMPANY_EVENT"}
+    assert alerts["SECURITY_ID"].eq("S2").sum() == 0
+
