@@ -401,8 +401,11 @@ def import_price_files(paths, exchange, master, existing=None, ingested_at=None,
     else:
         combined = pd.DataFrame(columns=PRICE_COLUMNS)
     if replace_sources:
-        conflict_source_column = "SOURCE_FILE" if "SOURCE_FILE" in quarantine else "PRICE_SOURCE"
-        replaced_conflicts = set(quarantine.get(conflict_source_column, pd.Series(dtype=str)).astype(str)) & replace_sources
+        quarantined_sources = set()
+        for column in ("SOURCE_FILE", "PRICE_SOURCE"):
+            if column in quarantine:
+                quarantined_sources.update(quarantine[column].dropna().astype(str))
+        replaced_conflicts = quarantined_sources & replace_sources
         if replaced_conflicts:
             raise ValueError(f"corrected source has conflicting rows; previous observations were preserved: {sorted(replaced_conflicts)}")
     return combined, quarantine, pd.DataFrame(logs, columns=MANIFEST_COLUMNS)
