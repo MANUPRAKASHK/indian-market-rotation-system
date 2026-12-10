@@ -184,7 +184,9 @@ def adjust_prices_asof(prices, actions, as_of_date):
     action = action[action["VERIFICATION_STATUS"].eq("VERIFIED") &
                     action["SOURCE"].notna() & action["SOURCE"].astype(str).str.strip().ne("") &
                     action["EX_DATE"].le(cutoff)]
-    p["CLOSE"] = pd.to_numeric(p["CLOSE"], errors="coerce")
+    for col in ("OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"):
+        if col in p:
+            p[col] = pd.to_numeric(p[col], errors="coerce").astype("float64")
     for listing, group in p.groupby("LISTING_ID"):
         statuses = group["PRICE_ADJUSTMENT_STATUS"].astype(str).str.upper().unique()
         if len(statuses) != 1 or statuses[0] not in {"UNADJUSTED", "UNKNOWN"}:

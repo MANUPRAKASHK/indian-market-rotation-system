@@ -74,7 +74,9 @@ def calculate_history(master):
         index_return = (prices / prices.shift(horizon) - 1) * 100
         rs = index_return.sub(bench_return, axis=0)
         data[f"RETURN_{label}_PCT"] = index_return
-        data[f"NIFTY500_RETURN_{label}_PCT"] = bench_return
+        data[f"NIFTY500_RETURN_{label}_PCT"] = pd.DataFrame(
+            {name: bench_return for name in names}, index=session_dates
+        )
         data[f"RS_{label}_PP"] = rs
         data[f"RS_STATUS_{label}"] = rs.notna().replace({True: "AVAILABLE", False: NA})
         rs_values[label] = rs

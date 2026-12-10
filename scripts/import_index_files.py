@@ -97,7 +97,10 @@ def import_index_files(paths, existing=None):
                 keep.append(selected)
         bad_keys = {(r["DATE"], r["INDEX"]) for r in conflict_rows}
         result = pd.DataFrame([r for r in keep if (r["DATE"], r["INDEX"]) not in bad_keys])
-        result = result[SCHEMA].sort_values(["DATE", "INDEX"]).reset_index(drop=True)
+        if result.empty:
+            result = pd.DataFrame(columns=SCHEMA)
+        else:
+            result = result[SCHEMA].sort_values(["DATE", "INDEX"]).reset_index(drop=True)
     else:
         result = pd.DataFrame(columns=SCHEMA)
     quarantine = pd.DataFrame(rejected + conflict_rows) if rejected or conflict_rows else pd.DataFrame(columns=["SOURCE_FILE", "SOURCE_ROW", "REASON"])

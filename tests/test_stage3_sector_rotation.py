@@ -138,7 +138,8 @@ def make_participation_inputs(days=220):
         ]
     ]
     calendar = pd.DataFrame([{"EXCHANGE": "NSE", "SESSION_DATE": date,
-                              "SESSION_STATUS": "OPEN", "VERIFICATION_STATUS": "VERIFIED"}
+                              "SESSION_STATUS": "OPEN", "SOURCE": "official fixture",
+                              "VERIFICATION_STATUS": "VERIFIED"}
                              for date in dates])
     return dates, pd.DataFrame(price_rows), pd.DataFrame(member_rows), calendar
 
