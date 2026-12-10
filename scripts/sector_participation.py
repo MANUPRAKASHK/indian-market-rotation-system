@@ -47,7 +47,7 @@ def calculate_participation(prices, memberships, calendar, dates=None):
     m["EFFECTIVE_TO"] = pd.to_datetime(m["EFFECTIVE_TO"], errors="coerce")
     cal["SESSION_DATE"] = pd.to_datetime(cal["SESSION_DATE"], errors="coerce")
     for frame in (p, m, cal):
-    for column in ("EXCHANGE", "LISTING_SEGMENT", "VERIFICATION_STATUS", "PRICE_ADJUSTMENT_STATUS"):
+        for column in ("EXCHANGE", "LISTING_SEGMENT", "VERIFICATION_STATUS", "PRICE_ADJUSTMENT_STATUS"):
             if column in frame:
                 frame[column] = frame[column].astype("string").str.strip().str.upper()
     p = p.dropna(subset=["DATE", "SECURITY_ID", "LISTING_ID", "EXCHANGE", "LISTING_SEGMENT"])

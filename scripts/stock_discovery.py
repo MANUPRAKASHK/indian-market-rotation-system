@@ -200,11 +200,11 @@ def calculate_daily_rs(prices, index_history):
                     if prior_index >= 30:
                         prior_base = dates[prior_index-30]
                         if prior_base in lookup.index:
-                        prior_interval = by_date[(by_date.index >= prior_base) & (by_date.index <= prior_date)]
-                        prior_basis = prior_interval["PRICE_ADJUSTMENT_STATUS"].dropna().unique()
-                        if len(prior_basis) == 1:
-                            previous_rs = ((lookup.loc[prior_date] / lookup.loc[prior_base] - 1) * 100 -
-                                           (bench.loc[prior_date] / bench.loc[prior_base] - 1) * 100)
+                            prior_interval = by_date[(by_date.index >= prior_base) & (by_date.index <= prior_date)]
+                            prior_basis = prior_interval["PRICE_ADJUSTMENT_STATUS"].dropna().unique()
+                            if len(prior_basis) == 1:
+                                previous_rs = ((lookup.loc[prior_date] / lookup.loc[prior_base] - 1) * 100 -
+                                               (bench.loc[prior_date] / bench.loc[prior_base] - 1) * 100)
             record["PREVIOUS_RS_30S_PP"] = previous_rs
             record["RS_SIDE_30S"] = "ABOVE ZERO" if pd.notna(rs30) and rs30 > 0 else "BELOW ZERO" if pd.notna(rs30) and rs30 < 0 else "ON ZERO" if pd.notna(rs30) else NA
             if pd.isna(rs30) or pd.isna(previous_rs):
