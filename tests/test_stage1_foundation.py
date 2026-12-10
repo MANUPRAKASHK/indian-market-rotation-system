@@ -57,6 +57,67 @@ def test_price_import_matches_exchange_code_and_quarantines_ambiguous_or_unverif
     assert manifest.iloc[0]["ACCEPTED_COUNT"] == 1
 
 
+def test_udiff_nse_and_legacy_bse_headers_normalize_without_symbol_inference(tmp_path):
+    nse = tmp_path / "udiff.csv"
+    pd.DataFrame([{"TradDt": "2026-01-02", "FinInstrmId": "AAA", "ISIN": "INE000A01000",
+                   "TckrSymb": "AAA", "SctySrs": "EQ", "OpnPric": 9, "HghPric": 11,
+                   "LwPric": 8, "ClsPric": 10, "TtlTradgVol": 100}]).to_csv(nse, index=False)
+    prices, rejected, _ = import_price_files([nse], "NSE", security_master())
+    assert rejected.empty
+    assert prices.iloc[0]["LISTING_ID"] == "NSE1"
+    assert prices.iloc[0]["VOLUME"] == 100
+
+    bse = tmp_path / "bse.csv"
+    pd.DataFrame([{"DATE": "2026-01-02", "SC_CODE": "500001", "ISIN_CODE": "INE000A01000",
+                   "OPEN": 9, "HIGH": 11, "LOW": 8, "CLOSE": 10, "NO_OF_SHRS": 200}]).to_csv(bse, index=False)
+    prices, rejected, _ = import_price_files([bse], "BSE", security_master())
+    assert rejected.empty
+    assert prices.iloc[0]["LISTING_ID"] == "BSE1"
+    assert prices.iloc[0]["SYMBOL"] == "AAA"  # sourced from the verified listing record
+
+
+def test_symbol_and_series_alone_are_not_accepted_as_security_identity(tmp_path):
+    source = tmp_path / "ambiguous.csv"
+    pd.DataFrame([{"DATE": "2026-01-02", "SYMBOL": "AAA", "SERIES": "EQ", "CLOSE": 10}]).to_csv(source, index=False)
+    prices, rejected, _ = import_price_files([source], "NSE", security_master())
+    assert prices.empty
+    assert rejected.iloc[0]["REASON"] == "NO AUTHORITATIVE LISTING KEY"
+
+
+def test_corrected_price_source_requires_explicit_reprocess_and_preserves_old_value(tmp_path):
+    source = tmp_path / "daily.csv"
+    row = {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "SYMBOL": "AAA", "SERIES": "EQ",
+           "OPEN": 9, "HIGH": 11, "LOW": 8, "CLOSE": 10, "VOLUME": 100}
+    pd.DataFrame([row]).to_csv(source, index=False)
+    original, _, _ = import_price_files([source], "NSE", security_master())
+
+    row["CLOSE"] = 12
+    row["HIGH"] = 12
+    pd.DataFrame([row]).to_csv(source, index=False)
+    without_replace, quarantined, _ = import_price_files([source], "NSE", security_master(), original)
+    assert without_replace.iloc[0]["CLOSE"] == 10
+    assert quarantined["REASON"].eq("CONFLICTING CLOSE FOR TRADE_DATE/LISTING_ID").all()
+
+    corrected, quarantined, manifest = import_price_files(
+        [source], "NSE", security_master(), original, replace_sources=[source.name]
+    )
+    assert quarantined.empty
+    assert corrected.iloc[0]["CLOSE"] == 12
+    assert manifest.iloc[0]["STATUS"] == "REPROCESSED"
+
+
+def test_corrected_price_batch_with_internal_conflict_fails_closed(tmp_path):
+    source = tmp_path / "bad-correction.csv"
+    rows = [
+        {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "OPEN": 9, "HIGH": 11, "LOW": 8, "CLOSE": 10, "VOLUME": 100},
+        {"DATE": "2026-01-02", "SECURITY_CODE": "AAA", "OPEN": 9, "HIGH": 12, "LOW": 8, "CLOSE": 12, "VOLUME": 100},
+    ]
+    pd.DataFrame(rows).to_csv(source, index=False)
+    previous, _, _ = import_price_files([source], "NSE", security_master())
+    with pytest.raises(ValueError, match="conflicting rows"):
+        import_price_files([source], "NSE", security_master(), previous, replace_sources=[source.name])
+
+
 def test_conflicting_duplicate_price_is_quarantined_not_selected(tmp_path):
     master = security_master()
     rows = pd.DataFrame([
@@ -134,3 +195,44 @@ def test_index_file_import_preserves_existing_contract_and_quarantines_conflicts
     assert result.empty
     assert quarantine["REASON"].eq("CONFLICTING CLOSE FOR DATE/INDEX").all()
     assert manifest.iloc[0]["ACCEPTED_COUNT"] == 2
+
+
+def test_official_index_report_aliases_are_accepted(tmp_path):
+    source = tmp_path / "nse-index.csv"
+    pd.DataFrame([{"TIMESTAMP": "2026-01-02", "Index Name": "Nifty 500",
+                   "Open Index Val": 100, "High Index Val": 105,
+                   "Low Index Val": 99, "Close Index Val": 104,
+                   "Index Type": "Broad"}]).to_csv(source, index=False)
+    result, quarantine, manifest = import_index_files([source])
+    assert quarantine.empty
+    assert result.columns.tolist() == ["DATE", "INDEX", "PREV_CLOSE", "OPEN", "HIGH", "LOW", "CLOSE",
+                                      "HI_52_WK", "LO_52_WK", "CATEGORY"]
+    assert result.iloc[0]["INDEX"] == "Nifty 500"
+    assert result.iloc[0]["CLOSE"] == 104
+    assert manifest.iloc[0]["ACCEPTED_COUNT"] == 1
+
+
+def test_index_conflict_preserves_prior_row_and_explicit_correction_replaces_it(tmp_path):
+    source = tmp_path / "index-correction.csv"
+    pd.DataFrame([{"DATE": "2026-01-02", "INDEX": "Nifty 500", "CLOSE": 101}]).to_csv(source, index=False)
+    existing = pd.DataFrame([{"DATE": "2026-01-02", "INDEX": "Nifty 500", "CLOSE": 100,
+                              "CATEGORY": "Broad"}])
+    result, quarantine, _ = import_index_files([source], existing)
+    assert result.iloc[0]["CLOSE"] == 100
+    assert quarantine["REASON"].eq("CONFLICTING CLOSE FOR DATE/INDEX").all()
+
+    corrected, quarantine, _ = import_index_files([source], existing, replace_observations=True)
+    assert quarantine.empty
+    assert corrected.iloc[0]["CLOSE"] == 101
+
+
+def test_index_correction_batch_with_internal_conflict_fails_closed(tmp_path):
+    source = tmp_path / "bad-index-correction.csv"
+    pd.DataFrame([
+        {"DATE": "2026-01-02", "INDEX": "Nifty 500", "CLOSE": 101},
+        {"DATE": "2026-01-02", "INDEX": "Nifty 500", "CLOSE": 102},
+    ]).to_csv(source, index=False)
+    existing = pd.DataFrame([{"DATE": "2026-01-02", "INDEX": "Nifty 500", "CLOSE": 100,
+                              "CATEGORY": "Broad"}])
+    with pytest.raises(ValueError, match="replacement index batch"):
+        import_index_files([source], existing, replace_observations=True)

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -14,19 +15,24 @@ MASTER = DATA / "index_master.csv"
 MANIFEST = DATA / "normalized" / "index_source_manifest.csv"
 QUARANTINE = DATA / "normalized" / "index_quarantine.csv"
 SCHEMA = ["DATE", "INDEX", "PREV_CLOSE", "OPEN", "HIGH", "LOW", "CLOSE", "HI_52_WK", "LO_52_WK", "CATEGORY"]
-ALIASES = {"DATE": ("DATE", "TRADE_DATE", "AS_OF_DATE"), "INDEX": ("INDEX", "INDEX_NAME", "INDEX_NAME_"),
-           "PREV_CLOSE": ("PREV_CLOSE", "PREVIOUS_CLOSE"), "OPEN": ("OPEN", "OPEN_INDEX_VAL"),
-           "HIGH": ("HIGH", "HIGH_INDEX_VAL"), "LOW": ("LOW", "LOW_INDEX_VAL"),
-           "CLOSE": ("CLOSE", "CLOSE_INDEX_VAL", "CLOSING_INDEX_VALUE"),
-           "HI_52_WK": ("HI_52_WK", "52_WEEK_HIGH"), "LO_52_WK": ("LO_52_WK", "52_WEEK_LOW"),
-           "CATEGORY": ("CATEGORY", "INDEX_CATEGORY")}
+ALIASES = {"DATE": ("DATE", "TRADE_DATE", "AS_OF_DATE", "DATE1", "TIMESTAMP", "TRADDT"),
+           "INDEX": ("INDEX", "INDEX_NAME", "INDEX_NAME_", "IDXNAME"),
+           "PREV_CLOSE": ("PREV_CLOSE", "PREVIOUS_CLOSE", "PRVCLSG"),
+           "OPEN": ("OPEN", "OPEN_INDEX_VAL", "OPNINDXVAL"),
+           "HIGH": ("HIGH", "HIGH_INDEX_VAL", "HIGHINDXVAL"),
+           "LOW": ("LOW", "LOW_INDEX_VAL", "LOWINDXVAL"),
+           "CLOSE": ("CLOSE", "CLOSE_INDEX_VAL", "CLOSING_INDEX_VALUE", "CLSINDXVAL"),
+           "HI_52_WK": ("HI_52_WK", "52_WEEK_HIGH", "INDEX_52W_HIGH", "HIGH52W"),
+           "LO_52_WK": ("LO_52_WK", "52_WEEK_LOW", "INDEX_52W_LOW", "LOW52W"),
+           "CATEGORY": ("CATEGORY", "INDEX_CATEGORY", "INDEX_TYPE")}
 
 
 def _normalise(frame):
-    frame = frame.copy(); frame.columns = [str(c).strip().upper().replace(" ", "_") for c in frame.columns]
+    frame = frame.copy(); frame.columns = [re.sub(r"[^A-Z0-9]+", "_", str(c).strip().upper()).strip("_") for c in frame.columns]
     rename = {}
     for target, options in ALIASES.items():
-        found = next((x for x in options if x in frame.columns), None)
+        found = next((re.sub(r"[^A-Z0-9]+", "_", x.strip().upper()).strip("_") for x in options
+                      if re.sub(r"[^A-Z0-9]+", "_", x.strip().upper()).strip("_") in frame.columns), None)
         if found: rename[found] = target
     return frame.rename(columns=rename)
 
@@ -43,7 +49,7 @@ def _load_file(path):
         yield name, digest, _normalise(frame)
 
 
-def import_index_files(paths, existing=None):
+def import_index_files(paths, existing=None, replace_observations=False):
     incoming, rejected, manifest = [], [], []
     for name, digest, frame in (item for path in paths for item in _load_file(path)):
         required = {"DATE", "INDEX", "CLOSE"}
@@ -79,24 +85,35 @@ def import_index_files(paths, existing=None):
     old = pd.DataFrame(columns=SCHEMA) if existing is None else existing.copy()
     old["DATE"] = pd.to_datetime(old.get("DATE"), errors="coerce")
     new = pd.DataFrame(incoming)
+    if replace_observations and not old.empty and not new.empty:
+        replacement_keys = set(zip(new["DATE"], new["INDEX"]))
+        old = old[~old.apply(lambda row: (row["DATE"], row["INDEX"]) in replacement_keys, axis=1)].copy()
+    old["_PREEXISTING"] = True
+    new["_PREEXISTING"] = False
     combined = pd.concat([old, new], ignore_index=True, sort=False)
     conflict_rows, keep = [], []
     if not combined.empty:
         for _, group in combined.groupby(["DATE", "INDEX"], dropna=False, sort=False):
             core = [x for x in ("PREV_CLOSE", "OPEN", "HIGH", "LOW", "CLOSE", "HI_52_WK", "LO_52_WK") if x in group]
             if group[core].drop_duplicates().shape[0] > 1:
+                prior = group[group["_PREEXISTING"].eq(True)]
+                new_rows = group[group["_PREEXISTING"].eq(False)]
+                prior_consistent = not prior.empty and prior[core].drop_duplicates().shape[0] == 1
                 values = group["CLOSE"].dropna().astype(float).unique()
                 reason = "CONFLICTING CLOSE FOR DATE/INDEX" if len(values) > 1 else "CONFLICTING INDEX FIELDS FOR DATE/INDEX"
-                conflict_rows.extend([{**row, "REASON": reason} for row in group.to_dict("records")])
+                if prior_consistent:
+                    keep.append(prior.iloc[-1].drop(labels=["_PREEXISTING"]).to_dict())
+                    conflict_rows.extend([{**row, "REASON": reason} for row in new_rows.drop(columns=["_PREEXISTING"]).to_dict("records")])
+                else:
+                    conflict_rows.extend([{**row, "REASON": reason} for row in group.drop(columns=["_PREEXISTING"]).to_dict("records")])
             else:
-                selected = group.iloc[-1].to_dict()
+                selected = group.iloc[-1].drop(labels=["_PREEXISTING"]).to_dict()
                 categories = group["CATEGORY"].dropna().astype(str)
                 categories = categories[~categories.str.strip().isin(["", "NOT AVAILABLE", "nan"])]
                 if not categories.empty:
                     selected["CATEGORY"] = categories.iloc[-1]
                 keep.append(selected)
-        bad_keys = {(r["DATE"], r["INDEX"]) for r in conflict_rows}
-        result = pd.DataFrame([r for r in keep if (r["DATE"], r["INDEX"]) not in bad_keys])
+        result = pd.DataFrame(keep)
         if result.empty:
             result = pd.DataFrame(columns=SCHEMA)
         else:
@@ -104,15 +121,21 @@ def import_index_files(paths, existing=None):
     else:
         result = pd.DataFrame(columns=SCHEMA)
     quarantine = pd.DataFrame(rejected + conflict_rows) if rejected or conflict_rows else pd.DataFrame(columns=["SOURCE_FILE", "SOURCE_ROW", "REASON"])
+    if replace_observations and not quarantine.empty:
+        raise ValueError("replacement index batch contains rejected or conflicting rows; existing observations were preserved")
     return result, quarantine, pd.DataFrame(manifest)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("--master", default=str(MASTER))
     ap.add_argument("--manifest", default=str(MANIFEST)); ap.add_argument("--quarantine", default=str(QUARANTINE))
+    ap.add_argument("--replace-observations", action="store_true",
+                    help="replace existing DATE/INDEX rows present in this validated batch; abort if batch conflicts")
     ap.add_argument("files", nargs="+"); args = ap.parse_args()
     existing = pd.read_csv(args.master) if Path(args.master).exists() else None
-    result, quarantine, manifest = import_index_files(args.files, existing)
+    result, quarantine, manifest = import_index_files(args.files, existing, args.replace_observations)
+    if args.replace_observations and not quarantine.empty:
+        raise ValueError("replacement batch contains rejected or conflicting rows; existing index observations were preserved")
     Path(args.master).parent.mkdir(parents=True, exist_ok=True); result.to_csv(args.master, index=False)
     for target, new in ((args.manifest, manifest), (args.quarantine, quarantine)):
         Path(target).parent.mkdir(parents=True, exist_ok=True)

@@ -26,6 +26,9 @@ permissions:
 
 jobs:
   update:
+    # This workflow commits to the checked-out ref and also gates production
+    # Pages/Sheets jobs. Never run its production side effects from a feature ref.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +120,7 @@ jobs:
 
   deploy-dashboard:
     needs: update
-    if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -136,7 +139,7 @@ jobs:
 
   sync-google-sheet:
     needs: update
-    if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Sync Google Sheet (skip until secrets are configured)

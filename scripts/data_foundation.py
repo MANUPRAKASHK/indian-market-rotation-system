@@ -9,6 +9,7 @@ not rewritten; SHA-256 provenance is retained in the manifest.
 import argparse
 import hashlib
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -33,20 +34,23 @@ MANIFEST_COLUMNS = ["SOURCE_FILE", "SOURCE_FILE_SHA256", "EXCHANGE", "DATA_TYPE"
                     "REPORT_DATE", "INGESTED_AT_UTC", "ROW_COUNT", "ACCEPTED_COUNT",
                     "QUARANTINED_COUNT", "STATUS", "DETAIL"]
 ALIASES = {
-    "TRADE_DATE": ("TRADE_DATE", "DATE", "TIMESTAMP", "TIMESTAMP_DATE"),
-    "EXCHANGE_SECURITY_CODE": ("EXCHANGE_SECURITY_CODE", "SECURITY_CODE", "SC_CODE", "SCRIP_CODE", "INSTRUMENT"),
-    "ISIN": ("ISIN", "ISIN_CODE"), "SYMBOL": ("SYMBOL", "TICKER", "TRADING_SYMBOL"),
-    "SERIES": ("SERIES", "SERIES_CODE"), "OPEN": ("OPEN", "OPEN_PRICE", "OPEN_PRICE_(₹)"),
-    "HIGH": ("HIGH", "HIGH_PRICE", "HIGH_PRICE_(₹)"), "LOW": ("LOW", "LOW_PRICE", "LOW_PRICE_(₹)"),
-    "CLOSE": ("CLOSE", "CLOSE_PRICE", "CLOSE_PRICE_(₹)", "LAST_PRICE"),
-    "VOLUME": ("VOLUME", "TOTTRDQTY", "TOTAL_TRADED_QUANTITY", "NO_OF_SHRS", "NO_OF_SHARES"),
+    # Legacy NSE/BSE bhavcopy and exchange UDiFF CM EOD column names.
+    # These aliases do not establish identity; matching still requires a verified listing.
+    "TRADE_DATE": ("TRADE_DATE", "DATE", "DATE1", "TIMESTAMP", "TIMESTAMP_DATE", "TRADDT", "BIZDT"),
+    "EXCHANGE_SECURITY_CODE": ("EXCHANGE_SECURITY_CODE", "SECURITY_CODE", "SC_CODE", "SCRIP_CODE", "INSTRUMENT", "FININSTRMID"),
+    "ISIN": ("ISIN", "ISIN_CODE", "ISINCODE"), "SYMBOL": ("SYMBOL", "TICKER", "TRADING_SYMBOL", "TCKRSYMB"),
+    "SERIES": ("SERIES", "SERIES_CODE", "SCTYSRS"), "OPEN": ("OPEN", "OPEN_PRICE", "OPEN_PRICE_(₹)", "OPNPRIC"),
+    "HIGH": ("HIGH", "HIGH_PRICE", "HIGH_PRICE_(₹)", "HGHPRIC"),
+    "LOW": ("LOW", "LOW_PRICE", "LOW_PRICE_(₹)", "LWPRIC"),
+    "CLOSE": ("CLOSE", "CLOSE_PRICE", "CLOSE_PRICE_(₹)", "LAST_PRICE", "CLSPRIC"),
+    "VOLUME": ("VOLUME", "TOTTRDQTY", "TOTAL_TRADED_QUANTITY", "NO_OF_SHRS", "NO_OF_SHARES", "TTLTRADGVOL"),
     "PRICE_ADJUSTMENT_STATUS": ("PRICE_ADJUSTMENT_STATUS",),
 }
 
 
 def _norm_columns(frame):
     frame = frame.copy()
-    frame.columns = [str(c).strip().upper().replace(" ", "_") for c in frame.columns]
+    frame.columns = [re.sub(r"[^A-Z0-9]+", "_", str(c).strip().upper()).strip("_") for c in frame.columns]
     return frame
 
 
@@ -55,7 +59,7 @@ def normalize_columns(frame):
     renames = {}
     for target, options in ALIASES.items():
         for option in options:
-            key = option.strip().upper().replace(" ", "_")
+            key = re.sub(r"[^A-Z0-9]+", "_", option.strip().upper()).strip("_")
             if key in frame.columns:
                 renames[key] = target
                 break
@@ -264,14 +268,11 @@ def _security_matches(master, row, exchange, day):
                     (master["EFFECTIVE_FROM"].le(day)) &
                     (master["EFFECTIVE_TO"].isna() | master["EFFECTIVE_TO"].ge(day))]
     code = str(row.get("EXCHANGE_SECURITY_CODE", "")).strip()
-    symbol = str(row.get("SYMBOL", "")).strip().upper()
-    series = str(row.get("SERIES", "")).strip().upper()
     isin = str(row.get("ISIN", "")).strip().upper()
     if code and code.lower() != "nan":
         candidates = active[active["EXCHANGE_SECURITY_CODE"].astype(str).str.strip().eq(code)]
-    elif symbol and symbol.lower() != "nan" and series and series.lower() != "nan":
-        candidates = active[active["SYMBOL"].astype(str).str.upper().eq(symbol) &
-                            active["SERIES"].astype(str).str.upper().eq(series)]
+    elif isin and isin.lower() != "nan":
+        candidates = active[active["ISIN"].astype(str).str.upper().eq(isin)]
     else:
         return active.iloc[0:0], "NO AUTHORITATIVE LISTING KEY"
     if isin and isin.lower() != "nan":
@@ -285,8 +286,8 @@ def _security_matches(master, row, exchange, day):
     return candidates, ""
 
 
-def import_price_files(paths, exchange, master, existing=None, ingested_at=None):
-    """Normalize and idempotently merge user-supplied files; conflicting keys quarantine."""
+def import_price_files(paths, exchange, master, existing=None, ingested_at=None, replace_sources=()):
+    """Normalize and merge files; source replacement is explicit and fail-closed."""
     exchange = str(exchange).strip().upper()
     if exchange not in {"NSE", "BSE"}:
         raise ValueError("exchange must be NSE or BSE")
@@ -350,6 +351,24 @@ def import_price_files(paths, exchange, master, existing=None, ingested_at=None)
     old = pd.DataFrame(columns=PRICE_COLUMNS) if existing is None else existing.copy()
     if "TRADE_DATE" in old:
         old["TRADE_DATE"] = pd.to_datetime(old["TRADE_DATE"], errors="coerce")
+    replace_sources = {str(value) for value in replace_sources}
+    if replace_sources:
+        batch_sources = set(incoming.get("PRICE_SOURCE", pd.Series(dtype=str)).astype(str))
+        unknown_sources = replace_sources - batch_sources
+        if unknown_sources:
+            raise ValueError(f"replacement sources are not present in this batch: {sorted(unknown_sources)}")
+        failed_sources = {item["SOURCE_FILE"] for item in logs if item["QUARANTINED_COUNT"]}
+        if replace_sources & failed_sources:
+            raise ValueError("corrected source has rejected rows; previous observations were preserved")
+        if "PRICE_SOURCE" in old:
+            old = old[~old["PRICE_SOURCE"].astype(str).isin(replace_sources)].copy()
+        for item in logs:
+            if item["SOURCE_FILE"] in replace_sources:
+                item["STATUS"] = "REPROCESSED"
+                item["DETAIL"] = "Explicitly replaced prior rows for this exact source name"
+    old = old.reindex(columns=PRICE_COLUMNS)
+    old["_PREEXISTING"] = True
+    incoming["_PREEXISTING"] = False
     combined = pd.concat([old, incoming], ignore_index=True)
     key = ["TRADE_DATE", "LISTING_ID"]
     if not combined.empty:
@@ -358,22 +377,33 @@ def import_price_files(paths, exchange, master, existing=None, ingested_at=None)
             values = group["CLOSE"].dropna().astype(float).unique()
             price_fields = [c for c in ("OPEN", "HIGH", "LOW", "CLOSE", "VOLUME", "PRICE_ADJUSTMENT_STATUS") if c in group]
             if len(values) > 1 or group[price_fields].drop_duplicates().shape[0] > 1:
-                conflict_rows = group.to_dict("records")
+                prior = group[group["_PREEXISTING"].eq(True)]
+                new_rows = group[group["_PREEXISTING"].eq(False)]
+                prior_consistent = not prior.empty and prior[price_fields].drop_duplicates().shape[0] == 1
                 reason = "CONFLICTING CLOSE FOR TRADE_DATE/LISTING_ID" if len(values) > 1 else "CONFLICTING PRICE FIELDS FOR TRADE_DATE/LISTING_ID"
+                if prior_consistent:
+                    keep.append(prior.iloc[-1].drop(labels=["_PREEXISTING"]).to_dict())
+                    conflict_rows = new_rows.to_dict("records")
+                else:
+                    conflict_rows = group.to_dict("records")
                 for item in conflict_rows:
                     item["REASON"] = reason
                 conflicts.extend(conflict_rows)
             else:
-                keep.append(group.iloc[-1].to_dict())
+                keep.append(group.iloc[-1].drop(labels=["_PREEXISTING"]).to_dict())
         if conflicts:
             conflict_frame = pd.DataFrame(conflicts)
             quarantine = pd.concat([quarantine, conflict_frame], ignore_index=True, sort=False)
-            rejected_keys = set(zip(conflict_frame["TRADE_DATE"], conflict_frame["LISTING_ID"]))
-            kept = [row for row in keep if (row["TRADE_DATE"], row["LISTING_ID"]) not in rejected_keys]
-            combined = pd.DataFrame(kept, columns=PRICE_COLUMNS)
+            combined = pd.DataFrame(keep, columns=PRICE_COLUMNS)
         else:
             combined = pd.DataFrame(keep, columns=PRICE_COLUMNS)
         combined = combined.sort_values(key).reset_index(drop=True)
+    else:
+        combined = pd.DataFrame(columns=PRICE_COLUMNS)
+    if replace_sources:
+        replaced_conflicts = set(quarantine.get("SOURCE_FILE", pd.Series(dtype=str)).astype(str)) & replace_sources
+        if replaced_conflicts:
+            raise ValueError(f"corrected source has conflicting rows; previous observations were preserved: {sorted(replaced_conflicts)}")
     return combined, quarantine, pd.DataFrame(logs, columns=MANIFEST_COLUMNS)
 
 
@@ -386,11 +416,32 @@ def main():
     parser.add_argument("--quarantine", default=str(QUARANTINE))
     parser.add_argument("--calendar", default=str(DATA / "reference" / "trading_calendar.csv"))
     parser.add_argument("--coverage", default=str(COVERAGE))
+    parser.add_argument("--dry-run", action="store_true", help="validate and report without writing data files")
+    parser.add_argument("--replace-source", action="append", default=[],
+                        help="explicitly reprocess a source name; ZIP member syntax is archive.zip:member.csv")
+    parser.add_argument("--validation-report", help="optional CSV report path for --dry-run")
     parser.add_argument("files", nargs="+", help="CSV/ZIP input files")
     args = parser.parse_args()
     master = pd.read_csv(args.master, dtype=str, keep_default_na=False)
     existing = pd.read_parquet(args.prices) if Path(args.prices).exists() else None
-    prices, quarantine, manifest = import_price_files(args.files, args.exchange, master, existing)
+    prices, quarantine, manifest = import_price_files(args.files, args.exchange, master, existing,
+                                                      replace_sources=args.replace_source)
+    if args.dry_run:
+        report = manifest.copy()
+        rejected_counts = quarantine.groupby("SOURCE_FILE").size().to_dict() if "SOURCE_FILE" in quarantine else {}
+        if not report.empty:
+            report["CONFLICT_OR_REJECT_COUNT"] = report["SOURCE_FILE"].map(rejected_counts).fillna(0).astype(int)
+            report["VALIDATION_STATUS"] = report.apply(
+                lambda row: "REVIEW REQUIRED" if row["CONFLICT_OR_REJECT_COUNT"] else
+                "VALID" if row["ACCEPTED_COUNT"] == row["ROW_COUNT"] else "PARTIAL", axis=1)
+        if args.validation_report:
+            target = Path(args.validation_report)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            report.to_csv(target, index=False)
+        for row in report.itertuples(index=False):
+            print(f"{row.VALIDATION_STATUS}: {row.SOURCE_FILE} rows={row.ROW_COUNT} accepted={row.ACCEPTED_COUNT} rejected={row.CONFLICT_OR_REJECT_COUNT}")
+        print(f"DRY RUN: existing rows={0 if existing is None else len(existing)}; proposed rows={len(prices)}; no data files changed")
+        return 1 if not quarantine.empty else 0
     for path in (args.prices, args.manifest, args.quarantine):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     prices.to_parquet(args.prices, index=False)
