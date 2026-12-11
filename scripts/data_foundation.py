@@ -98,7 +98,7 @@ def validate_security_master(master):
         previous_end = None
         for i, row in enumerate(group.itertuples(index=False)):
             start, end = row.EFFECTIVE_FROM, row.EFFECTIVE_TO
-            if i and (pd.isna(previous_end) or start <= previous_end):
+            if i and (pd.isna(previous_end) or start < previous_end):
                 raise ValueError("Overlapping LISTING_ID effective-date records")
             previous_end = end
     # One security may have distinct NSE and BSE LISTING_IDs. A listing ID
@@ -226,7 +226,7 @@ def calculate_coverage(prices, security_master, calendar):
             missing_observations = 0
             for session in sessions["SESSION_DATE"]:
                 active = segment_listings[(segment_listings["EFFECTIVE_FROM"].le(session)) &
-                                          (segment_listings["EFFECTIVE_TO"].isna() | segment_listings["EFFECTIVE_TO"].ge(session)) &
+                                          (segment_listings["EFFECTIVE_TO"].isna() | segment_listings["EFFECTIVE_TO"].gt(session)) &
                                           segment_listings["LISTING_STATUS"].eq("ACTIVE")]
                 active_expectations += len(active)
                 present = set(segment_prices.loc[segment_prices["TRADE_DATE"].eq(session), "LISTING_ID"].astype(str))
@@ -263,10 +263,10 @@ def read_source_files(paths):
             yield member_name, payload, normalize_columns(frame)
 
 
-def _security_matches(master, row, exchange, day):
+def _security_matches(master, row, exchange, day, segment="MAIN_BOARD"):
     active = master[(master["EXCHANGE"].eq(exchange)) &
                     (master["EFFECTIVE_FROM"].le(day)) &
-                    (master["EFFECTIVE_TO"].isna() | master["EFFECTIVE_TO"].ge(day))]
+                    (master["EFFECTIVE_TO"].isna() | master["EFFECTIVE_TO"].gt(day))]
     code = str(row.get("EXCHANGE_SECURITY_CODE", "")).strip()
     isin = str(row.get("ISIN", "")).strip().upper()
     if code and code.lower() != "nan":
@@ -279,6 +279,9 @@ def _security_matches(master, row, exchange, day):
         candidates = candidates[candidates["ISIN"].astype(str).str.upper().eq(isin)]
     if candidates.empty:
         return candidates, "NO EFFECTIVE SECURITY MASTER MATCH"
+    candidates = candidates[candidates["LISTING_SEGMENT"].eq(segment)]
+    if candidates.empty:
+        return candidates, "LISTING SEGMENT EXCLUDED FROM CURRENT IMPORT SCOPE"
     if len(candidates) != 1:
         return candidates, "AMBIGUOUS EFFECTIVE SECURITY MASTER MATCH"
     if candidates.iloc[0]["VERIFICATION_STATUS"] != "VERIFIED":
@@ -304,7 +307,7 @@ def import_price_files(paths, exchange, master, existing=None, ingested_at=None,
             if pd.isna(date):
                 reason = "INVALID TRADE DATE"
             else:
-                matches, reason = _security_matches(sm, row, exchange, date)
+                matches, reason = _security_matches(sm, row, exchange, date, segment="MAIN_BOARD")
             close = pd.to_numeric(pd.Series([row.get("CLOSE")]), errors="coerce").iloc[0]
             if not reason and (pd.isna(close) or close <= 0):
                 reason = "INVALID OR MISSING CLOSE"
