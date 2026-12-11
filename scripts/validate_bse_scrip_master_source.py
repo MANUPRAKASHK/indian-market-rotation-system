@@ -94,6 +94,11 @@ def validate_master_bytes(payload: bytes) -> dict:
     security_type = frame["SECURITY_TYPE_FLAG"].astype(str).str.strip().str.upper()
     valid_codes = code.ne("") & code.str.fullmatch(r"\d+").fillna(False)
     valid_isin = isin.str.fullmatch(r"INE[A-Z0-9]{9}").fillna(False)
+    equity = security_type.eq("EQ")
+    series = frame.get("SERIES", pd.Series("", index=frame.index)).astype(str).str.strip().str.upper()
+    sme_series = {"M", "MT", "MS", "TS"}
+    equity_sme_series = equity & series.isin(sme_series)
+    equity_unknown_series = equity & series.eq("")
     duplicate_codes = int(code[code.ne("")].duplicated(keep=False).sum())
     def counts(column):
         if column not in frame:
@@ -108,6 +113,15 @@ def validate_master_bytes(payload: bytes) -> dict:
         "rows_with_valid_12_character_isin": int(valid_isin.sum()),
         "rows_missing_or_invalid_code": int((~valid_codes).sum()),
         "rows_missing_or_invalid_isin": int((~valid_isin).sum()),
+        "equity_security_rows": int(equity.sum()),
+        "equity_rows_with_valid_isin": int((equity & valid_isin).sum()),
+        "equity_rows_missing_or_invalid_isin": int((equity & ~valid_isin).sum()),
+        "equity_rows_with_numeric_scrip_code": int((equity & valid_codes).sum()),
+        "equity_series_counts": dict(Counter(series[equity & series.ne("")])),
+        "equity_rows_in_bse_sme_series_codes_m_mt_ms_ts": int(equity_sme_series.sum()),
+        "equity_rows_outside_bse_sme_series_codes": int((equity & ~series.isin(sme_series) & series.ne("")).sum()),
+        "equity_rows_without_series": int(equity_unknown_series.sum()),
+        "segment_screen_rule": "M/MT/MS/TS excluded as SME-series candidates; other EQ series are Main Board candidates only, not verified listings",
         "duplicate_scrip_code_rows": duplicate_codes,
         "security_type_counts": counts("SECURITY_TYPE_FLAG"),
         "settlement_group_counts": counts("GROUP_NAME"),
