@@ -926,8 +926,8 @@ The repository includes code paths for these features, but their presence does n
 ### Historical NSE/BSE EOD connection
 
 A combined historical EOD ingestion path and GitHub Actions backfill workflow were added to the feature branch. The workflow run recorded in the project notes was still in progress at the last check:
-- Run ID: `48788893372`.
-- Job ID: `149996362006`.
+- Latest controlled backfill attempt: Run ID `48794368502`, Job ID `150015503382`.
+- The earlier attempt `48788893372` was superseded after a legacy NSE traded-quantity header was found and corrected.
 - Test step passed.
 - Historical download/build step was still running.
 - Exchange-coverage verification and artifact upload had not yet completed.
@@ -936,7 +936,7 @@ Therefore, do not state that the full historical Parquet build succeeded until t
 
 ### Important unresolved dependencies
 
-1. **Canonical price store:** reconcile the newer combined `data/processed/eod_prices.parquet` path with the earlier `data/normalized/security_prices.parquet` contract. There should be one clearly documented production path, not two competing truths.
+1. **Canonical price store:** `scripts/build_verified_security_price_store.py` now bridges the combined `data/processed/eod_prices.parquet` input to the canonical `data/normalized/security_prices.parquet` contract. It requires an effective-dated verified security master and matches only exact exchange security code or exact ISIN; symbol-only records are quarantined. The bridge is implemented and tested, but cannot produce a populated canonical store until the verified master is supplied.
 2. **Verified security master:** a candidate list or exchange file is not automatically a verified identity master. Effective dates and listing identities still require authoritative validation.
 3. **BSE and NSE historical coverage:** confirm actual report dates, row counts, source manifests, duplicates and date coverage from the completed backfill artifact.
 4. **Trading calendar:** weekly/monthly completion needs a verified calendar through the evaluated period boundary.
@@ -944,7 +944,7 @@ Therefore, do not state that the full historical Parquet build succeeded until t
 6. **Sector constituents and weights:** verified effective-dated membership and weights are required for breadth and top-five concentration.
 7. **Corporate actions:** adjustment factors must be sourced and verified before adjusted histories can be claimed. Until then, adjustment status remains UNKNOWN and affected long-horizon results need a risk flag.
 8. **Fundamental observations:** the scoring engine exists, but verified point-in-time financial observations must be supplied/ingested. No populated fundamental ranking should be claimed until then.
-9. **Dashboard data publishing:** ensure dashboard files consume the correct current generated outputs, rather than a stale or legacy branch/path.
+9. **Dashboard data publishing:** dashboard data references now point to the active feature branch. The generated Phase 4/5 CSVs still need durable publication so the dashboard can load real outputs across runs.
 10. **Persistence between GitHub Actions runs:** use an authorized, durable and simple artifact/data-transfer path; ephemeral runners do not retain generated Parquet by themselves.
 
 ### Acceptance criteria before calling V1 operational
@@ -979,3 +979,21 @@ The project's central principle is:
 **Reliable data → market context → sector leadership → stock leadership → fundamental validation → interactive decision-support dashboard.**
 
 This is the complete five-phase system. The dashboard is the interface; the five phases are the analytical engine. The system is successful when it produces transparent, reproducible, point-in-time research from verified NSE/BSE data and clearly distinguishes confirmed evidence from incomplete or unavailable inputs.
+
+### Implementation updates — 11 December 2026
+
+The following implementation work was completed on `codex/five-stage-v1` after the initial methodology document:
+
+- Added the exact legacy NSE header alias `TTL_TRD_QNTY` and a regression test for that bhavcopy format.
+- Extended daily stock RS horizons to 5, 10, 15, 21, 30, 60, 63 and 123 sessions so the Phase 4 views can report the agreed 1W/2W/3W/1M/3M periods while retaining the original 5D/30D/60D/123D calculations.
+- Implemented `scripts/phase4_discovery_views.py` and the two-view dashboard:
+  1. sector-led ranking of all verified Main Board constituents in sectors with positive 1M and 3M RS versus Nifty 500, with RS acceleration for each requested horizon;
+  2. independent completed weekly and monthly upward zero-line crossover events across the full eligible universe.
+- Deduplicated dual-listed companies in the presentation layer when a common verified SECURITY_ID is available, while retaining exchange listing detail.
+- Added `scripts/build_verified_security_price_store.py` to reconcile raw EOD observations into the canonical price schema using exact exchange code or ISIN only. Unmatched, conflicting, ambiguous and legacy symbol-only rows are quarantined.
+- Expanded Phase 5 output to retain raw financial metrics, explicit currency/unit and standalone/consolidated basis. The scoring engine and operational readiness gate now reject unsupported or missing reporting bases.
+- Added blank reference templates for fundamental observations, verified security classification and group-to-benchmark mapping. Blank templates are not treated as production data.
+- Updated the daily workflow definition to call the unified Phase 4 pipeline, and changed dashboard data paths to the active feature branch. The production workflow remains gated to `main`; no merge, deployment or Sheets sync was performed.
+- Added tests for Phase 4 acceleration/crossover logic, dual-listing handling and verified price-store reconciliation.
+
+At the time of this update, the full Python suite and synthetic cross-stage validation passed on recent feature-branch commits. The controlled NSE+BSE historical EOD run `48794368502` had not yet completed its download, exchange-coverage verification or artifact upload. The actual security master, effective-dated classifications, group benchmark mappings, fundamental observations and durable dashboard-data publication remain external input/dependency work; no real stock discovery or fundamental coverage should be claimed until those inputs are populated and validated.
