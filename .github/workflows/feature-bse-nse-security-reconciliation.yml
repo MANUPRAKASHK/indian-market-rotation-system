@@ -43,13 +43,13 @@ jobs:
       - name: Download, screen and reconcile reference masters
         run: |
           python scripts/reconcile_bse_nse_security_masters.py \
-            --nse-date "${{ inputs.nse_report_date }}" \
+            --nse-date "${{ inputs.nse_report_date || '04122026' }}" \
             --output-dir reports/security_master_reconciliation
 
       - name: Upload review-only reconciliation reports
         uses: actions/upload-artifact@v4
         with:
-          name: bse-nse-security-master-reconciliation-${{ inputs.nse_report_date }}
+          name: bse-nse-security-master-reconciliation-${{ inputs.nse_report_date || '04122026' }}
           path: reports/security_master_reconciliation/
           if-no-files-found: error
           retention-days: 14
