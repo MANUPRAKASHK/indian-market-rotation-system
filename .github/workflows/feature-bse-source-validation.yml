@@ -35,7 +35,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Validate one BSE CM report without importing data
+      - name: Validate one BSE report without importing data
         env:
           REPORT_DATE: ${{ inputs.report_date }}
         run: |
