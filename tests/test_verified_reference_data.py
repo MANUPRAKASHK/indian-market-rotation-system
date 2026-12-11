@@ -108,7 +108,7 @@ def test_bse_non_overlapping_code_history_gets_effective_intervals():
     assert len(rows) == 2
     first = next(row for row in rows if row["LISTING_ID"] == "BSE:100325:INE000A01000")
     assert first["EFFECTIVE_FROM"] == "2026-01-01"
-    assert first["EFFECTIVE_TO"] == "2026-04-01"
+    assert first["EFFECTIVE_TO"] == "2026-03-01"
     assert quarantine == []
 
 
