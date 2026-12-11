@@ -1,0 +1,68 @@
+# NSE + BSE Main Board Data Foundation
+
+## Approved scope
+
+V1 price ingestion is limited to **NSE Main Board** and **BSE Main Board**. NSE SME and BSE SME are excluded for now. The security master retains the segment field so SME can be added later without changing the normalized price schema, but the current importer accepts only rows mapped to `LISTING_SEGMENT=MAIN_BOARD`.
+
+## Exchange identity and price separation
+
+- `SECURITY_ID` represents the underlying security/share class.
+- `LISTING_ID` represents one exchange-specific listing.
+- A dual-listed company may share one `SECURITY_ID`, but NSE and BSE must have separate `LISTING_ID` values and separate price observations.
+- Match on the exchange's security/instrument code, with ISIN as a cross-check when present. ISIN-only matching is allowed only when the exchange code is absent and the match is unique and effective-dated.
+- Symbol, company name, series, or BSE settlement group alone never establishes identity.
+- Effective dates are half-open intervals: `[EFFECTIVE_FROM, EFFECTIVE_TO)`. Adjacent records may meet on the same boundary date without overlap.
+- Only `VERIFIED` security-master rows are eligible for price calculations.
+
+## Source position
+
+### NSE
+
+The NSE All Reports page publishes the CM-UDiFF Common Bhavcopy Final ZIP and the CM-MII Security File for NSE-listed securities. The historical archives page is the starting point for multi-session downloads. The legacy NSE SME bhavcopy is deliberately not part of this phase.
+
+Official pages:
+- https://www.nseindia.in/all-reports
+- https://www.nseindia.in/static/resources/historical-reports-capital-market-daily-monthly-archives
+
+### BSE
+
+SEBI's Equity Cash Market source directory identifies BSE's security-wise price/volume history page. BSE also describes daily EOD bhavcopy and historical market data as information products. This means we should separately validate what can be retrieved publicly per security and what requires a licensed bulk historical feed; do not assume a free, unrestricted multi-year bulk API.
+
+Official pages:
+- https://www.sebi.gov.in/curation/equity_cash_market.html
+- https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
+- https://www.bseindia.com/downloads1/Information_Products_Pricing_Sheet.pdf
+
+## Import and validation
+
+The shared importer is `scripts/data_foundation.py`:
+
+```bash
+python scripts/data_foundation.py --exchange NSE --dry-run --validation-report reports/nse_main_board_preimport.csv path/to/nse-report.zip
+python scripts/data_foundation.py --exchange BSE --dry-run --validation-report reports/bse_main_board_preimport.csv path/to/bse-report.csv
+```
+
+Run one exchange per invocation. The importer rejects SME rows, requires a unique effective-dated verified listing match, cross-checks ISIN when present, hashes source content, and quarantines rejected or conflicting rows. A dry run does not write to the normalized price store. Only after a real BSE report passes the dry-run review should it be imported.
+
+Normalized output:
+- `data/normalized/security_prices.parquet`
+- `data/normalized/source_manifest.csv`
+- `data/normalized/price_quarantine.csv`
+- `data/normalized/data_coverage.csv`
+
+The uniqueness key is `(TRADE_DATE, LISTING_ID)`; no NSE/BSE price blending is permitted. No missing price is filled with zero or a stale close. Adjustment basis and source provenance remain explicit.
+
+## Current limitations / next implementation gates
+
+1. The parser has synthetic NSE UDiFF and legacy BSE header tests, but the BSE parser has not yet been validated against a real downloaded BSE cash-market bhavcopy.
+2. The security-master template is a schema aid, not a verified populated master. Obtain and validate NSE Main Board and BSE Main Board listing reference files before importing historical prices.
+3. Confirm the BSE daily report's exact file format, code/ISIN fields, and accessible date range. Then build a read-only sample validator against an actual report.
+4. Establish the public-vs-licensed terms and practical coverage of BSE historical data before selecting an automated bulk backfill route.
+5. The 200-session NSE legacy backfill workflow is separate from this normalized NSE/BSE importer. It does not create BSE normalized prices and does not make Stage 4 ready.
+6. Do not deploy, sync Google Sheets, run a production schedule, or merge to `main` as part of this work.
+
+## Change log
+
+- Main Board only: adopted to keep the first NSE/BSE implementation focused and verifiable.
+- SME deferred: no SME data is ingested or scored in this phase.
+- Half-open effective dates: corrected interval checks so a listing ending on date D is not considered active on D, and a replacement record may begin on D.
