@@ -116,6 +116,7 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
     fundamentals = pd.DataFrame([{
         "SECURITY_ID": "SEC-A", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q",
         "PUBLICATION_DATE": "2026-02-15", "SOURCE": "SYNTHETIC TEST FIXTURE",
+        "CURRENCY_UNIT": "INR_CRORE", "CONSOLIDATION_BASIS": "CONSOLIDATED",
         "VERIFICATION_STATUS": "VERIFIED", "REVENUE_GROWTH_PCT": 12,
         "NET_PROFIT_GROWTH_PCT": 15, "OPERATING_MARGIN_PCT": 12, "NET_PROFIT": 10,
         "CFO": 12, "FCF": 3, "DEBT_TO_EQUITY": .4, "ROE_PCT": 16, "ROCE_PCT": 18,
