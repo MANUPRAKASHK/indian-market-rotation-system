@@ -58,4 +58,4 @@ def test_unverified_master_records_are_never_promoted():
     master.loc[0, "VERIFICATION_STATUS"] = "PENDING_VERIFICATION"
     prices, quarantine = reconcile_prices(raw_rows().iloc[[0]], master)
     assert prices.empty
-    assert quarantine.iloc[0]["QUARANTINE_REASON"] == "NO_VERIFIED_MASTER_MATCH"
+    assert quarantine.iloc[0]["QUARANTINE_REASON"] == "NO_VERIFIED_MASTER_MATCH_FOR_EXACT_EXCHANGE_CODE"
