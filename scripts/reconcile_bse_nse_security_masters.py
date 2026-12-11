@@ -36,6 +36,9 @@ ALIASES = {
     "SEGMENT": {"SGMT", "SEGMENT"},
     "TRADABLE": {"TRADABLE", "PRTDTOTRAD", "TRADGPRTD", "PERMITTEDTOTRADE"},
     "NORMAL_MARKET_ELIGIBILITY": {"NORMAL_MARKET_ELIGIBILITY", "ELGBLTYNRMLMKT"},
+    "BSE_MASTER_STATUS": {"BSE_MASTER_STATUS", "STS"},
+    "BSE_DELETE_FLAG": {"BSE_DELETE_FLAG", "DELFLG"},
+    "BSE_EXCHANGE_EXCLUSIVE_FLAG": {"BSE_EXCHANGE_EXCLUSIVE_FLAG", "XCHGEXCLSV"},
     "FINANCIAL_INSTRUMENT_TYPE": {"FINANCIAL_INSTRUMENT_TYPE", "FININSTRMTP"},
     "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRMTP"},
 }
@@ -106,6 +109,7 @@ def parse_nse_gzip(payload):
 def _clean(frame):
     out = frame.copy()
     for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS", "FINANCIAL_INSTRUMENT_TYPE", "INSTRUMENT_TYPE", "NORMAL_MARKET_ELIGIBILITY",
+                "BSE_MASTER_STATUS", "BSE_DELETE_FLAG", "BSE_EXCHANGE_EXCLUSIVE_FLAG",
                 "LISTING_DATE", "REMOVAL_DATE", "SEGMENT", "TRADABLE"):
         if col not in out:
             out[col] = ""
@@ -177,6 +181,9 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
             "ISIN": row.ISIN, "BSE_SERIES": row.SERIES, "BSE_SECURITY_STATUS": row.STATUS,
             "BSE_LISTING_DATE": row.LISTING_DATE, "BSE_REMOVAL_DATE": row.REMOVAL_DATE,
             "BSE_SEGMENT_FIELD": row.SEGMENT, "BSE_TRADABLE_FLAG": row.TRADABLE,
+            "BSE_MASTER_STATUS": row.BSE_MASTER_STATUS,
+            "BSE_DELETE_FLAG": row.BSE_DELETE_FLAG,
+            "BSE_EXCHANGE_EXCLUSIVE_FLAG": row.BSE_EXCHANGE_EXCLUSIVE_FLAG,
             "BSE_SOURCE_MEMBER": bse_member, "BSE_SOURCE_DATE": bse_source_date,
             "NSE_MATCH_COUNT": ncount, "NSE_SYMBOL": "" if nr is None else nr["SYMBOL"],
             "NSE_COMPANY_NAME": "" if nr is None else nr["NAME"],
@@ -226,7 +233,7 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "nse_rows_with_valid_isin": int(nse["ISIN"].str.fullmatch(ISIN_RE).fillna(False).sum()),
         "nse_rows": int(len(nse)), "nse_unique_isins": int(nse["ISIN"].nunique()),
         "isin_matched_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("ISIN_MATCHED_TO_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
-        "bse_only_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
+        "bse_candidates_not_found_in_nse_reference": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "ambiguous_candidates": int(reconciled["RECONCILIATION_STATUS"].str.startswith("AMBIGUOUS").sum()) if not reconciled.empty else 0,
         "nse_duplicate_isin_groups": int(sum(v > 1 for v in nse_counts.values())),
         "nse_duplicate_mainboard_record_groups_same_symbol_or_name_collapsed": int(sum(len(g) > 1 for _, g in nse.groupby("ISIN"))),
