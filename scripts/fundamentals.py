@@ -14,14 +14,16 @@ OUTPUT = DATA / "fundamental_quality_history.csv"
 COMPONENT_WEIGHTS = {"GROWTH": 20, "PROFITABILITY": 20, "CASH_FLOW": 15,
                      "BALANCE_SHEET": 15, "CAPITAL_EFFICIENCY": 10,
                      "EXPANSION": 10, "ORDER_BOOK": 10}
-REQUIRED = ["SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE", "SOURCE", "VERIFICATION_STATUS"]
+REQUIRED = ["SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE", "SOURCE",
+            "VERIFICATION_STATUS", "CURRENCY_UNIT", "CONSOLIDATION_BASIS"]
 NUMERIC = ["REVENUE", "REVENUE_GROWTH_PCT", "NET_PROFIT", "NET_PROFIT_GROWTH_PCT",
            "OPERATING_PROFIT", "OPERATING_MARGIN_PCT", "EPS", "ROE_PCT", "ROCE_PCT",
            "DEBT_TO_EQUITY", "CFO", "FCF", "PROMOTER_HOLDING_PCT", "PROMOTER_HOLDING_CHANGE_PP",
            "CAPEX_GROWTH_PCT", "ORDER_BOOK_GROWTH_PCT", "ROA_PCT", "CURRENT_RATIO",
            "SHARES_OUTSTANDING", "GROSS_MARGIN_PCT", "ASSET_TURNOVER", "LONG_TERM_DEBT"]
 OUTPUT_COLUMNS = ["AS_OF_DATE", "SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE", "SOURCE",
-                  "VERIFICATION_STATUS", "SECTOR_ID", "INDUSTRY_ID", "THEME_IDS", "CLASSIFICATION_STATUS",
+                  "VERIFICATION_STATUS", "CURRENCY_UNIT", "CONSOLIDATION_BASIS",
+                  "SECTOR_ID", "INDUSTRY_ID", "THEME_IDS", "CLASSIFICATION_STATUS",
                   "FUNDAMENTAL_SCORE", "SCORE_COVERAGE_PCT", "SCORE_STATUS"]
 OUTPUT_COLUMNS += [f"{name}_SCORE" for name in COMPONENT_WEIGHTS]
 OUTPUT_COLUMNS += ["QUALITY_RANK", "PIOTROSKI_F_SCORE", "F_SCORE_STATUS", "CALCULATION_VERSION"]
@@ -109,7 +111,13 @@ def calculate_fundamentals(observations, as_of_dates=None, classifications=None)
     if not data["VERIFICATION_STATUS"].isin(["VERIFIED", "PENDING_VERIFICATION", "PROVISIONAL", "REJECTED"]).all():
         raise ValueError("Unsupported fundamental VERIFICATION_STATUS")
     data = data.dropna(subset=["SECURITY_ID", "PERIOD_END", "PUBLICATION_DATE"])
-    duplicate_keys = ["SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE"]
+    data["CONSOLIDATION_BASIS"] = data["CONSOLIDATION_BASIS"].astype(str).str.upper().str.strip()
+    if data["CONSOLIDATION_BASIS"].isin(["", "NAN", "NONE"]).any():
+        raise ValueError("Fundamental observations require an explicit consolidation basis")
+    data["CURRENCY_UNIT"] = data["CURRENCY_UNIT"].astype(str).str.strip()
+    if data["CURRENCY_UNIT"].isin(["", "nan", "None"]).any():
+        raise ValueError("Fundamental observations require an explicit currency/unit")
+    duplicate_keys = ["SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE", "CONSOLIDATION_BASIS"]
     if data.duplicated(duplicate_keys, keep=False).any():
         raise ValueError("Duplicate fundamental security/period/publication rows")
     for col in NUMERIC:
@@ -132,13 +140,16 @@ def calculate_fundamentals(observations, as_of_dates=None, classifications=None)
     result = []
     for date in dates:
         published = data[data["PUBLICATION_DATE"] <= date]
-        latest = published.sort_values(["PUBLICATION_DATE", "PERIOD_END"]).drop_duplicates("SECURITY_ID", keep="last")
+        latest = published.sort_values(["PUBLICATION_DATE", "PERIOD_END"]).drop_duplicates(
+            ["SECURITY_ID", "PERIOD_TYPE", "CONSOLIDATION_BASIS"], keep="last"
+        )
         for _, row in latest.iterrows():
             verified = row["VERIFICATION_STATUS"] == "VERIFIED" and pd.notna(row.get("SOURCE")) and str(row.get("SOURCE")).strip() != ""
             components, score, coverage = score_record(row) if verified else ({k: pd.NA for k in COMPONENT_WEIGHTS}, pd.NA, 0)
             comparative = published[(published["VERIFICATION_STATUS"].eq("VERIFIED")) &
                                     (published["SECURITY_ID"].eq(row["SECURITY_ID"])) &
                                     (published["PERIOD_TYPE"].eq(row["PERIOD_TYPE"])) &
+                                    (published["CONSOLIDATION_BASIS"].eq(row["CONSOLIDATION_BASIS"])) &
                                     (published["PERIOD_END"].lt(row["PERIOD_END"])) &
                                     (published["PERIOD_END"].between(row["PERIOD_END"] - pd.Timedelta(days=430),
                                                                       row["PERIOD_END"] - pd.Timedelta(days=300)))]
@@ -158,7 +169,11 @@ def calculate_fundamentals(observations, as_of_dates=None, classifications=None)
             result.append({"AS_OF_DATE": pd.Timestamp(date).date().isoformat(), "SECURITY_ID": row["SECURITY_ID"],
                            "PERIOD_END": row["PERIOD_END"].date().isoformat(), "PERIOD_TYPE": row["PERIOD_TYPE"],
                            "PUBLICATION_DATE": row["PUBLICATION_DATE"].date().isoformat(), "SOURCE": row["SOURCE"],
-                           "VERIFICATION_STATUS": row["VERIFICATION_STATUS"], "SECTOR_ID": sector,
+                           "VERIFICATION_STATUS": row["VERIFICATION_STATUS"],
+                           "CURRENCY_UNIT": row["CURRENCY_UNIT"],
+                           "CONSOLIDATION_BASIS": row["CONSOLIDATION_BASIS"],
+                           **{name: row.get(name, pd.NA) for name in NUMERIC},
+                           "SECTOR_ID": sector,
                            "INDUSTRY_ID": industry, "THEME_IDS": themes,
                            "CLASSIFICATION_STATUS": classification_status, "FUNDAMENTAL_SCORE": score,
                            "SCORE_COVERAGE_PCT": coverage,
@@ -172,7 +187,7 @@ def calculate_fundamentals(observations, as_of_dates=None, classifications=None)
     output = pd.DataFrame(result, columns=OUTPUT_COLUMNS)
     if not output.empty:
         full = output[output["SCORE_STATUS"].eq("ACTIVE") & output["FUNDAMENTAL_SCORE"].notna() & output["SECTOR_ID"].ne("NOT AVAILABLE")]
-        for _, rows in full.groupby(["AS_OF_DATE", "SECTOR_ID"]):
+        for _, rows in full.groupby(["AS_OF_DATE", "SECTOR_ID", "PERIOD_TYPE", "CONSOLIDATION_BASIS"]):
             output.loc[rows.index, "QUALITY_RANK"] = rows["FUNDAMENTAL_SCORE"].rank(ascending=False, method="min")
     return output
 
