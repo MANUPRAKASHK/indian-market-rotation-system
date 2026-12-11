@@ -1,6 +1,9 @@
 name: Feature Branch - BSE Main Board Candidate and NSE ISIN Reconciliation
 
 on:
+  push:
+    branches:
+      - codex/five-stage-v1
   workflow_dispatch:
     inputs:
       nse_report_date:
