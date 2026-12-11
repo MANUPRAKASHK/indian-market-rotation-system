@@ -99,6 +99,7 @@ def validate_master_bytes(payload: bytes) -> dict:
     sme_series = {"M", "MT", "MS", "TS"}
     equity_sme_series = equity & series.isin(sme_series)
     equity_unknown_series = equity & series.eq("")
+    equity_mainboard_candidates = equity & ~series.isin(sme_series) & series.ne("")
     duplicate_codes = int(code[code.ne("")].duplicated(keep=False).sum())
     def counts(column):
         if column not in frame:
@@ -119,7 +120,10 @@ def validate_master_bytes(payload: bytes) -> dict:
         "equity_rows_with_numeric_scrip_code": int((equity & valid_codes).sum()),
         "equity_series_counts": dict(Counter(series[equity & series.ne("")])),
         "equity_rows_in_bse_sme_series_codes_m_mt_ms_ts": int(equity_sme_series.sum()),
-        "equity_rows_outside_bse_sme_series_codes": int((equity & ~series.isin(sme_series) & series.ne("")).sum()),
+        "equity_sme_series_rows_with_valid_isin": int((equity_sme_series & valid_isin).sum()),
+        "equity_rows_outside_bse_sme_series_codes": int(equity_mainboard_candidates.sum()),
+        "equity_mainboard_candidates_with_valid_isin": int((equity_mainboard_candidates & valid_isin).sum()),
+        "equity_mainboard_candidates_missing_or_invalid_isin": int((equity_mainboard_candidates & ~valid_isin).sum()),
         "equity_rows_without_series": int(equity_unknown_series.sum()),
         "segment_screen_rule": "M/MT/MS/TS excluded as SME-series candidates; other EQ series are Main Board candidates only, not verified listings",
         "duplicate_scrip_code_rows": duplicate_codes,
