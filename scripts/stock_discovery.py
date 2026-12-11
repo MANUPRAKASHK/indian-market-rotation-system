@@ -634,6 +634,11 @@ def main():
         pd.DataFrame(columns=PERIOD_COLUMNS).to_csv(args.weekly_out, index=False)
         pd.DataFrame(columns=PERIOD_COLUMNS).to_csv(args.monthly_out, index=False)
         pd.DataFrame(columns=TECH_COLUMNS).to_csv(args.technical_out, index=False)
+        from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
+        build_sector_led_view(pd.DataFrame(), pd.DataFrame(), pd.DataFrame()).to_csv(
+            DATA / "phase4_sector_led_stocks.csv", index=False)
+        build_zero_crossover_view(pd.DataFrame(), pd.DataFrame(), pd.DataFrame()).to_csv(
+            DATA / "phase4_rs_zero_crossovers.csv", index=False)
         print("Stock discovery is NOT AVAILABLE: verified normalized price store is missing.")
         return 0
     prices = pd.read_parquet(args.prices); indices = pd.read_csv(args.indices)
@@ -666,7 +671,8 @@ def main():
     benchmark_mapping_path = DATA / "reference" / "group_benchmark_mapping.csv"
     sector_history = pd.read_csv(sector_history_path) if sector_history_path.exists() else pd.DataFrame()
     benchmark_mapping = pd.read_csv(benchmark_mapping_path) if benchmark_mapping_path.exists() else pd.DataFrame()
-    build_sector_led_view(daily, sector_history, benchmark_mapping).to_csv(
+    security_master = pd.read_csv(DATA / "reference" / "security_master.csv") if (DATA / "reference" / "security_master.csv").exists() else pd.DataFrame()
+    build_sector_led_view(daily, sector_history, benchmark_mapping, security_master).to_csv(
         DATA / "phase4_sector_led_stocks.csv", index=False)
     build_zero_crossover_view(weekly, monthly, daily).to_csv(
         DATA / "phase4_rs_zero_crossovers.csv", index=False)
