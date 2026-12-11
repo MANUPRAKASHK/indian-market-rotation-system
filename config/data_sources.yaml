@@ -19,7 +19,7 @@ nse_main_board:
   historical_archive_page: https://www.nseindia.in/static/resources/historical-reports-capital-market-daily-monthly-archives
   automated_download: pending_terms_and_endpoint_validation
   importer: scripts/data_foundation.py
-  status: source_identified_schema_and_live_archive_validation_pending
+  status: official_daily_mii_security_file_identified_live_download_validation_pending
 
 bse_main_board:
   daily_eod_report: Equity CM UDiFF Bhavcopy
@@ -31,12 +31,12 @@ bse_main_board:
   security_identity: BSE security code with ISIN cross-check
   security_reference: BSE Scrip Master File (BSE_EQ_SCRIP_DDMMYYYY.csv)
   security_reference_fields: [Scrip Code, Instrument Code, Group Name, Scrip Name, ISIN CODE, Security Type Flag, Instrument status flag, Instrument Type]
-  security_reference_status: format_documented_main_board_classification_not_provided_by_group_name
-  segment_classification: requires_verified_BSE_main_board_vs_SME_platform_reference
+  security_reference_status: live_udiff_schema_validated_candidate_extraction_pending
+  segment_classification: conservative_sme_series_screen_only_candidate_rows_pending_effective_dated_verification
   automated_download: disabled_pending_endpoint_terms_and_schema_validation
   historical_bulk_access: access_and_licence_review_required
   importer: scripts/data_foundation.py
-  status: official_price_history_route_identified_bulk_daily_archive_and_security_master_not_yet_validated
+  status: bhavcopy_and_scrip_master_source_validated_candidate_reconciliation_in_progress
 
 normalization:
   output: data/normalized/security_prices.parquet
