@@ -151,7 +151,7 @@ def main():
               "quarantined_rows": int(len(quarantine)),
               "quarantine_reasons": quarantine["QUARANTINE_REASON"].value_counts().to_dict(),
               "exchanges": sorted(prices["EXCHANGE"].unique().tolist()) if not prices.empty else [],
-              "adjustment_basis": "PRESERVED FROM SOURCE; UNKNOWN IS NOT ASSUMED ADJUSTED"}
+              "adjustment_basis": "UNADJUSTED RAW EXCHANGE EOD; CORPORATE ACTION ADJUSTMENTS NOT APPLIED"}
     out_path.with_suffix(".manifest.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
 
