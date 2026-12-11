@@ -200,3 +200,19 @@ def test_all_five_phases_report_ready_with_complete_verified_fixture(tmp_path):
         "stage1_data_foundation", "stage2_market_overview", "stage3_sector_rotation",
         "stage4_stock_discovery", "stage5_fundamental_analysis",
     ))
+
+
+def test_legacy_nse_history_is_reported_without_marking_normalized_prices_ready(tmp_path):
+    _base(tmp_path)
+    legacy = pd.DataFrame([
+        {"DATE": "2026-11-02", "SYMBOL": "AAA", "SERIES": "EQ", "CLOSE": 10},
+        {"DATE": "2026-11-03", "SYMBOL": "AAA", "SERIES": "EQ", "CLOSE": 11},
+        {"DATE": "2026-11-03", "SYMBOL": "BBB", "SERIES": "EQ", "CLOSE": 20},
+    ])
+    legacy.to_csv(tmp_path / "data" / "bhav_master.csv", index=False)
+    report = evaluate_readiness(tmp_path)
+    assert report["coverage"]["legacy_nse_price_rows"] == 3
+    assert report["coverage"]["legacy_nse_sessions"] == 2
+    assert report["coverage"]["legacy_nse_start"] == "2026-11-02"
+    assert report["coverage"]["legacy_nse_end"] == "2026-11-03"
+    assert report["stage_permissions"]["stage4_stock_discovery"] is False
