@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 ALIASES = {
- "trade_date":["TradDt","TRADE_DATE","DATE1","Date"], "instrument_code":["FinInstrmId","FININSTRMID","INSTRUMENT_CODE"], "symbol":["TckrSymb","SYMBOL","Symbol"],
+ "trade_date":["TradDt","TRADE_DATE","DATE1","Date","TRADING_DATE","TRD_DATE"], "instrument_code":["FinInstrmId","FININSTRMID","INSTRUMENT_CODE","EXCHANGE_SECURITY_CODE","SCRIPCODE","SCRIP_CODE"], "symbol":["TckrSymb","SYMBOL","Symbol","TRADING_SYMBOL"],
  "series":["SctySrs","SERIES","Series"], "isin":["ISIN","ISINCode","ISIN_CODE"],
  "open":["OpnPric","OPEN_PRICE","Open Price","OPEN"], "high":["HghPric","HIGH_PRICE","High Price","HIGH"],
  "low":["LwPric","LOW_PRICE","Low Price","LOW"], "close":["ClsPric","CLOSE_PRICE","Close Price","CLOSE"],
