@@ -54,7 +54,7 @@ def validate(candidates: pd.DataFrame, bhavcopy: pd.DataFrame, expected_date: st
     dates = pd.Series(pd.NaT, index=bh.index, dtype="datetime64[ns]")
     # Parse ISO dates first. Passing ISO YYYY-MM-DD through dayfirst=True can
     # silently reverse month/day (e.g. 2026-12-10 -> 2026-10-12).
-    iso_mask = raw_dates.str.fullmatch(r"\\d{4}-\\d{2}-\\d{2}")
+    iso_mask = raw_dates.str.fullmatch(r"\d{4}-\d{2}-\d{2}")
     dates.loc[iso_mask] = pd.to_datetime(
         raw_dates.loc[iso_mask], format="%Y-%m-%d", errors="coerce"
     )
