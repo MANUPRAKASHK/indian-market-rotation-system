@@ -19,12 +19,14 @@ QUARANTINE = ROOT / "data" / "quarantine" / "unmatched_eod_prices.csv"
 REQUIRED_RAW = {"exchange", "trade_date", "symbol", "series", "open", "high", "low",
                 "close", "volume", "validation_status", "price_adjustment_status"}
 REQUIRED_MASTER = {"SECURITY_ID", "LISTING_ID", "ISIN", "EXCHANGE", "LISTING_SEGMENT",
-                   "EXCHANGE_SECURITY_CODE", "SYMBOL", "SERIES", "EFFECTIVE_FROM",
-                   "EFFECTIVE_TO", "VERIFICATION_STATUS", "SOURCE"}
+                   "EXCHANGE_SECURITY_CODE", "SYMBOL", "SERIES", "COMPANY_NAME",
+                   "EFFECTIVE_FROM", "EFFECTIVE_TO", "LISTING_STATUS",
+                   "VERIFICATION_STATUS", "SOURCE"}
 PRICE_COLUMNS = ["TRADE_DATE", "SECURITY_ID", "LISTING_ID", "ISIN", "EXCHANGE",
                  "LISTING_SEGMENT", "EXCHANGE_SECURITY_CODE", "SYMBOL", "SERIES",
                  "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME",
-                 "PRICE_ADJUSTMENT_STATUS", "PRICE_SOURCE", "VERIFICATION_STATUS"]
+                 "PRICE_ADJUSTMENT_STATUS", "PRICE_SOURCE", "SOURCE_FILE_SHA256",
+                 "VERIFICATION_STATUS"]
 QUARANTINE_COLUMNS = ["EXCHANGE", "TRADE_DATE", "SYMBOL", "SERIES", "INSTRUMENT_CODE",
                       "ISIN", "SOURCE_FILE", "SOURCE_SHA256", "QUARANTINE_REASON"]
 
@@ -49,7 +51,11 @@ def reconcile_prices(raw, master):
         r[col] = r[col].astype("string").str.strip()
     for col in ("EXCHANGE_SECURITY_CODE", "ISIN", "SYMBOL", "SERIES"):
         m[col] = m[col].astype("string").str.strip()
+    m["LISTING_STATUS"] = m["LISTING_STATUS"].astype(str).str.upper().str.strip()
+    m["LISTING_SEGMENT"] = m["LISTING_SEGMENT"].astype(str).str.upper().str.strip()
     m = m[(m["VERIFICATION_STATUS"] == "VERIFIED") &
+          (m["LISTING_STATUS"] == "ACTIVE") &
+          (m["LISTING_SEGMENT"] == "MAIN_BOARD") &
           m["EFFECTIVE_FROM"].notna() & m["SOURCE"].notna() &
           m["SOURCE"].astype(str).str.strip().ne("")]
     if m.duplicated(["LISTING_ID", "EFFECTIVE_FROM"]).any():
@@ -75,10 +81,11 @@ def reconcile_prices(raw, master):
                        (m["EFFECTIVE_FROM"] <= trade_date) &
                        (m["EFFECTIVE_TO"].isna() | (m["EFFECTIVE_TO"] >= trade_date))]
         if reason is None:
-            code_matches = candidates[candidates["EXCHANGE_SECURITY_CODE"].eq(code)] if code else candidates.iloc[0:0]
-            if not code_matches.empty:
-                candidates = code_matches
-                if isin:
+            if code:
+                candidates = candidates[candidates["EXCHANGE_SECURITY_CODE"].eq(code)]
+                if candidates.empty:
+                    reason = "NO_VERIFIED_MASTER_MATCH_FOR_EXACT_EXCHANGE_CODE"
+                elif isin:
                     conflict = candidates["ISIN"].notna() & candidates["ISIN"].ne("") & candidates["ISIN"].str.upper().ne(isin)
                     if conflict.any():
                         reason = "EXCHANGE_CODE_ISIN_CONFLICT"
@@ -107,7 +114,8 @@ def reconcile_prices(raw, master):
             "LOW": getattr(row, "low"), "CLOSE": getattr(row, "close"),
             "VOLUME": getattr(row, "volume"),
             "PRICE_ADJUSTMENT_STATUS": getattr(row, "price_adjustment_status"),
-            "PRICE_SOURCE": f"{source_file}#{getattr(row, 'source_sha256', '')}",
+            "PRICE_SOURCE": source_file,
+            "SOURCE_FILE_SHA256": source_hash,
             "VERIFICATION_STATUS": "VERIFIED",
         })
     output = pd.DataFrame(prices, columns=PRICE_COLUMNS)
