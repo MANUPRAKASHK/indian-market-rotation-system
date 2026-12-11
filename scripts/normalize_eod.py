@@ -15,7 +15,10 @@ from pathlib import Path
 
 import pandas as pd
 
-if __package__:\n    from .normalize_nse_eod import normalize_frame, read_source\nelse:  # direct CLI execution: python scripts/normalize_eod.py\n    from normalize_nse_eod import normalize_frame, read_source
+if __package__:
+    from .normalize_nse_eod import normalize_frame, read_source
+else:  # direct CLI execution: python scripts/normalize_eod.py
+    from normalize_nse_eod import normalize_frame, read_source
 
 DEFAULT_OUT = Path("data/processed/eod_prices.parquet")
 
