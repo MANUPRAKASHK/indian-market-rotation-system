@@ -12,7 +12,7 @@ ALIASES = {
  "open":["OpnPric","OPEN_PRICE","Open Price","OPEN"], "high":["HghPric","HIGH_PRICE","High Price","HIGH"],
  "low":["LwPric","LOW_PRICE","Low Price","LOW"], "close":["ClsPric","CLOSE_PRICE","Close Price","CLOSE"],
  "prev_close":["PrvsClsgPric","PREV_CLOSE","Prev Close"],
- "volume":["TtlTradgVol","TTL_TRDQNTY","TOTTRDQTY","Total Traded Quantity"],
+ "volume":["TtlTradgVol","TTL_TRDQNTY","TTL_TRD_QNTY","TOTTRDQTY","Total Traded Quantity"],
  "turnover":["TtlTrfVal","TURNOVER_LACS","TOTTRDVAL","Turnover"],
  "trades":["TtlNbOfTxsExctd","NO_OF_TRADES","TOTALTRADES","No. of Trades"],
  "vwap":["VWAP","AvgPric","AVG_PRICE","Average Price"]}
