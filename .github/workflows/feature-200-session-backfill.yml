@@ -1,6 +1,14 @@
 name: Feature Branch - 200 Session NSE Historical Backfill
 
 on:
+  # One controlled feature-branch execution is also triggered when this
+  # workflow definition is updated. The path filter prevents data commits
+  # produced by the run from triggering another backfill.
+  push:
+    branches:
+      - codex/five-stage-v1
+    paths:
+      - .github/workflows/feature-200-session-backfill.yml
   workflow_dispatch:
     inputs:
       start_date:
@@ -47,8 +55,8 @@ jobs:
 
       - name: Backfill NSE equity and index history
         env:
-          BACKFILL_START: ${{ inputs.start_date }}
-          BACKFILL_END: ${{ inputs.end_date }}
+          BACKFILL_START: ${{ inputs.start_date || '2026-01-01' }}
+          BACKFILL_END: ${{ inputs.end_date || '2026-12-10' }}
         run: |
           python - <<'PY'
           import os
@@ -126,5 +134,5 @@ jobs:
         run: |
           echo "This workflow is limited to the codex/five-stage-v1 feature branch."
           echo "It does not deploy Pages, sync Google Sheets, merge main, or run production workflows."
-          echo "The source path currently covers NSE equity and index archives; BSE normalized history is not included."
+          echo "The source path covers NSE equity and index archives; BSE normalized history is not included."
           if [ -f reports/operational_readiness.json ]; then cat reports/operational_readiness.json; fi
