@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from normalize_nse_eod import normalize_frame, read_source
+from scripts.normalize_nse_eod import normalize_frame, read_source
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_ROOT = ROOT / "data" / "raw"
@@ -78,7 +78,7 @@ def ingest_folder(raw_root: Path = RAW_ROOT, output: Path = OUTPUT):
         prices.groupby(["exchange", "trade_date", "validation_status"], dropna=False)
         .size().rename("rows").reset_index()
     )
-    summary.to_csv(SUMMARY, index=False)
+    summary.to_csv(summary_path, index=False)
     manifest = {
         "status": "NORMALIZED_WITH_REVIEW_FLAGS",
         "rows": int(len(prices)),
@@ -90,7 +90,7 @@ def ingest_folder(raw_root: Path = RAW_ROOT, output: Path = OUTPUT):
         "price_adjustment_status": "UNKNOWN",
         "source_files": source_manifest,
         "parquet": str(output),
-        "validation_summary": str(SUMMARY),
+        "validation_summary": str(summary_path),
         "rules": [
             "Rows are kept exchange-specific; NSE and BSE prices are never merged.",
             "ISIN and exchange instrument identifiers are preserved as supplied.",
@@ -101,7 +101,7 @@ def ingest_folder(raw_root: Path = RAW_ROOT, output: Path = OUTPUT):
             "Only rows marked VALID should be used for downstream calculations until review is resolved.",
         ],
     }
-    MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return prices, manifest
 
 
