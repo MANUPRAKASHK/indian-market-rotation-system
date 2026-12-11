@@ -5,7 +5,7 @@ from scripts.fundamentals import calculate_fundamentals, score_record
 from scripts.market_environment import calculate_environment
 from scripts.research_alerts import build_alerts
 from scripts.sector_rotation_v2 import calculate_scorecard
-from scripts.stock_discovery import calculate_daily_rs, calculate_period_rs, calculate_technical_setups
+from scripts.stock_discovery import _clean_prices, calculate_daily_rs, calculate_period_rs, calculate_technical_setups
 
 
 def market_fixture(days=270):
@@ -131,3 +131,14 @@ def test_alerts_include_only_fresh_crossovers_and_verified_company_events():
     assert set(alerts["ALERT_TYPE"]) == {"WEEKLY_RS_CROSSOVER", "VERIFIED_COMPANY_EVENT"}
     assert alerts["SECURITY_ID"].eq("S2").sum() == 0
 
+
+
+def test_stock_discovery_excludes_sme_listings_from_v1_universe():
+    _, _, prices, _ = market_fixture(130)
+    sme = prices.copy()
+    sme["SECURITY_ID"] = "S-SME"
+    sme["LISTING_ID"] = "L-SME"
+    sme["LISTING_SEGMENT"] = "SME"
+    cleaned = _clean_prices(pd.concat([prices, sme], ignore_index=True))
+    assert set(cleaned["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
+    assert set(cleaned["LISTING_ID"]) == {"L1"}
