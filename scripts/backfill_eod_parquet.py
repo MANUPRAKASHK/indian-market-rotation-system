@@ -10,11 +10,16 @@ import argparse
 import hashlib
 import json
 import time
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
 import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.normalize_eod import combine_frames
 from scripts.normalize_nse_eod import normalize_frame
