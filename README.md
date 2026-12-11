@@ -8,7 +8,7 @@ A five-stage research platform for Indian equities. Its purpose is to identify i
 - **Listing segment:** Main Board only. SME is excluded from V1 calculations.
 - **Identity:** Separate exchange-specific listing IDs; link dual listings only with verified identity evidence.
 - **Benchmark:** Nifty 500 for stock relative strength.
-- **Stock RS horizons:** 5, 30, 60 and 123 completed sessions.
+- **Stock RS horizons:** 5, 30, 60 and 123 completed sessions; Phase 4 acceleration views additionally compare 5, 10, 15, 21 and 63 sessions.
 - **Technical analysis:** Daily, weekly and monthly views; completed candles only.
 - **Data discipline:** No symbol-only identity matching, no stale-price filling, no mixing adjusted and unadjusted price histories, and no invented membership or fundamental values.
 
@@ -19,7 +19,7 @@ A five-stage research platform for Indian equities. Its purpose is to identify i
 | 1. Data Foundation | NSE/BSE Main Board reference data, calendars and exchange-specific historical prices | Verified security master, normalized prices, source manifest, coverage and quarantine |
 | 2. Market Overview | Nifty 500 market regime, broad-index trends and relative strength | `market_environment_history.csv`, market overview dashboard |
 | 3. Sector & Thematic Rotation | Index/sector RS, rotation phases, momentum and participation | `sector_index_rotation_history.csv`, `sector_participation_history.csv`, `sector_rotation_scorecard_v2.csv` |
-| 4. Stock Discovery | Daily/weekly/monthly RS crossovers, technical patterns, consolidation and breakout preparation | `stock_rs_*_history.csv`, `stock_discovery_history.csv`, research alerts |
+| 4. Stock Discovery | Exactly two views: sector-led ranking of all classified stocks in outperforming sectors; independent weekly and monthly upward RS zero-line crossovers across the eligible universe | `phase4_sector_led_stocks.csv`, `phase4_rs_zero_crossovers.csv` |
 | 5. Fundamental Analysis | Point-in-time growth, profitability, cash flow, balance sheet, capital efficiency and order-book scoring | `fundamental_quality_history.csv`, quality ranks and research alerts |
 
 ## Dashboards
@@ -34,7 +34,18 @@ A five-stage research platform for Indian equities. Its purpose is to identify i
 
 The legacy NSE daily pipeline stores data in `data/bhav_master.csv` and index history in `data/index_master.csv`. That legacy history is reused for market overview and index rotation; it is not automatically treated as a verified exchange-aware stock price store.
 
-Stock discovery and fundamental scoring require verified Main Board security identities and their corresponding inputs. The Stage 1 bridge `scripts/build_verified_security_price_store.py` maps raw EOD rows only by exact exchange security code or exact ISIN against effective-dated verified master rows; symbol-only rows remain quarantined. Fundamental input should be prepared from `data/reference/fundamental_observations_template.csv`; every observation must state its currency/unit and standalone or consolidated basis. Populate `security_master_template.csv`, `verified_security_classification_template.csv`, and `group_benchmark_mapping_template.csv` only from verified, sourced records with effective dates. The blank templates are not treated as production data. The normalized price store is `data/normalized/security_prices.parquet`. BSE history, verified NSE/BSE Main Board security-master coverage, effective-dated calendars and point-in-time fundamentals must be present before those outputs can be described as fully populated. Index constituent breadth remains unavailable until verified, effective-dated membership data is supplied.
+The connected Stage 1 pipeline is:
+
+1. `scripts/backfill_eod_parquet.py` downloads raw NSE and BSE EOD files, preserving original bytes and hashes. The 2026 official exchange calendar is in `data/reference/exchange_holidays.csv`; holidays are skipped, the Muhurat special session is explicitly attempted, and unverified missing weekdays remain UNKNOWN.
+2. `scripts/build_verified_reference_data.py` builds an effective-dated NSE/BSE Main Board security master and a calendar containing OPEN, SPECIAL_OPEN, HOLIDAY and unresolved UNKNOWN dates.
+3. `scripts/build_verified_security_price_store.py` maps EOD rows to that master only by exact exchange security code, with ISIN conflict checking, or by exact ISIN only when the exchange code is absent. Symbol-only matches are quarantined. Raw exchange prices are explicitly UNADJUSTED; no corporate-action adjustment is inferred.
+4. `scripts/build_verified_classifications.py` validates active BSE code+ISIN pairs against the official BSE active-scrip API and obtains the four-level BSE company classification. It creates verified company-sector/industry rows and a separate sector-index crosswalk. Only direct, verified sector-index matches are used for Phase 4 ranking; approximate mappings remain provisional and are listed separately.
+
+The canonical price store is `data/normalized/security_prices.parquet`. The fundamental input template is `data/reference/fundamental_observations_template.csv`; every observation must state publication date, source, currency/unit and standalone or consolidated basis. The blank security-master and classification templates are examples only; generated verified files are separate and are never inferred from blank templates.
+
+The feature-branch EOD workflow retains raw files, Parquet and manifests as a 90-day Actions artifact. It commits only compact reference and dashboard-ready CSV snapshots to `codex/five-stage-v1`, so the HTML dashboards can read the feature-branch data without committing the large raw price store. It does not merge to `main`, deploy or sync Google Sheets.
+
+The system fails closed when either exchange is missing, when calendar dates remain unresolved, or when identity matching is ambiguous. Index-constituent breadth and concentration still require a verified effective-dated index-membership feed. Point-in-time financial observations also remain an input dependency; Phase 5 scoring is not considered populated until official results are loaded and publication dates verified.
 
 Missing data is shown as unavailable rather than fabricated. A successful synthetic test validates calculation logic, not real-market data coverage.
 
@@ -61,12 +72,17 @@ python scripts/operational_readiness.py --report reports/operational_readiness.j
 Run the calculation modules when their required inputs are present:
 
 ```bash
+python scripts/backfill_eod_parquet.py --start 2026-01-01 --end 2026-12-10
+python scripts/build_verified_reference_data.py
+python scripts/build_verified_security_price_store.py
+python scripts/build_verified_classifications.py
+python scripts/operational_readiness.py --report reports/operational_readiness.json
 python scripts/market_environment.py
+python scripts/sector_rotation.py
 python scripts/sector_rotation_history.py
 python scripts/sector_participation.py
 python scripts/sector_rotation_v2.py
-# After the official EOD Parquet and verified security master are available:
-python scripts/build_verified_security_price_store.py
+# Run Phase 4 only when readiness permits:
 python scripts/stock_discovery.py
 python scripts/fundamentals.py
 python scripts/research_alerts.py
