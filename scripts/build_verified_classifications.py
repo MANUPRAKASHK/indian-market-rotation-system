@@ -189,7 +189,7 @@ def classify_bse_listing(row):
     code, isin = row["EXCHANGE_SECURITY_CODE"], row["ISIN"]
     try:
         meta, digest = fetch_equity_meta(code)
-        time.sleep(0.35)
+        time.sleep(0.5)
         meta_code = text_value(meta.get("SecurityCode") or meta.get("SCRIP_CD"))
         meta_isin = text_value(meta.get("ISIN") or meta.get("ISIN_NUMBER")).upper()
         if meta_code != code:
