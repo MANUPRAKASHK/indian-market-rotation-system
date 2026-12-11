@@ -55,3 +55,12 @@ def test_bse_udiff_source_uses_same_normalized_contract_without_identity_guessin
  assert r.loc[0,"isin"]=="INE002A01018"
  assert r.loc[0,"price_adjustment_status"]=="UNKNOWN"
 
+def test_legacy_nse_bhavcopy_headers_map_traded_quantity_to_volume():
+ x=pd.DataFrame({"SYMBOL":["ABC"],"SERIES":["EQ"],"DATE1":["10-Dec-2026"],
+                 "OPEN_PRICE":[100],"HIGH_PRICE":[105],"LOW_PRICE":[99],"CLOSE_PRICE":[104],
+                 "PREV_CLOSE":[101],"TTL_TRD_QNTY":[123456],"TURNOVER_LACS":[128.5],
+                 "NO_OF_TRADES":[250]})
+ r=normalize_frame(x,"legacy.csv","legacyhash")
+ assert r.loc[0,"volume"]==123456
+ assert r.loc[0,"close"]==104
+ assert r.loc[0,"validation_status"]=="VALID"
