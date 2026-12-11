@@ -275,11 +275,21 @@ def build_bse_listings(bse_frame, raw, source, source_date):
 
 def build_calendar(manifest):
     rows = []
+    official = manifest.get("official_calendar", [])
+    official_lookup = {}
+    for item in official:
+        exchange = _text(item.get("EXCHANGE")).upper()
+        session_date = pd.to_datetime(item.get("SESSION_DATE"), errors="coerce")
+        if exchange in {"NSE", "BSE"} and pd.notna(session_date):
+            official_lookup[(exchange, session_date.date())] = item
+    actual_sources = set()
     for source in manifest.get("sources", []):
         exchange = _text(source.get("exchange")).upper()
         if exchange not in {"NSE", "BSE"}:
             continue
         if int(source.get("valid_rows", 0) or 0) <= 0:
+            continue
+        if _text(source.get("source_status")) == "DUPLICATE_ARCHIVE_POINTER":
             continue
         date_text = _text(source.get("trade_date_file"))
         parsed = pd.to_datetime(date_text, format="%Y%m%d", errors="coerce")
@@ -289,10 +299,46 @@ def build_calendar(manifest):
         digest = _text(source.get("sha256"))
         if not source_file or not digest:
             continue
+        key = (exchange, parsed.date())
+        official_row = official_lookup.get(key, {})
+        status = "SPECIAL_OPEN" if _text(official_row.get("SESSION_STATUS")).upper() == "SPECIAL_OPEN" else "OPEN"
         rows.append({
             "EXCHANGE": exchange, "SESSION_DATE": parsed.date().isoformat(),
-            "SESSION_STATUS": "OPEN",
-            "SOURCE": f"{source_file}#{digest}", "VERIFICATION_STATUS": "VERIFIED",
+            "SESSION_STATUS": status, "SOURCE": f"{source_file}#{digest}",
+            "VERIFICATION_STATUS": "VERIFIED",
+        })
+        actual_sources.add(key)
+    for key, item in official_lookup.items():
+        exchange, session_date = key
+        status = _text(item.get("SESSION_STATUS")).upper()
+        source = _text(item.get("SOURCE"))
+        if status == "HOLIDAY":
+            rows.append({
+                "EXCHANGE": exchange, "SESSION_DATE": session_date.isoformat(),
+                "SESSION_STATUS": "HOLIDAY", "SOURCE": source,
+                "VERIFICATION_STATUS": "VERIFIED",
+            })
+        elif status == "SPECIAL_OPEN" and key not in actual_sources:
+            rows.append({
+                "EXCHANGE": exchange, "SESSION_DATE": session_date.isoformat(),
+                "SESSION_STATUS": "UNKNOWN", "SOURCE": source,
+                "VERIFICATION_STATUS": "PENDING_VERIFICATION",
+            })
+    for missing in manifest.get("missing_exchange_dates", []):
+        exchange = _text(missing.get("exchange")).upper()
+        session_date = pd.to_datetime(missing.get("date"), errors="coerce")
+        if exchange not in {"NSE", "BSE"} or pd.isna(session_date):
+            continue
+        key = (exchange, session_date.date())
+        if key in official_lookup and _text(official_lookup[key].get("SESSION_STATUS")).upper() == "HOLIDAY":
+            continue
+        if key in actual_sources:
+            continue
+        rows.append({
+            "EXCHANGE": exchange, "SESSION_DATE": session_date.date().isoformat(),
+            "SESSION_STATUS": "UNKNOWN", "SOURCE": _text(missing.get("source")) or
+                _text(missing.get("source_file")) or "NO VERIFIED EXCHANGE EOD FILE FOR REQUESTED DATE",
+            "VERIFICATION_STATUS": "PENDING_VERIFICATION",
         })
     calendar = pd.DataFrame(rows, columns=CALENDAR_COLUMNS)
     if not calendar.empty:
