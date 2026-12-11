@@ -113,8 +113,8 @@ def calculate_fundamentals(observations, as_of_dates=None, classifications=None)
         raise ValueError("Unsupported fundamental VERIFICATION_STATUS")
     data = data.dropna(subset=["SECURITY_ID", "PERIOD_END", "PUBLICATION_DATE"])
     data["CONSOLIDATION_BASIS"] = data["CONSOLIDATION_BASIS"].astype(str).str.upper().str.strip()
-    if data["CONSOLIDATION_BASIS"].isin(["", "NAN", "NONE"]).any():
-        raise ValueError("Fundamental observations require an explicit consolidation basis")
+    if not data["CONSOLIDATION_BASIS"].isin(["STANDALONE", "CONSOLIDATED"]).all():
+        raise ValueError("CONSOLIDATION_BASIS must be STANDALONE or CONSOLIDATED")
     data["CURRENCY_UNIT"] = data["CURRENCY_UNIT"].astype(str).str.strip()
     if data["CURRENCY_UNIT"].isin(["", "nan", "None"]).any():
         raise ValueError("Fundamental observations require an explicit currency/unit")
