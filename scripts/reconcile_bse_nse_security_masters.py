@@ -20,6 +20,7 @@ import requests
 BSE_URL = "https://www.bseindia.com/downloads/Help/file/scrip.zip"
 NSE_URL = "https://nsearchives.nseindia.com/content/cm/NSE_CM_security_{DDMMYYYY}.csv.gz"
 SME_SERIES = {"M", "MT", "MS", "TS"}
+NSE_SME_SERIES = {"SM", "ST", "SZ", "SO"}
 ISIN_RE = re.compile(r"INE[A-Z0-9]{9}$")
 ALIASES = {
     "CODE": {"CODE", "FININSTRMID", "SCRIPCODE", "SCRIP_CODE", "SECURITY_CODE"},
@@ -37,7 +38,7 @@ ALIASES = {
     "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRMTP"},
 }
 REQUIRED_BSE = {"CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE"}
-REQUIRED_NSE = {"SYMBOL", "NAME", "ISIN", "SERIES"}
+REQUIRED_NSE = {"SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE"}
 
 
 def _key(value):
@@ -117,7 +118,10 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
                          bse_source_date="LATEST_IN_ARCHIVE", nse_source_date="UNSPECIFIED"):
     bse = _clean(normalize(bse_frame))
     nse_all = _clean(normalize(nse_frame))
-    nse = nse_all.copy()
+    nse_equity = nse_all["SECURITY_TYPE"].str.upper().isin({"0", "EQ"})
+    nse_sme_series = nse_all["SERIES"].str.upper().isin(NSE_SME_SERIES)
+    nse_mainboard = nse_all[nse_equity & ~nse_sme_series & nse_all["SERIES"].ne("")].copy()
+    nse = nse_mainboard.copy()
     bse["VALID_CODE"] = bse["CODE"].str.fullmatch(r"\d+").fillna(False)
     bse["VALID_ISIN"] = bse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)
     bse["IS_EQ"] = bse["SECURITY_TYPE"].eq("EQ")
@@ -183,12 +187,17 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "nse_financial_instrument_type_counts": nse_all["FINANCIAL_INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_instrument_type_counts": nse_all["INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_series_counts": nse_all["SERIES"].value_counts().head(30).to_dict(),
+        "nse_all_reference_rows": int(len(nse_all)),
+        "nse_equity_instrument_rows_sctytp_0": int(nse_equity.sum()),
+        "nse_sme_series_rows_sm_st_sz_so": int((nse_equity & nse_sme_series).sum()),
+        "nse_mainboard_equity_reference_rows": int(len(nse_mainboard)),
+        "nse_rows_with_valid_isin": int(nse["ISIN"].str.fullmatch(ISIN_RE).fillna(False).sum()),
         "nse_rows": int(len(nse)), "nse_unique_isins": int(nse["ISIN"].nunique()),
         "isin_matched_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("ISIN_MATCHED_TO_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "bse_only_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "ambiguous_candidates": int(reconciled["RECONCILIATION_STATUS"].str.startswith("AMBIGUOUS").sum()) if not reconciled.empty else 0,
         "nse_duplicate_isin_groups": int(sum(v > 1 for v in nse_counts.values())),
-        "classification_note": "Candidate/reconciliation only. No SECURITY_ID or LISTING_ID assigned; no listing marked VERIFIED.",
+        "classification_note": "NSE filter: SctyTp 0 (equities) and exclude SME series SM/ST/SZ/SO. BSE filter: SctyTpFlg EQ and exclude M/MT/MS/TS candidates. These are screening candidates only; no SECURITY_ID or LISTING_ID assigned and no listing marked VERIFIED.",
     }
     return reconciled, quarantine, summary
 
