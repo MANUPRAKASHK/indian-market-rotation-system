@@ -28,7 +28,9 @@ def read_source(path: Path):
    with z.open(member) as f: return pd.read_csv(f),member
  return pd.read_csv(path),path.name
 
-def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha256="NOT AVAILABLE"):
+def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha256="NOT AVAILABLE", exchange="NSE"):
+ exchange=str(exchange).strip().upper()
+ if exchange not in {"NSE","BSE"}: raise ValueError("exchange must be NSE or BSE")
  lookup={str(c).strip().lower():c for c in raw.columns}; selected={}
  for target,aliases in ALIASES.items():
   for alias in aliases:
@@ -49,7 +51,7 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  for c in ["symbol","series"]: out[c]=out[c].astype("string").str.strip().str.upper()
  if "instrument_code" in out: out["instrument_code"]=out["instrument_code"].astype("string").str.strip()
  if "isin" in out: out["isin"]=out["isin"].astype("string").str.strip().str.upper()
- out["exchange"]="NSE"
+ out["exchange"]=exchange
  out["price_adjustment_status"]="UNKNOWN"
  for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
   if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
@@ -80,10 +82,11 @@ def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument("source",type=Path,help="Downloaded NSE UDiFF CSV or ZIP")
  p.add_argument("--out",type=Path,default=Path("data/processed/nse_cm_eod.parquet"))
+ p.add_argument("--exchange",choices=["NSE","BSE"],default="NSE",help="Exchange represented by the source file")
  a=p.parse_args()
  if not a.source.exists(): p.error(f"Source file not found: {a.source}")
  digest=hashlib.sha256(a.source.read_bytes()).hexdigest()
- raw,member=read_source(a.source); out=normalize_frame(raw,member,digest)
+ raw,member=read_source(a.source); out=normalize_frame(raw,member,digest,a.exchange)
  a.out.parent.mkdir(parents=True,exist_ok=True); out.to_parquet(a.out,index=False)
  print(f"Source SHA-256: {digest}\nInput rows: {len(raw)}\nOutput rows: {len(out)}")
  print(f"Valid rows: {(out.validation_status=='VALID').sum()}\nReview rows: {(out.validation_status=='REVIEW').sum()}\nOutput: {a.out}")
