@@ -70,8 +70,10 @@ def _clean_prices(prices):
         p[col] = pd.to_numeric(p[col], errors="coerce")
     for col in ("EXCHANGE", "LISTING_SEGMENT", "VERIFICATION_STATUS", "PRICE_ADJUSTMENT_STATUS"):
         p[col] = p[col].astype("string").str.strip().str.upper()
+    # V1 universe is NSE + BSE Main Board only. SME records may exist in
+    # source archives but must never enter stock discovery or its rankings.
     p = p[(p["VERIFICATION_STATUS"].eq("VERIFIED")) & p["CLOSE"].gt(0) &
-          p["EXCHANGE"].isin(["NSE", "BSE"]) & p["LISTING_SEGMENT"].isin(["MAIN_BOARD", "SME"])]
+          p["EXCHANGE"].isin(["NSE", "BSE"]) & p["LISTING_SEGMENT"].eq("MAIN_BOARD")]
     p = p.dropna(subset=["TRADE_DATE", "SECURITY_ID", "LISTING_ID"])
     if p.duplicated(["TRADE_DATE", "LISTING_ID"], keep=False).any():
         raise ValueError("Duplicate TRADE_DATE/LISTING_ID price rows")
