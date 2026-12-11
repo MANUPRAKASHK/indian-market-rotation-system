@@ -434,6 +434,10 @@ def test_bse_nse_security_master_reconciliation_matches_only_unique_isin():
          "SctySrs": "EQ", "SctyTp": "0", "SctyStsNrmlMkt": "A"},
         {"TckrSymb": "CCC", "FinInstrmNm": "C Limited", "ISIN": "INE333A01033",
          "SctySrs": "EQ", "SctyTp": "0", "SctyStsNrmlMkt": "A"},
+        {"TckrSymb": "AAA_SME", "FinInstrmNm": "A SME", "ISIN": "INE000A01000",
+         "SctySrs": "SM", "SctyTp": "0"},
+        {"TckrSymb": "AAA_DEBT", "FinInstrmNm": "A Debt", "ISIN": "INE000A01000",
+         "SctySrs": "EQ", "SctyTp": "2"},
     ])
     matched, quarantine, summary = build_reconciliation(
         bse, nse, "SCRIP/BSE_EQ_SCRIP_10122026.csv", list(nse.columns)
