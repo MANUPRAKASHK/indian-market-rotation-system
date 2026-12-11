@@ -172,3 +172,26 @@ Sources:
 - Security type field definition (MII standard field description): `SctyTpFlg` values 0–4 distinguish equities, preference shares, debentures, warrants and miscellaneous instruments.
 
 This remains a current-snapshot candidate screen. It does not establish the full historical period during which a listing belonged to SME or Main Board; listing migrations require effective-dated evidence.
+
+
+### Live BSE–NSE reconciliation result (run 11 Dec 2026)
+
+The revised workflow successfully downloaded and parsed both exchange reference files and generated review-only artifacts:
+
+- BSE SCRIP.ZIP member: `SCRIP/BSE_EQ_SCRIP_10122026.csv` (10-Dec-2026 snapshot).
+- NSE CM-MII Security File: `NSE_CM_security_04122026.csv.gz` (04-Dec-2026 snapshot).
+- BSE master: 21,253 rows; 7,152 EQ records; 6,499 current Main Board candidates after the conservative BSE SME-series screen; 597 SME-series candidates held out; 56 equity rows with missing/invalid ISIN quarantined.
+- BSE candidate ISIN duplicate groups: 520. The corresponding 1,192 rows remain ambiguous and are not linked to an underlying SECURITY_ID. Sample duplicate groups show pairs of distinct BSE scrip codes for the same ISIN (for example, symbols with and without a trailing #); the current source does not provide enough verified effective-date evidence to choose one. Both rows remain in the candidate report with `AMBIGUOUS_DUPLICATE_BSE_ISIN`.
+- NSE master: 38,671 total records; 23,018 `SctyTp=0` equity records; 1,858 NSE SME-series rows held out; 7,583 records in the Main Board primary-series screen (EQ/BE/BZ and partly-paid E@/X@ patterns); 7,378 with valid ISIN; 3,755 unique ISINs.
+- NSE multiple series rows for the same symbol/name/ISIN are collapsed to one ISIN identity for reconciliation. If one ISIN maps to multiple distinct NSE symbol/name identities, it remains ambiguous.
+- BSE candidate outcomes: 2,312 unique ISIN matches to the NSE Main Board reference, 2,995 BSE candidates not found in the NSE reference snapshot, and 1,192 ambiguous BSE duplicate-ISIN rows. These three groups total 6,499.
+
+**Interpretation:** 2,312 is a cross-reference candidate count, not a verified dual-listed-security count. The 2,995 not-found records may include BSE-exclusive listings, stale/delisted records, or timing differences between the 04-Dec NSE and 10-Dec BSE snapshots; they are not automatically confirmed BSE-exclusive listings. The 1,192 ambiguous rows must remain unresolved until authoritative BSE listing evidence distinguishes the duplicate scrip codes. BSE listing/removal date and normal-market status fields were blank in the observed BSE master for the reviewed examples; the separate BSE master status field is retained as raw evidence, not treated as sufficient proof of active listing.
+
+All reconciliation rows remain `PENDING_VERIFICATION`; all `SECURITY_ID`, `BSE_LISTING_ID` and `NSE_LISTING_ID` fields remain blank. No security master was populated, no prices were imported, and no source files were committed. The workflow artifact contains:
+- `bse_main_board_candidates_nse_isin_reconciliation.csv`
+- `bse_security_master_quarantine.csv`
+- `reconciliation_summary.json`
+
+Successful workflow: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48731088704
+Artifact expires after 14 days: 25-Dec-2026.
