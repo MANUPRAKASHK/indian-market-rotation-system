@@ -73,6 +73,8 @@ def ingest_folder(raw_root: Path = RAW_ROOT, output: Path = OUTPUT):
     ).reset_index(drop=True)
 
     output.parent.mkdir(parents=True, exist_ok=True)
+    summary_path = output.with_name("eod_validation_summary.csv")
+    manifest_path = output.with_name("eod_manifest.json")
     prices.to_parquet(output, index=False)
     summary = (
         prices.groupby(["exchange", "trade_date", "validation_status"], dropna=False)
