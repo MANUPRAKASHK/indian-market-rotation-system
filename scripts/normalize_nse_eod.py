@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 ALIASES = {
- "trade_date":["TradDt","TRADE_DATE","DATE1","Date"], "symbol":["TckrSymb","SYMBOL","Symbol"],
+ "trade_date":["TradDt","TRADE_DATE","DATE1","Date"], "instrument_code":["FinInstrmId","FININSTRMID","INSTRUMENT_CODE"], "symbol":["TckrSymb","SYMBOL","Symbol"],
  "series":["SctySrs","SERIES","Series"], "isin":["ISIN","ISINCode","ISIN_CODE"],
  "open":["OpnPric","OPEN_PRICE","Open Price","OPEN"], "high":["HghPric","HIGH_PRICE","High Price","HIGH"],
  "low":["LwPric","LOW_PRICE","Low Price","LOW"], "close":["ClsPric","CLOSE_PRICE","Close Price","CLOSE"],
@@ -47,6 +47,10 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
   parsed_dates.loc[~iso_mask]=pd.to_datetime(date_text.loc[~iso_mask],errors="coerce",dayfirst=True,format="mixed")
  out["trade_date"]=parsed_dates.dt.date
  for c in ["symbol","series"]: out[c]=out[c].astype("string").str.strip().str.upper()
+ if "instrument_code" in out: out["instrument_code"]=out["instrument_code"].astype("string").str.strip()
+ if "isin" in out: out["isin"]=out["isin"].astype("string").str.strip().str.upper()
+ out["exchange"]="NSE"
+ out["price_adjustment_status"]="UNKNOWN"
  for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
   if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
  out["source_file"]=source_file; out["source_sha256"]=source_sha256
@@ -61,9 +65,15 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
   out["data_status"]="AVAILABLE"
   out.loc[out["isin"].isna()|out["isin"].astype("string").str.strip().eq(""),"data_status"]="PENDING VERIFICATION"
  else: out["data_status"]="NOT AVAILABLE"
- dup=out.duplicated(["trade_date","symbol","series"],keep=False)
- out.loc[dup,"validation_status"]="REVIEW"
- out=out.drop_duplicates(["trade_date","symbol","series"],keep="last")
+ if "instrument_code" in out and out["instrument_code"].notna().any():
+  duplicate_key=out["instrument_code"].where(out["instrument_code"].notna() & out["instrument_code"].ne(""), out["symbol"]+"|"+out["series"])
+  dup=pd.DataFrame({"trade_date":out["trade_date"],"identity":duplicate_key}).duplicated(["trade_date","identity"],keep=False)
+  out.loc[dup,"validation_status"]="REVIEW"
+  out=out.assign(_duplicate_identity=duplicate_key).drop_duplicates(["trade_date","_duplicate_identity"],keep="last").drop(columns="_duplicate_identity")
+ else:
+  dup=out.duplicated(["trade_date","symbol","series"],keep=False)
+  out.loc[dup,"validation_status"]="REVIEW"
+  out=out.drop_duplicates(["trade_date","symbol","series"],keep="last")
  return out.sort_values(["trade_date","symbol","series"],na_position="last").reset_index(drop=True)
 
 def main():
