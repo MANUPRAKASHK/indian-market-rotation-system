@@ -22,8 +22,10 @@ nse_main_board:
   status: source_identified_schema_and_live_archive_validation_pending
 
 bse_main_board:
-  daily_eod_report: Equity Bhav Copy
+  daily_eod_report: Equity CM UDiFF Bhavcopy
+  candidate_daily_bhavcopy_url_template: https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{YYYYMMDD}_F_0000.CSV
   report_page: https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
+  live_endpoint_validation: pending_feature_branch_workflow
   historical_per_security_page: https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
   regulatory_source_directory: https://www.sebi.gov.in/curation/equity_cash_market.html
   security_identity: BSE security code with ISIN cross-check
