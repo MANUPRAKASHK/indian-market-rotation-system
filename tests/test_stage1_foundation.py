@@ -68,7 +68,7 @@ def test_udiff_nse_and_legacy_bse_headers_normalize_without_symbol_inference(tmp
     assert prices.iloc[0]["VOLUME"] == 100
 
     bse = tmp_path / "bse.csv"
-    pd.DataFrame([{"DATE": "2026-01-02", "SC_CODE": "500001", "ISIN_CODE": "INE000A01000",
+    pd.DataFrame([{"TRADING_DATE": "2026-01-02", "SC_CODE": "500001", "ISIN_CODE": "INE000A01000",
                    "OPEN": 9, "HIGH": 11, "LOW": 8, "CLOSE": 10, "NO_OF_SHRS": 200}]).to_csv(bse, index=False)
     prices, rejected, _ = import_price_files([bse], "BSE", security_master())
     assert rejected.empty
