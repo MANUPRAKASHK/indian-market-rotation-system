@@ -54,6 +54,7 @@ def _base(root, *, with_prices=False, with_master=False, with_calendar=False, wi
         pd.DataFrame([{
             "SECURITY_ID": "S1", "PERIOD_END": "2025-03-31", "PERIOD_TYPE": "FY",
             "PUBLICATION_DATE": "2025-05-01", "SOURCE": "synthetic-test",
+            "CURRENCY_UNIT": "INR_CRORE", "CONSOLIDATION_BASIS": "CONSOLIDATED",
             "VERIFICATION_STATUS": "VERIFIED"
         }]).to_csv(data / "reference" / "fundamental_observations.csv", index=False)
     return dates
