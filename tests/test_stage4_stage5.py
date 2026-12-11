@@ -95,12 +95,12 @@ def test_scorecard_keeps_partial_scores_unranked():
 def test_fundamentals_use_only_published_verified_observations_as_of_date():
     data = pd.DataFrame([
         {"SECURITY_ID": "S1", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q", "PUBLICATION_DATE": "2026-02-15",
-         "SOURCE": "filing", "VERIFICATION_STATUS": "VERIFIED", "REVENUE_GROWTH_PCT": 12,
+         "SOURCE": "filing", "CURRENCY_UNIT": "INR_CRORE", "CONSOLIDATION_BASIS": "CONSOLIDATED", "VERIFICATION_STATUS": "VERIFIED", "REVENUE_GROWTH_PCT": 12,
          "NET_PROFIT_GROWTH_PCT": 15, "OPERATING_MARGIN_PCT": 12, "NET_PROFIT": 10,
          "CFO": 12, "FCF": 3, "DEBT_TO_EQUITY": .4, "ROE_PCT": 16, "ROCE_PCT": 18,
          "CAPEX_GROWTH_PCT": 15, "ORDER_BOOK_GROWTH_PCT": 11},
         {"SECURITY_ID": "S1", "PERIOD_END": "2026-03-31", "PERIOD_TYPE": "Q", "PUBLICATION_DATE": "2026-05-20",
-         "SOURCE": "filing", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "REVENUE_GROWTH_PCT": 99},
+         "SOURCE": "filing", "CURRENCY_UNIT": "INR_CRORE", "CONSOLIDATION_BASIS": "CONSOLIDATED", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "REVENUE_GROWTH_PCT": 99},
     ])
     result = calculate_fundamentals(data, ["2026-01-31", "2026-03-01", "2026-06-01"])
     assert result["AS_OF_DATE"].tolist() == ["2026-03-01", "2026-06-01"]
@@ -125,7 +125,7 @@ def test_alerts_include_only_fresh_crossovers_and_verified_company_events():
                             "CONSECUTIVE_PERIODS_ABOVE_ZERO": 1}])
     events = pd.DataFrame([
         {"SECURITY_ID": "S1", "EVENT_TYPE": "ORDER", "ANNOUNCEMENT_DATE": "2026-01-01",
-         "SOURCE": "filing", "VERIFICATION_STATUS": "VERIFIED", "DETAILS": "new verified order"},
+         "SOURCE": "filing", "CURRENCY_UNIT": "INR_CRORE", "CONSOLIDATION_BASIS": "CONSOLIDATED", "VERIFICATION_STATUS": "VERIFIED", "DETAILS": "new verified order"},
         {"SECURITY_ID": "S2", "EVENT_TYPE": "CAPEX", "ANNOUNCEMENT_DATE": "2026-01-01",
          "SOURCE": "unverified", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "DETAILS": "unverified"},
     ])
