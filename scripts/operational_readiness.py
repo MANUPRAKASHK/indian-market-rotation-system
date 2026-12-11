@@ -33,7 +33,7 @@ CALENDAR_REQUIRED = {
 }
 FUNDAMENTAL_REQUIRED = {
     "SECURITY_ID", "PERIOD_END", "PERIOD_TYPE", "PUBLICATION_DATE",
-    "SOURCE", "VERIFICATION_STATUS",
+    "SOURCE", "VERIFICATION_STATUS", "CURRENCY_UNIT", "CONSOLIDATION_BASIS",
 }
 
 
@@ -309,6 +309,12 @@ def evaluate_readiness(root=ROOT):
             if missing:
                 raise ValueError("missing columns: " + ", ".join(sorted(missing)))
             fundamentals["VERIFICATION_STATUS"] = fundamentals["VERIFICATION_STATUS"].str.strip().str.upper()
+            fundamentals["CONSOLIDATION_BASIS"] = fundamentals["CONSOLIDATION_BASIS"].str.strip().str.upper()
+            fundamentals["CURRENCY_UNIT"] = fundamentals["CURRENCY_UNIT"].str.strip()
+            if not fundamentals["CONSOLIDATION_BASIS"].isin(["STANDALONE", "CONSOLIDATED"]).all():
+                raise ValueError("CONSOLIDATION_BASIS must be STANDALONE or CONSOLIDATED")
+            if fundamentals["CURRENCY_UNIT"].eq("").any():
+                raise ValueError("CURRENCY_UNIT must be populated for every observation")
             fundamentals = fundamentals[
                 fundamentals["VERIFICATION_STATUS"].eq("VERIFIED") &
                 fundamentals["SOURCE"].str.strip().ne("")
