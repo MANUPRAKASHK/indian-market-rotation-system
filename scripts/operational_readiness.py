@@ -329,11 +329,19 @@ def evaluate_readiness(root=ROOT):
     if index_ok and index_sessions < 22:
         checks.append(_check("stage3_minimum_history", "FAIL",
                              f"Only {index_sessions} Nifty 500 sessions; at least 22 are required to calculate one 21-session RS window"))
-    stage4_ready = stage3_ready and master_ok and calendar_ok and price_ok
-    stage5_ready = fundamental_ok and stage3_ready and bool(main_board_master_exchanges)
+    both_exchange_master = main_board_master_exchanges == {"NSE", "BSE"}
+    both_exchange_prices = main_board_price_exchanges == {"NSE", "BSE"}
+    stage4_ready = (stage3_ready and master_ok and calendar_ok and price_ok and
+                    both_exchange_master and both_exchange_prices)
+    stage5_ready = (fundamental_ok and stage3_ready and master_ok and calendar_ok and price_ok and
+                    both_exchange_master and both_exchange_prices)
     alerts_ready = stage4_ready
     if not master_ok:
         checks.append(_check("stage4_dependencies", "WARNING", "Stage 4 is skipped until verified security master rows are supplied"))
+    if master_ok and not both_exchange_master:
+        checks.append(_check("both_exchange_master", "WARNING", "NSE and BSE Main Board verified listings are both required for the complete V1 universe"))
+    if price_ok and not both_exchange_prices:
+        checks.append(_check("both_exchange_prices", "WARNING", "NSE and BSE Main Board verified price history are both required for Phase 4"))
     if not calendar_ok:
         checks.append(_check("stage4_calendar_dependency", "WARNING", "Stage 4 is skipped until verified NSE and BSE calendars are supplied"))
     if not price_ok:
