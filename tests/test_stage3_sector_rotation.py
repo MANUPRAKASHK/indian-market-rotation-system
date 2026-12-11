@@ -144,10 +144,10 @@ def make_participation_inputs(days=220):
     return dates, pd.DataFrame(price_rows), pd.DataFrame(member_rows), calendar
 
 
-def test_dma_and_top_five_use_verified_listing_history_and_keep_segments_separate():
+def test_dma_and_top_five_use_only_verified_main_board_listings():
     dates, prices, members, calendar = make_participation_inputs()
     result = calculate_participation(prices, members, calendar, [dates[-1]])
-    assert set(result["LISTING_SEGMENT"]) == {"MAIN_BOARD", "SME"}
+    assert set(result["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
     assert result["VERIFIED_CONSTITUENT_COUNT"].eq(1).all()
     assert result["ABOVE_20DMA_PCT"].eq(100).all()
     assert result["ABOVE_50DMA_PCT"].eq(100).all()
@@ -158,13 +158,13 @@ def test_dma_and_top_five_use_verified_listing_history_and_keep_segments_separat
 
 def test_missing_scheduled_close_is_partial_and_never_forward_filled():
     dates, prices, members, calendar = make_participation_inputs()
-    prices = prices[~(prices["LISTING_ID"].eq("L2") & prices["DATE"].eq(dates[-5]))]
+    prices = prices[~(prices["LISTING_ID"].eq("L1") & prices["DATE"].eq(dates[-5]))]
     result = calculate_participation(prices, members, calendar, [dates[-1]])
-    sme = result[result["LISTING_SEGMENT"].eq("SME")].iloc[0]
-    assert sme["ELIGIBLE_20DMA_COUNT"] == 0
-    assert pd.isna(sme["ABOVE_20DMA_PCT"])
-    assert sme["BREADTH_20DMA_STATUS"] == "NOT AVAILABLE"
-    assert sme["LEADERSHIP_STATUS"] == "NOT AVAILABLE"
+    main = result[result["LISTING_SEGMENT"].eq("MAIN_BOARD")].iloc[0]
+    assert main["ELIGIBLE_20DMA_COUNT"] == 0
+    assert pd.isna(main["ABOVE_20DMA_PCT"])
+    assert main["BREADTH_20DMA_STATUS"] == "NOT AVAILABLE"
+    assert main["LEADERSHIP_STATUS"] == "NOT AVAILABLE"
 
 
 def test_mixed_price_adjustment_basis_is_not_used_for_breadth_or_leadership():
@@ -227,3 +227,10 @@ def test_historical_calculation_is_deterministic_across_repeated_runs():
     first = calculate_history(master)
     second = calculate_history(master)
     pd.testing.assert_frame_equal(first, second)
+
+
+def test_sme_prices_and_memberships_are_excluded_from_main_board_breadth():
+    dates, prices, members, calendar = make_participation_inputs()
+    result = calculate_participation(prices, members, calendar, [dates[-1]])
+    assert set(result["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
+    assert set(result["LISTING_ID"]) == {"L1"}
