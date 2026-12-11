@@ -50,8 +50,10 @@ def score_record(row):
               _bounded_score(metric("NET_PROFIT_GROWTH_PCT"), [(0, 50), (10, 100)])]
     growth = [x for x in growth if pd.notna(x)]
     component["GROWTH"] = sum(growth) / len(growth) if growth else pd.NA
+    net_profit = metric("NET_PROFIT")
+    net_profit_score = (100 if net_profit > 0 else 0) if pd.notna(net_profit) else pd.NA
     profitability = [_bounded_score(metric("OPERATING_MARGIN_PCT"), [(0, 50), (10, 100)]),
-                     _bounded_score(metric("NET_PROFIT"), [(0, 100)])]
+                     net_profit_score]
     profitability = [x for x in profitability if pd.notna(x)]
     component["PROFITABILITY"] = sum(profitability) / len(profitability) if profitability else pd.NA
     cash = [100 if metric("CFO") > 0 else 0 if pd.notna(metric("CFO")) else pd.NA,
