@@ -19,7 +19,7 @@ nse_main_board:
   historical_archive_page: https://www.nseindia.in/static/resources/historical-reports-capital-market-daily-monthly-archives
   automated_download: pending_terms_and_endpoint_validation
   importer: scripts/data_foundation.py
-  status: official_daily_mii_security_file_identified_live_download_validation_pending
+  status: official_daily_mii_security_file_download_and_schema_validated_reconciliation_run_success
 
 bse_main_board:
   daily_eod_report: Equity CM UDiFF Bhavcopy
@@ -36,7 +36,7 @@ bse_main_board:
   automated_download: disabled_pending_endpoint_terms_and_schema_validation
   historical_bulk_access: access_and_licence_review_required
   importer: scripts/data_foundation.py
-  status: bhavcopy_and_scrip_master_source_validated_candidate_reconciliation_in_progress
+  status: bhavcopy_and_scrip_master_validated_candidate_reconciliation_completed_identity_review_pending
 
 normalization:
   output: data/normalized/security_prices.parquet
