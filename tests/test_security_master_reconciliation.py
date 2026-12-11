@@ -110,3 +110,58 @@ def test_nse_isin_present_but_candidate_codes_absent_is_not_guessed():
 def test_nse_wrong_bhavcopy_date_is_rejected():
     with pytest.raises(ValueError, match="date mismatch"):
         validate_nse(nse_candidates(), nse_daily(), "20261211")
+
+
+from scripts.validate_nse_candidate_lookback import validate_lookback
+
+
+def lookback_candidates():
+    details = [
+        {"CODE": "1330", "SYMBOL": "HDFC", "NAME": "HDFC LTD", "SERIES": "EQ"},
+        {"CODE": "4611", "SYMBOL": "HDFC", "NAME": "HDFC LTD-DEPO", "SERIES": "BE"},
+    ]
+    return pd.DataFrame([
+        {"BSE_SCRIP_CODE": "500001", "ISIN": "INE001A01036",
+         "NSE_MATCH_COUNT": "2", "NSE_IDENTITY_CANDIDATES_JSON": json.dumps(details)},
+        {"BSE_SCRIP_CODE": "500002", "ISIN": "INE002A01018",
+         "NSE_MATCH_COUNT": "2", "NSE_IDENTITY_CANDIDATES_JSON": json.dumps(details)},
+        {"BSE_SCRIP_CODE": "500003", "ISIN": "INE002A01018",
+         "NSE_MATCH_COUNT": "2", "NSE_IDENTITY_CANDIDATES_JSON": json.dumps(details)},
+    ])
+
+
+def lookback_day(code, isin="INE001A01036", date="2026-12-10"):
+    return pd.DataFrame([{
+        "TradDt": date, "FinInstrmId": code, "ISIN": isin, "ClsPric": "100"
+    }])
+
+
+def test_lookback_observes_one_candidate_code_and_excludes_bse_duplicate_groups():
+    candidates = lookback_candidates()
+    daily = {
+        "20261209": lookback_day("1330", date="2026-12-09"),
+        "20261210": lookback_day("1330"),
+    }
+    result, summary = validate_lookback(candidates, daily)
+    assert len(result) == 1
+    assert result.iloc[0]["NSE_CODES_OBSERVED"] == "1330"
+    assert result.iloc[0]["NSE_IDENTITY_LOOKBACK_STATUS"] == "ONE_NSE_CANDIDATE_CODE_OBSERVED_IN_LOOKBACK"
+    assert summary["ambiguous_nse_candidate_rows"] == 1
+
+
+def test_lookback_keeps_multiple_codes_observed_on_different_days():
+    candidates = lookback_candidates().iloc[:1]
+    daily = {
+        "20261209": lookback_day("1330", date="2026-12-09"),
+        "20261210": lookback_day("4611"),
+    }
+    result, _ = validate_lookback(candidates, daily)
+    assert result.iloc[0]["NSE_CODES_OBSERVED"] == "1330|4611"
+    assert result.iloc[0]["NSE_IDENTITY_LOOKBACK_STATUS"] == "MULTIPLE_NSE_CANDIDATE_CODES_OBSERVED_IN_LOOKBACK"
+
+
+def test_lookback_does_not_guess_when_no_candidate_code_appears():
+    candidates = lookback_candidates().iloc[:1]
+    daily = {"20261210": lookback_day("9999")}
+    result, _ = validate_lookback(candidates, daily)
+    assert result.iloc[0]["NSE_IDENTITY_LOOKBACK_STATUS"] == "NO_NSE_CANDIDATE_CODE_OBSERVED_IN_LOOKBACK"
