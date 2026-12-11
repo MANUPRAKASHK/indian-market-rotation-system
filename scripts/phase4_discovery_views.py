@@ -147,15 +147,28 @@ def build_sector_led_view(daily, sector_history, benchmark_mapping, security_mas
     return out.reindex(columns=columns)
 
 
-def build_zero_crossover_view(weekly, monthly, daily):
+def build_zero_crossover_view(weekly, monthly, daily, security_master=None):
     columns = ["FREQUENCY", "CROSSOVER_DATE", "PERIOD_START", "PERIOD_END",
-               "SECURITY_ID", "LISTING_ID", "SYMBOL", "EXCHANGE", "LISTING_SEGMENT",
+               "SECURITY_ID", "LISTING_ID", "COMPANY_NAME", "SYMBOL", "EXCHANGE", "LISTING_SEGMENT",
                "SECTOR_ID", "PREVIOUS_PERIOD_RS_PP", "RS_CLOSE_PP", "CURRENT_ABOVE_ZERO",
                "CROSSOVER_DIRECTION", "PERIOD_STATUS"]
     latest_sector = {}
     if not daily.empty and {"LISTING_ID", "SECTOR_ID", "AS_OF_DATE"}.issubset(daily.columns):
         d = daily.sort_values("AS_OF_DATE").drop_duplicates("LISTING_ID", keep="last")
         latest_sector = d.set_index("LISTING_ID")["SECTOR_ID"].to_dict()
+    company_lookup = {}
+    if security_master is not None and not security_master.empty and not daily.empty:
+        master = security_master.copy()
+        master["EFFECTIVE_FROM"] = pd.to_datetime(master["EFFECTIVE_FROM"], errors="coerce")
+        master["EFFECTIVE_TO"] = pd.to_datetime(master["EFFECTIVE_TO"], errors="coerce")
+        master["VERIFICATION_STATUS"] = master["VERIFICATION_STATUS"].astype(str).str.upper().str.strip()
+        as_of = pd.to_datetime(daily["AS_OF_DATE"], errors="coerce").max()
+        master = master[(master["VERIFICATION_STATUS"] == "VERIFIED") &
+                        master["EFFECTIVE_FROM"].le(as_of) &
+                        (master["EFFECTIVE_TO"].isna() | master["EFFECTIVE_TO"].ge(as_of))]
+        if master.duplicated(["SECURITY_ID", "LISTING_ID"]).any():
+            raise ValueError("Multiple active verified company-name records for one listing")
+        company_lookup = master.set_index("LISTING_ID")["COMPANY_NAME"].to_dict()
     rows = []
     for frequency, frame in (("WEEKLY", weekly), ("MONTHLY", monthly)):
         if frame.empty:
@@ -170,6 +183,7 @@ def build_zero_crossover_view(weekly, monthly, daily):
             rows.append({"FREQUENCY": frequency, "CROSSOVER_DATE": r.AS_OF_DATE,
                          "PERIOD_START": r.PERIOD_START, "PERIOD_END": r.PERIOD_END,
                          "SECURITY_ID": r.SECURITY_ID, "LISTING_ID": r.LISTING_ID,
+                         "COMPANY_NAME": company_lookup.get(r.LISTING_ID, r.SYMBOL),
                          "SYMBOL": r.SYMBOL, "EXCHANGE": r.EXCHANGE,
                          "LISTING_SEGMENT": r.LISTING_SEGMENT,
                          "SECTOR_ID": latest_sector.get(r.LISTING_ID, NA),
@@ -181,11 +195,15 @@ def build_zero_crossover_view(weekly, monthly, daily):
     out = pd.DataFrame(rows, columns=columns)
     if not out.empty:
         # Suppress duplicate NSE/BSE listings for a verified common security ID.
+        out["EXCHANGE_LISTINGS"] = out.groupby(
+            ["FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID"]
+        )["EXCHANGE"].transform(lambda values: " / ".join(sorted(set(values), key=lambda x: (x != "NSE", x))))
         out["_EXCHANGE_ORDER"] = out["EXCHANGE"].map({"NSE": 0, "BSE": 1}).fillna(9)
         out = out.sort_values(["CROSSOVER_DATE", "_EXCHANGE_ORDER", "RS_CLOSE_PP"],
                               ascending=[False, True, False])
         out = out.drop_duplicates(["FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID"], keep="first")
-        out = out.drop(columns=["_EXCHANGE_ORDER"]).sort_values(
+        out["EXCHANGE"] = out["EXCHANGE_LISTINGS"]
+        out = out.drop(columns=["_EXCHANGE_ORDER", "EXCHANGE_LISTINGS"]).sort_values(
             ["CROSSOVER_DATE", "FREQUENCY", "RS_CLOSE_PP"], ascending=[False, True, False]
         ).reset_index(drop=True)
     return out
@@ -206,7 +224,7 @@ def main():
     sector_history, mapping = _read(args.sectors), _read(args.benchmark_mapping)
     security_master = _read(args.security_master)
     sector = build_sector_led_view(daily, sector_history, mapping, security_master)
-    cross = build_zero_crossover_view(weekly, monthly, daily)
+    cross = build_zero_crossover_view(weekly, monthly, daily, security_master)
     Path(args.sector_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.cross_out).parent.mkdir(parents=True, exist_ok=True)
     sector.to_csv(args.sector_out, index=False)
