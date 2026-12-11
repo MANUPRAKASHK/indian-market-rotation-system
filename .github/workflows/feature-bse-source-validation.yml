@@ -1,0 +1,58 @@
+name: Feature Branch - Validate BSE Main Board Bhavcopy Source
+
+on:
+  workflow_dispatch:
+    inputs:
+      report_date:
+        description: "BSE report date YYYY-MM-DD (use a completed trading session)"
+        required: true
+        default: "2026-12-10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-bse-source-validation
+  cancel-in-progress: false
+
+jobs:
+  validate-bse-source:
+    if: github.ref == 'refs/heads/codex/five-stage-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate one BSE report without importing data
+        env:
+          REPORT_DATE: ${{ inputs.report_date }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import date
+          d = date.fromisoformat(os.environ["REPORT_DATE"])
+          if (date.today() - d).days < 0:
+              raise SystemExit("report_date cannot be in the future")
+          if (date.today() - d).days > 30:
+              raise SystemExit("This validation workflow is limited to reports from the last 30 calendar days")
+          PY
+          python scripts/validate_bse_bhavcopy_source.py --date "$REPORT_DATE"
+
+      - name: Safety note
+        if: always()
+        run: |
+          echo "This workflow validates one BSE report only."
+          echo "It does not save raw data, import prices, backfill history, deploy, sync Sheets, or merge main."
