@@ -35,14 +35,14 @@ def test_unknown_layout_fails_loudly():
  with pytest.raises(ValueError,match="Missing required fields"):
   normalize_frame(pd.DataFrame({"unknown":[1]}))
 
-def test_preserves_exchange_instrument_token_isin_and_unknown_adjustment_basis():
+def test_preserves_exchange_instrument_token_isin_and_unadjusted_raw_basis():
  x=sample()
  x["FinInstrmId"]=["500325","1234"]
  r=normalize_frame(x)
  assert r.loc[0,"instrument_code"]=="500325"
  assert r.loc[0,"isin"]=="INE002A01018"
  assert set(r["exchange"])=={"NSE"}
- assert set(r["price_adjustment_status"])=={"UNKNOWN"}
+ assert set(r["price_adjustment_status"])=={"UNADJUSTED"}
 
 
 def test_bse_udiff_source_uses_same_normalized_contract_without_identity_guessing():
@@ -53,7 +53,7 @@ def test_bse_udiff_source_uses_same_normalized_contract_without_identity_guessin
  assert r.loc[0,"exchange"]=="BSE"
  assert r.loc[0,"instrument_code"]=="500325"
  assert r.loc[0,"isin"]=="INE002A01018"
- assert r.loc[0,"price_adjustment_status"]=="UNKNOWN"
+ assert r.loc[0,"price_adjustment_status"]=="UNADJUSTED"
 
 def test_legacy_nse_bhavcopy_headers_map_traded_quantity_to_volume():
  x=pd.DataFrame({"SYMBOL":["ABC"],"SERIES":["EQ"],"DATE1":["10-Dec-2026"],
