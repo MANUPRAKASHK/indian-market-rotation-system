@@ -20,8 +20,9 @@ def master_rows():
     return pd.DataFrame([
         {"SECURITY_ID": "S1", "LISTING_ID": "NSE-101", "ISIN": "INE000A01000",
          "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD", "EXCHANGE_SECURITY_CODE": "101",
-         "SYMBOL": "AAA", "SERIES": "EQ", "EFFECTIVE_FROM": "2020-01-01",
-         "EFFECTIVE_TO": "", "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "official"},
+         "SYMBOL": "AAA", "SERIES": "EQ", "COMPANY_NAME": "Alpha Ltd",
+         "EFFECTIVE_FROM": "2020-01-01", "EFFECTIVE_TO": "", "LISTING_STATUS": "ACTIVE",
+         "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "official"},
     ])
 
 
