@@ -61,6 +61,40 @@ def evaluate_readiness(root=ROOT):
     checks = []
     counts = {"NSE": {"MAIN_BOARD": 0, "SME": 0},
               "BSE": {"MAIN_BOARD": 0, "SME": 0}}
+    # Report the existing legacy NSE history explicitly. It is useful data
+    # and must be reused, but it is not silently treated as the verified,
+    # exchange-aware normalized store required by the newer stock screens.
+    legacy_price_rows = 0
+    legacy_price_sessions = 0
+    legacy_price_start = legacy_price_end = None
+    legacy_path = data / "bhav_master.csv"
+    if legacy_path.exists():
+        try:
+            legacy = _read_csv(legacy_path)
+            needed = {"DATE", "SYMBOL", "SERIES", "CLOSE"}
+            missing = needed - set(legacy.columns)
+            if missing:
+                raise ValueError("missing columns: " + ", ".join(sorted(missing)))
+            legacy["DATE"] = pd.to_datetime(legacy["DATE"], errors="coerce")
+            legacy["CLOSE"] = pd.to_numeric(legacy["CLOSE"], errors="coerce")
+            legacy = legacy.dropna(subset=["DATE", "SYMBOL", "SERIES", "CLOSE"])
+            legacy = legacy[legacy["CLOSE"].gt(0)]
+            legacy_price_rows = int(len(legacy))
+            legacy_price_sessions = int(legacy["DATE"].nunique())
+            if not legacy.empty:
+                legacy_price_start = legacy["DATE"].min().date().isoformat()
+                legacy_price_end = legacy["DATE"].max().date().isoformat()
+            checks.append(_check(
+                "legacy_nse_prices", "PASS" if legacy_price_rows else "WARNING",
+                f"{legacy_price_rows} legacy NSE rows across {legacy_price_sessions} dates"
+                + (f" ({legacy_price_start} to {legacy_price_end})" if legacy_price_rows else ""),
+                rows=legacy_price_rows, sessions=legacy_price_sessions,
+                start_date=legacy_price_start, end_date=legacy_price_end,
+            ))
+        except Exception as exc:
+            checks.append(_check("legacy_nse_prices", "WARNING",
+                                 f"Legacy NSE history could not be measured: {exc}"))
+
     index_path = data / "index_master.csv"
     index_ok = False
     index_sessions = 0
@@ -332,6 +366,10 @@ def evaluate_readiness(root=ROOT):
             "research_alerts": bool(alerts_ready),
         },
         "coverage": {
+            "legacy_nse_price_rows": legacy_price_rows,
+            "legacy_nse_sessions": legacy_price_sessions,
+            "legacy_nse_start": legacy_price_start,
+            "legacy_nse_end": legacy_price_end,
             "index_benchmark_sessions": index_sessions,
             "normalized_price_rows": price_rows,
             "normalized_price_start": price_min,
