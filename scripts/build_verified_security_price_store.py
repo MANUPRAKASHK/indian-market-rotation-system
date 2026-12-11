@@ -108,7 +108,8 @@ def reconcile_prices(raw, master, lookup=None):
             elif isin:
                 isin_matches = active_candidates(by_isin.get((exchange, isin), []), trade_date)
                 if not isin_matches:
-                    reason = "NO_VERIFIED_MASTER_MATCH"
+                    reason = ("NO_VERIFIED_MASTER_MATCH_FOR_EXACT_EXCHANGE_CODE"
+                              if code else "NO_VERIFIED_MASTER_MATCH_FOR_EXACT_ISIN")
                 elif len(isin_matches) > 1:
                     reason = "AMBIGUOUS_VERIFIED_MASTER_MATCH"
                 else:
