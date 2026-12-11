@@ -70,12 +70,9 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  if "instrument_code" in out and out["instrument_code"].notna().any():
   duplicate_key=out["instrument_code"].where(out["instrument_code"].notna() & out["instrument_code"].ne(""), out["symbol"]+"|"+out["series"])
   dup=pd.DataFrame({"trade_date":out["trade_date"],"identity":duplicate_key}).duplicated(["trade_date","identity"],keep=False)
-  out.loc[dup,"validation_status"]="REVIEW"
-  out=out.assign(_duplicate_identity=duplicate_key).drop_duplicates(["trade_date","_duplicate_identity"],keep="last").drop(columns="_duplicate_identity")
  else:
   dup=out.duplicated(["trade_date","symbol","series"],keep=False)
-  out.loc[dup,"validation_status"]="REVIEW"
-  out=out.drop_duplicates(["trade_date","symbol","series"],keep="last")
+ out.loc[dup,"validation_status"]="REVIEW"
  return out.sort_values(["trade_date","symbol","series"],na_position="last").reset_index(drop=True)
 
 def main():
