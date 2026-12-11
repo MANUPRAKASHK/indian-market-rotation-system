@@ -158,3 +158,17 @@ A matched ISIN is a cross-reference candidate, not proof of identical underlying
 The workflow uses NSE MII Security File date 04-Dec-2026 by default, while the BSE SCRIP.ZIP snapshot observed in the previous validation was dated 10-Dec-2026. This date difference is explicit in the output and must be considered during reconciliation; it is not a same-day snapshot. Do not infer a listing event or segment migration from a cross-date mismatch.
 
 This stage does not create the verified security master, does not import prices, and does not merge to main. It must pass the live NSE download/schema test and its generated reports must be reviewed before any IDs are assigned.
+
+
+### NSE reference equity filter
+
+The NSE CM-MII security file contains multiple instrument types, not just equity shares. The UDiFF security master exposes `SctyTp` (security type); the exchange file-format definition identifies value `0` as equities, `1` as preference shares, `2` as debentures, `3` as warrants and `4` as miscellaneous. The reconciliation now requires `SctyTp=0` before an NSE record can be considered for ISIN matching.
+
+NSE's official Legend of Series identifies `SM` as fully paid SME rolling settlement and `ST/SZ` as SME trade-for-trade series. NSE's SME segment description confirms SM and ST as the rolling and trade-for-trade SME series. The reconciliation therefore excludes NSE `SM/ST/SZ/SO` from the Main Board comparison. This avoids allowing SME or non-equity duplicate ISIN records to create false ambiguity in the NSE cross-reference.
+
+Sources:
+- NSE Legend of Series: https://betanseapi.nseindia.com/static/market-data/legend-of-series
+- NSE SME Market Sub-Segments: https://betanseapi.nseindia.com/static/products-services/emerge-sme-market-segment
+- Security type field definition (MII standard field description): `SctyTpFlg` values 0–4 distinguish equities, preference shares, debentures, warrants and miscellaneous instruments.
+
+This remains a current-snapshot candidate screen. It does not establish the full historical period during which a listing belonged to SME or Main Board; listing migrations require effective-dated evidence.
