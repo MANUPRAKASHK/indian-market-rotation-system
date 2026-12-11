@@ -33,18 +33,16 @@ from scripts.normalize_nse_eod import normalize_frame
 
 NSE_URLS = (
     "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip",
-    "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{dmy}.csv",
-    "https://archives.nseindia.com/content/historical/EQUITIES/{year}/{month}/cm{legacy}bhav.csv.zip",
 )
 BSE_URL = "https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{ymd}_F_0000.CSV"
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
-    "Accept": "*/*",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Connection": "keep-alive",
-    "Origin": "https://www.nseindia.com",
-    "Referer": "https://www.nseindia.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 11.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.6998.166 Safari/537.36",
+    "Sec-CH-UA": '"Google Chrome";v="134", "Chromium";v="134", "Not?A_Brand";v="99"',
+    "Sec-CH-UA-Mobile": "?0",
+    "Sec-CH-UA-Platform": '"Windows"',
+    "DNT": "1",
+    "accept-encoding": "gzip, deflate",
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9",
 }
 
 
@@ -66,7 +64,7 @@ def worker_session(exchange: str) -> requests.Session:
                   allowed_methods=frozenset(["GET"]))
     adapter = HTTPAdapter(max_retries=retry, pool_connections=4, pool_maxsize=4)
     session.mount("https://", adapter)
-    referer = "https://www.nseindia.com/" if exchange == "NSE" else "https://www.bseindia.com/"
+    referer = "https://www.nseindia.com/all-reports" if exchange == "NSE" else "https://www.bseindia.com/"
     session.headers.update({**HEADERS, "Referer": referer,
                             "Cache-Control": "no-cache", "Pragma": "no-cache"})
     try:
@@ -162,9 +160,7 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
                           "description": getattr(holiday, "DESCRIPTION", "")}
         if exchange == "NSE":
             urls = tuple(url.format(
-                ymd=day.strftime("%Y%m%d"), dmy=day.strftime("%d%m%Y"),
-                year=day.strftime("%Y"), month=day.strftime("%b").upper(),
-                legacy=day.strftime("%d%b%Y").upper(),
+                ymd=day.strftime("%Y%m%d"),
             ) for url in NSE_URLS)
         else:
             urls = (BSE_URL.format(ymd=day.strftime("%Y%m%d")),)
