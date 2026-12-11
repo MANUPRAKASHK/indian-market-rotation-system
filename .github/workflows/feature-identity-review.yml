@@ -79,5 +79,5 @@ jobs:
       - name: Safety note
         if: always()
         run: |
-          echo "Reused existing validation artifacts; no exchange downloads or full pipeline rerun."
+          echo "Reused existing validation artifacts for code lookback; refreshed BSE/NSE reference masters for full NSE universe."
           echo "No IDs assigned, price import, production run, main merge, deployment, or Sheets sync."
