@@ -26,3 +26,25 @@ def test_rejects_malformed_identity_json():
         assert "Invalid identity JSON" in str(exc)
     else:
         raise AssertionError("malformed identity JSON was accepted")
+
+def test_adds_nse_only_security_and_separate_nse_listing_from_reference():
+    bse = pd.DataFrame([{
+        "ISIN":"INE000A01000","BSE_SCRIP_CODE":"500001","BSE_SYMBOL":"AAA","BSE_COMPANY_NAME":"AAA LTD",
+        "BSE_SERIES":"A","BSE_SOURCE_DATE":"20261210","NSE_SOURCE_DATE":"20261204","NSE_MATCH_COUNT":"1",
+        "NSE_IDENTITY_CANDIDATES_JSON":json.dumps([{"CODE":"1234","SYMBOL":"AAA","NAME":"AAA LTD","SERIES":"EQ"}]),
+        "BHAVCOPY_DATE":"2026-12-10","BHAVCOPY_CODE_MATCH":"True","DUPLICATE_ISIN_GROUP_STATUS":"",
+        "BSE_LISTING_DATE":"","BSE_REMOVAL_DATE":"",
+    }])
+    look = pd.DataFrame(columns=["ISIN","NSE_CODES_OBSERVED","NSE_CODE_OBSERVED_DATES_JSON","NSE_IDENTITY_LOOKBACK_STATUS"])
+    nse = pd.DataFrame([
+        {"ISIN":"INE000A01000","CODE":"1234","SYMBOL":"AAA","NAME":"AAA LTD","SERIES":"EQ","SOURCE_DATE":"20261204"},
+        {"ISIN":"INE999Z01012","CODE":"9876","SYMBOL":"NEWCO","NAME":"NEWCO LTD","SERIES":"EQ","SOURCE_DATE":"20261204"},
+    ])
+    security, listing, aliases, summary = build_ledgers(bse, look, nse)
+    assert set(security["ISIN"]) == {"INE000A01000", "INE999Z01012"}
+    assert set(listing["EXCHANGE"]) == {"BSE", "NSE"}
+    assert len(listing[listing["EXCHANGE"].eq("NSE")]) == 2
+    assert "9876" in set(aliases["IDENTIFIER_VALUE"])
+    assert summary["nse_only_security_candidates"] == 1
+    assert summary["nse_listing_candidates"] == 2
+
