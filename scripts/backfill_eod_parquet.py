@@ -113,6 +113,10 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
     for path in sorted(captured):
         exchange = "NSE" if path.parent.name.upper() == "NSE" else "BSE"
         frame, source = load_raw(path, exchange)
+        expected_day = pd.to_datetime(path.stem[-8:], format="%Y%m%d", errors="raise").date()
+        observed_days = set(frame["trade_date"].dropna().tolist())
+        if observed_days != {expected_day}:
+            raise ValueError(f"{exchange} source date mismatch for {path.name}: expected {expected_day}, observed {sorted(observed_days)}")
         # Retain exchange-specific primary Main Board series in the working
         # stock-price universe. No symbol-based identity matching is applied.
         series = frame["series"].astype("string").str.upper()
