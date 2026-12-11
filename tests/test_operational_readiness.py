@@ -172,3 +172,31 @@ def test_calendar_must_cover_normalized_price_dates(tmp_path):
     report = evaluate_readiness(tmp_path)
     assert report["stage_permissions"]["stage4_stock_discovery"] is False
     assert any(x["name"] == "calendar_price_coverage_NSE" for x in report["checks"])
+
+
+
+def test_readiness_reports_the_five_user_project_phases(tmp_path):
+    _base(tmp_path)
+    report = evaluate_readiness(tmp_path)
+    assert set(report["project_phases"]) == {
+        "phase1_data_foundation",
+        "phase2_market_overview",
+        "phase3_sector_rotation",
+        "phase4_stock_discovery",
+        "phase5_fundamental_analysis",
+    }
+    assert report["project_phases"]["phase2_market_overview"] == "READY"
+    assert report["project_phases"]["phase3_sector_rotation"] == "READY"
+    assert report["project_phases"]["phase4_stock_discovery"] == "WAITING_FOR_VERIFIED_STOCK_DATA"
+    assert report["stage_permissions"]["stage2_market_overview"] is True
+    assert report["stage_permissions"]["stage3_sector_rotation"] is True
+
+
+def test_all_five_phases_report_ready_with_complete_verified_fixture(tmp_path):
+    _base(tmp_path, with_prices=True, with_master=True, with_calendar=True, with_fundamentals=True)
+    report = evaluate_readiness(tmp_path)
+    assert all(value == "READY" for value in report["project_phases"].values())
+    assert all(report["stage_permissions"][key] for key in (
+        "stage1_data_foundation", "stage2_market_overview", "stage3_sector_rotation",
+        "stage4_stock_discovery", "stage5_fundamental_analysis",
+    ))
