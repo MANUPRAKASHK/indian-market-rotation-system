@@ -39,7 +39,7 @@ def test_nse_ambiguous_same_identity_codes_require_exact_eod_evidence():
     raw = pd.DataFrame([{"exchange": "NSE", "instrument_code": "102",
                          "isin": "INE000A01000", "trade_date": "2026-12-10"}])
     rows, quarantine = build_nse_listings(equity, mii, raw, "NSE official", "11122026")
-    assert [row["LISTING_ID"] for row in rows] == ["NSE:102"]
+    assert [row["LISTING_ID"] for row in rows] == ["NSE:102:INE000A01000"]
     assert quarantine == []
 
 
