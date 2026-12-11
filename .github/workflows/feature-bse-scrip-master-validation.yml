@@ -33,7 +33,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run synthetic tests
-        run: pytest -q
+        run: python -m pytest -q
 
       - name: Validate BSE Scrip Master source in memory
         run: python scripts/validate_bse_scrip_master_source.py
