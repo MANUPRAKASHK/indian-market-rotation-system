@@ -79,9 +79,11 @@ jobs:
           if not {"NSE", "BSE"}.issubset(exchanges):
               raise SystemExit(f"Both exchanges are required; found {sorted(exchanges)}")
           dates = df.groupby("exchange")["trade_date"].nunique().to_dict()
+          coverage = df.groupby("exchange")["trade_date"].agg(["min", "max"]).to_dict("index")
           print(json.dumps({
               "rows": len(df),
               "exchange_sessions": dates,
+              "exchange_date_coverage": coverage,
               "nse_source_files": report["nse_files"],
               "bse_source_files": report["bse_files"],
               "missing_exchange_dates": len(report["missing_exchange_dates"]),
@@ -90,8 +92,8 @@ jobs:
               "adjustment_basis": report["price_adjustment_status"],
           }, indent=2))
           for exchange in ("NSE", "BSE"):
-              if dates.get(exchange, 0) < 100:
-                  raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}")
+              if dates.get(exchange, 0) < 200:
+                  raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}; minimum required is 200")
           PY
 
       - name: Upload raw source files, Parquet and manifest
