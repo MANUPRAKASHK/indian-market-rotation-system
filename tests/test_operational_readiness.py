@@ -237,6 +237,6 @@ def test_phase1_requires_both_nse_and_bse_main_board_history(tmp_path):
     prices = prices[prices["EXCHANGE"].eq("NSE")]
     prices.to_parquet(path, index=False)
     report = evaluate_readiness(tmp_path)
-    assert report["stage_permissions"]["stage4_stock_discovery"] is True
+    assert report["stage_permissions"]["stage4_stock_discovery"] is False
     assert report["stage_permissions"]["stage1_data_foundation"] is False
     assert report["project_phases"]["phase1_data_foundation"] == "INCOMPLETE"
