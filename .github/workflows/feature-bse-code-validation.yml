@@ -21,6 +21,10 @@ on:
         description: "BSE Bhavcopy date (YYYYMMDD)"
         required: true
         default: "20261210"
+      nse_bhavcopy_date:
+        description: "NSE UDiFF Bhavcopy date (YYYYMMDD)"
+        required: true
+        default: "20261210"
 
 permissions:
   contents: read
@@ -60,6 +64,10 @@ jobs:
             --date "${{ inputs.bse_bhavcopy_date || '20261210' }}" \
             --candidates reports/security_master_reconciliation/bse_main_board_candidates_nse_isin_reconciliation.csv \
             --output-dir reports/security_master_reconciliation
+          python scripts/validate_nse_candidate_codes.py \
+            --date "${{ inputs.nse_bhavcopy_date || '20261210' }}" \
+            --candidates reports/security_master_reconciliation/bse_main_board_candidates_nse_isin_reconciliation.csv \
+            --output-dir reports/security_master_reconciliation
 
       - name: Upload focused review reports
         uses: actions/upload-artifact@v4
@@ -72,5 +80,5 @@ jobs:
       - name: Safety note
         if: always()
         run: |
-          echo "Only focused reconciliation and current-session BSE code validation ran."
+          echo "Only focused reconciliation and current-session NSE/BSE code validation ran."
           echo "No full five-stage pipeline, historical backfill, price import, IDs, deployment, Sheets sync, or main merge."
