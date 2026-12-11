@@ -34,7 +34,7 @@ def test_classification_is_reused_only_for_exact_security_id_and_benchmark_mappe
         "EFFECTIVE_TO": "", "VERIFICATION_STATUS": "VERIFIED",
         "SOURCE": "BSE ComHeadernew API; code=500001; response_sha256=abc",
     }])
-    classifications, mapping, quarantine, unmapped, report = build_classification(
+    classifications, mapping, quarantine, unmapped, crosswalk, report = build_classification(
         master, active, index_history, "2026-12-11", existing=existing, refresh=False
     )
     assert len(classifications) == 1
@@ -44,6 +44,7 @@ def test_classification_is_reused_only_for_exact_security_id_and_benchmark_mappe
     assert quarantine.empty
     assert unmapped.empty
     assert report["cached_classifications"] == 1
+    assert crosswalk.iloc[0]["MAPPING_STATUS"] == "VERIFIED"
 
 
 def test_bse_list_scrip_mismatch_is_quarantined_not_symbol_matched():
