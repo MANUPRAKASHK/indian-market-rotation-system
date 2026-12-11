@@ -33,7 +33,8 @@ ALIASES = {
     "LISTING_DATE": {"LISTGDT", "LISTINGDATE", "LISTING_DATE"},
     "REMOVAL_DATE": {"RMVLDT", "REMOVALDATE", "REMOVAL_DATE"},
     "SEGMENT": {"SGMT", "SEGMENT"},
-    "TRADABLE": {"PRTD TOTRAD", "PRTDTOTRAD", "TRADGPRTD", "PERMITTEDTOTRADE"},
+    "TRADABLE": {"TRADABLE", "PRTDTOTRAD", "TRADGPRTD", "PERMITTEDTOTRADE"},
+    "NORMAL_MARKET_ELIGIBILITY": {"NORMAL_MARKET_ELIGIBILITY", "ELGBLNTMRKT"},
     "FINANCIAL_INSTRUMENT_TYPE": {"FINANCIAL_INSTRUMENT_TYPE", "FININSTRMTP"},
     "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRMTP"},
 }
@@ -103,7 +104,7 @@ def parse_nse_gzip(payload):
 
 def _clean(frame):
     out = frame.copy()
-    for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS", "FINANCIAL_INSTRUMENT_TYPE", "INSTRUMENT_TYPE",
+    for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS", "FINANCIAL_INSTRUMENT_TYPE", "INSTRUMENT_TYPE", "NORMAL_MARKET_ELIGIBILITY",
                 "LISTING_DATE", "REMOVAL_DATE", "SEGMENT", "TRADABLE"):
         if col not in out:
             out[col] = ""
@@ -177,11 +178,11 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     bse_duplicate_samples = []
     for isin, group in bse[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN"):
         if len(group) > 1 and len(bse_duplicate_samples) < 5:
-            bse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "LISTING_DATE", "REMOVAL_DATE"]].head(8).to_dict("records")})
+            bse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "TRADABLE", "NORMAL_MARKET_ELIGIBILITY", "LISTING_DATE", "REMOVAL_DATE"]].head(8).to_dict("records")})
     nse_duplicate_samples = []
     for isin, group in nse.groupby("ISIN"):
         if len(group) > 1 and len(nse_duplicate_samples) < 8:
-            nse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "TRADABLE", "SEGMENT"]].head(10).to_dict("records")})
+            nse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "NORMAL_MARKET_ELIGIBILITY", "TRADABLE", "SEGMENT"]].head(10).to_dict("records")})
     summary = {
         "bse_source_member": bse_member, "bse_source_date": bse_source_date,
         "nse_source_date": nse_source_date, "bse_rows": int(len(bse)),
@@ -190,12 +191,15 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "bse_sme_series_rows": int((bse["IS_EQ"] & bse["SME_SERIES_CANDIDATE"]).sum()),
         "bse_equity_invalid_isin_rows": int((bse["IS_EQ"] & ~bse["VALID_ISIN"]).sum()),
         "bse_candidate_duplicate_isin_groups": int(sum(v > 1 for v in bse_candidate_counts.values())),
+        "bse_candidate_tradable_counts": bse.loc[bse["MAIN_BOARD_CANDIDATE"], "TRADABLE"].value_counts().head(10).to_dict(),
+        "bse_candidate_status_counts": bse.loc[bse["MAIN_BOARD_CANDIDATE"], "STATUS"].value_counts().head(10).to_dict(),
         "nse_reference_columns": list(nse_frame.columns),
         "nse_security_type_counts": nse_all["SECURITY_TYPE"].value_counts().head(20).to_dict(),
         "nse_financial_instrument_type_counts": nse_all["FINANCIAL_INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_instrument_type_counts": nse_all["INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_series_counts": nse_all["SERIES"].value_counts().head(30).to_dict(),
         "nse_mainboard_status_counts": nse_mainboard["STATUS"].value_counts().head(20).to_dict(),
+        "nse_mainboard_normal_market_eligibility_counts": nse_mainboard["NORMAL_MARKET_ELIGIBILITY"].value_counts().head(10).to_dict(),
         "nse_mainboard_tradable_counts": nse_mainboard["TRADABLE"].value_counts().head(20).to_dict(),
         "nse_mainboard_segment_counts": nse_mainboard["SEGMENT"].value_counts().head(20).to_dict(),
         "nse_duplicate_isin_samples": nse_duplicate_samples,
