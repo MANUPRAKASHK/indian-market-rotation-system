@@ -268,55 +268,77 @@ def calculate_period_rs(prices, index_history, calendar, frequency):
     cal = calendar.copy()
     if "SOURCE" not in cal.columns:
         raise ValueError("verified calendar requires SOURCE")
-    cal["SESSION_DATE"] = pd.to_datetime(cal["SESSION_DATE"], errors="coerce")
+    cal["SESSION_DATE"] = pd.to_datetime(cal["SESSION_DATE"], errors="coerce").dt.normalize()
     cal["EXCHANGE"] = cal["EXCHANGE"].astype(str).str.upper().str.strip()
     cal["SESSION_STATUS"] = cal["SESSION_STATUS"].astype(str).str.upper().str.strip()
     cal["VERIFICATION_STATUS"] = cal["VERIFICATION_STATUS"].astype(str).str.upper().str.strip()
     if cal["SESSION_DATE"].isna().any():
         raise ValueError("Invalid calendar session date")
-    if not cal["SESSION_STATUS"].isin(["OPEN", "SPECIAL_OPEN", "HOLIDAY", "CANCELLED", "UNKNOWN"]).all():
+    allowed_sessions = ["OPEN", "SPECIAL_OPEN", "HOLIDAY", "CANCELLED", "UNKNOWN"]
+    allowed_verification = ["VERIFIED", "PENDING_VERIFICATION", "PROVISIONAL", "REJECTED"]
+    if not cal["SESSION_STATUS"].isin(allowed_sessions).all():
         raise ValueError("Unsupported calendar SESSION_STATUS")
-    if not cal["VERIFICATION_STATUS"].isin(["VERIFIED", "PENDING_VERIFICATION", "PROVISIONAL", "REJECTED"]).all():
+    if not cal["VERIFICATION_STATUS"].isin(allowed_verification).all():
         raise ValueError("Unsupported calendar VERIFICATION_STATUS")
-    if cal[cal["EXCHANGE"].eq("NSE")].duplicated("SESSION_DATE", keep=False).any():
+    nse_calendar = cal[cal["EXCHANGE"].eq("NSE")].copy()
+    if nse_calendar.duplicated("SESSION_DATE", keep=False).any():
         raise ValueError("Duplicate NSE calendar session records")
-    cal = cal[(cal["EXCHANGE"].eq("NSE")) & cal["SESSION_STATUS"].isin(["OPEN", "SPECIAL_OPEN"]) &
-              cal["VERIFICATION_STATUS"].eq("VERIFIED") & cal["SOURCE"].notna() &
-              cal["SOURCE"].astype(str).str.strip().ne("")].dropna(subset=["SESSION_DATE"])
-    if cal.empty:
+    known_statuses = ["OPEN", "SPECIAL_OPEN", "HOLIDAY", "CANCELLED"]
+    known_calendar = nse_calendar[
+        nse_calendar["VERIFICATION_STATUS"].eq("VERIFIED") &
+        nse_calendar["SESSION_STATUS"].isin(known_statuses) &
+        nse_calendar["SOURCE"].notna() &
+        nse_calendar["SOURCE"].astype(str).str.strip().ne("")
+    ].copy()
+    open_calendar = known_calendar[
+        known_calendar["SESSION_STATUS"].isin(["OPEN", "SPECIAL_OPEN"])
+    ].copy()
+    if open_calendar.empty:
         return calculate_period_rs(p, index_history, None, frequency)
-    if cal.duplicated("SESSION_DATE", keep=False).any():
-        raise ValueError("Duplicate verified NSE trading calendar dates")
     period_for = lambda d: d.to_period("W-SUN") if frequency == "WEEKLY" else d.to_period("M")
-    cal["PERIOD"] = cal["SESSION_DATE"].map(period_for)
-    all_periods = sorted(p for p in cal["PERIOD"].unique() if p.start_time.normalize() <= bench.index.max())
-    # Include benchmark periods not present in a short/partial calendar as explicit unavailable records.
+    nse_calendar["PERIOD"] = nse_calendar["SESSION_DATE"].map(period_for)
+    known_calendar["PERIOD"] = known_calendar["SESSION_DATE"].map(period_for)
+    open_calendar["PERIOD"] = open_calendar["SESSION_DATE"].map(period_for)
+    all_periods = sorted(nse_calendar["PERIOD"].dropna().unique())
     if not all_periods:
         return pd.DataFrame(columns=PERIOD_COLUMNS)
-    session_dates = sorted(cal["SESSION_DATE"].unique())
+    calendar_start = nse_calendar["SESSION_DATE"].min()
+    calendar_coverage_through = known_calendar["SESSION_DATE"].max()
     last_benchmark = bench.index.max()
-    calendar_coverage_through = cal["SESSION_DATE"].max()
     listing_groups = {listing: g.set_index("TRADE_DATE").sort_index()
                       for listing, g in p.groupby("LISTING_ID", sort=True)}
     for period in all_periods:
-        # A period is not certified complete merely because the last known
-        # calendar session is also the latest price date. Require verified
-        # calendar coverage through its calendar boundary (or a later session).
-        # This conservatively excludes a live week/month when only a partial
-        # calendar has been supplied.
-        if calendar_coverage_through < period.end_time.normalize():
-            continue
-        sessions = cal.loc[cal["PERIOD"].eq(period), "SESSION_DATE"].sort_values()
         period_start = period.start_time.normalize()
         period_end = period.end_time.normalize()
-        exact_close_date = sessions.iloc[-1] if not sessions.empty else pd.NaT
-        # Do not publish the live week/month before its final scheduled session.
-        if pd.notna(exact_close_date) and exact_close_date > last_benchmark:
+        # Do not certify a period that begins before the available calendar.
+        if period_start < calendar_start:
             continue
-        completed = pd.notna(exact_close_date) and exact_close_date <= last_benchmark and exact_close_date in bench.index
-        end_date = exact_close_date if completed else (sessions.iloc[-1] if not sessions.empty else pd.NaT)
+        period_rows = nse_calendar[nse_calendar["PERIOD"].eq(period)].copy()
+        expected_weekdays = pd.date_range(period_start, period_end, freq="B").normalize()
+        recorded_dates = set(period_rows["SESSION_DATE"].dropna())
+        missing_weekdays = set(expected_weekdays) - recorded_dates
+        unknown_rows = period_rows[
+            period_rows["SESSION_STATUS"].eq("UNKNOWN") |
+            ~period_rows["VERIFICATION_STATUS"].eq("VERIFIED")
+        ]
+        period_unknown = bool(missing_weekdays or not unknown_rows.empty)
+        expected_boundary = expected_weekdays.max() if len(expected_weekdays) else period_end
+        special_dates = period_rows.loc[
+            period_rows["SESSION_STATUS"].eq("SPECIAL_OPEN"), "SESSION_DATE"
+        ]
+        if not special_dates.empty:
+            expected_boundary = max(expected_boundary, special_dates.max())
+        sessions = open_calendar.loc[open_calendar["PERIOD"].eq(period), "SESSION_DATE"].sort_values()
+        exact_close_date = sessions.iloc[-1] if not sessions.empty else pd.NaT
+        calendar_complete = (not period_unknown and pd.notna(calendar_coverage_through) and
+                             calendar_coverage_through >= expected_boundary)
+        completed = (calendar_complete and pd.notna(exact_close_date) and
+                     exact_close_date <= last_benchmark and exact_close_date in bench.index)
+        end_date = exact_close_date if pd.notna(exact_close_date) else pd.NaT
         previous_period = period - 1
-        prior_sessions = cal.loc[cal["PERIOD"].eq(previous_period), "SESSION_DATE"].sort_values()
+        prior_sessions = open_calendar.loc[
+            open_calendar["PERIOD"].eq(previous_period), "SESSION_DATE"
+        ].sort_values()
         prior_period_close = prior_sessions.iloc[-1] if not prior_sessions.empty else pd.NaT
         # A period is eligible only with 123 benchmark sessions plus exact stock prices at both endpoints.
         if pd.isna(end_date) or end_date not in bench.index:
