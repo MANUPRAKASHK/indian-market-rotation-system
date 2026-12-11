@@ -7,13 +7,43 @@ assign IDs, mark listings verified, or import prices.
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import re
+import zipfile
 from pathlib import Path
 
 import pandas as pd
 import requests
 
-from scripts.validate_nse_candidate_codes import parse_bhavcopy_zip, _column, _code
+def _key(value):
+    return re.sub(r"[^A-Z0-9]", "", str(value).strip().upper())
+
+
+def _column(frame, *names):
+    columns = {_key(col): col for col in frame.columns}
+    for name in names:
+        if _key(name) in columns:
+            return columns[_key(name)]
+    raise ValueError(f"Missing required field; expected {names}; got {list(frame.columns)}")
+
+
+def _code(value):
+    value = str(value).strip()
+    return value[:-2] if value.endswith(".0") and value[:-2].isdigit() else value
+
+
+def parse_bhavcopy_zip(payload):
+    stream = io.BytesIO(payload)
+    if not zipfile.is_zipfile(stream):
+        raise ValueError("NSE Bhavcopy response is not a ZIP archive")
+    with zipfile.ZipFile(stream) as archive:
+        members = [name for name in archive.namelist()
+                   if name.lower().endswith(".csv") and not name.endswith("/")]
+        if len(members) != 1:
+            raise ValueError(f"Expected exactly one CSV in NSE Bhavcopy ZIP; found {members[:10]}")
+        return pd.read_csv(io.BytesIO(archive.read(members[0])), dtype=str, keep_default_na=False)
+
 
 BHAVCOPY_URL = (
     "https://nsearchives.nseindia.com/content/cm/"
