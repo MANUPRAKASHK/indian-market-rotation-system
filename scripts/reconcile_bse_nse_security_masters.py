@@ -157,10 +157,17 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     nse = nse.sort_values(["__ELIGIBLE_PRIORITY", "__SERIES_PRIORITY", "__STATUS_PRIORITY", "SYMBOL"])
     nse_counts = {}
     nse_rows = {}
+    nse_identity_details = {}
+    identity_columns = ["CODE", "SYMBOL", "NAME", "SERIES", "STATUS",
+                        "NORMAL_MARKET_ELIGIBILITY", "TRADABLE"]
     for isin, group in nse.groupby("ISIN", sort=False):
         identities = group[["SYMBOL", "NAME"]].drop_duplicates()
         nse_counts[isin] = len(identities)
         nse_rows[isin] = group.iloc[0]
+        nse_identity_details[isin] = (
+            group[[col for col in identity_columns if col in group.columns]]
+            .drop_duplicates().to_dict("records")
+        )
     bse_candidate_counts = bse.loc[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN").size().to_dict()
 
     output = []
@@ -189,6 +196,9 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
             "NSE_COMPANY_NAME": "" if nr is None else nr["NAME"],
             "NSE_SERIES": "" if nr is None else nr["SERIES"],
             "NSE_SECURITY_STATUS": "" if nr is None else nr["STATUS"],
+            "NSE_IDENTITY_CANDIDATES_JSON": __import__("json").dumps(
+                nse_identity_details.get(row.ISIN, []), separators=(",", ":")
+            ),
             "NSE_SOURCE_DATE": nse_source_date, "RECONCILIATION_STATUS": status,
             "VERIFICATION_STATUS": "PENDING_VERIFICATION",
             "SECURITY_ID": "", "BSE_LISTING_ID": "", "NSE_LISTING_ID": "",
