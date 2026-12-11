@@ -476,3 +476,12 @@ def test_bse_nse_security_master_reconciliation_flags_duplicate_nse_isin():
     ])
     matched, _, _ = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
     assert matched.iloc[0]["RECONCILIATION_STATUS"] == "AMBIGUOUS_DUPLICATE_NSE_ISIN"
+
+
+def test_exchange_master_normalizer_deduplicates_equivalent_header_aliases():
+    from scripts.reconcile_bse_nse_security_masters import normalize
+
+    frame = pd.DataFrame([["500001", "500001", "AAA"]], columns=["FinInstrmId", "Scrip Code", "TckrSymb"])
+    result = normalize(frame)
+    assert result.columns.tolist().count("CODE") == 1
+    assert result.iloc[0]["CODE"] == "500001"
