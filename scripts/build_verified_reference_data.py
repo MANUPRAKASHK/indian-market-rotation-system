@@ -194,7 +194,7 @@ def build_nse_listings(equity, mii, raw, source, mii_source_date):
             })
             continue
         for code in codes:
-            listing_id = f"NSE:{code}"
+            listing_id = f"NSE:{code}:{isin}"
             rows.append({
                 "SECURITY_ID": isin, "LISTING_ID": listing_id, "ISIN": isin,
                 "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
@@ -260,7 +260,7 @@ def build_bse_listings(bse_frame, raw, source, source_date):
                 basis = "BSE_MASTER_SNAPSHOT_DATE_NO_EARLIER_PRICE_OBSERVATION"
             effective_to = "" if observed_end is None else pd.Timestamp(observed_end).normalize().date().isoformat()
             rows.append({
-                "SECURITY_ID": isin, "LISTING_ID": f"BSE:{code}", "ISIN": isin,
+                "SECURITY_ID": isin, "LISTING_ID": f"BSE:{code}:{isin}", "ISIN": isin,
                 "EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD",
                 "EXCHANGE_SECURITY_CODE": code, "SYMBOL": match["SYMBOL"],
                 "SERIES": match["SERIES"], "COMPANY_NAME": match["NAME"],
@@ -385,7 +385,7 @@ def build_reference_data(raw_path=RAW_PRICES, manifest_path=PRICE_MANIFEST, outp
         raise RuntimeError("No verified or pending Main Board listings were produced")
     master["EFFECTIVE_FROM"] = pd.to_datetime(master["EFFECTIVE_FROM"], errors="coerce").dt.strftime("%Y-%m-%d")
     master["EFFECTIVE_TO"] = master["EFFECTIVE_TO"].fillna("")
-    if master["EFFECTIVE_FROM"].eq("").any():
+    if master["EFFECTIVE_FROM"].isna().any() or master["EFFECTIVE_FROM"].eq("").any():
         raise ValueError("Reference builder produced blank effective dates")
     duplicate = master.duplicated(["LISTING_ID", "EFFECTIVE_FROM"], keep=False)
     if duplicate.any():
