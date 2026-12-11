@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 INPUT = DATA / "reference" / "fundamental_observations.csv"
 INDEX_INPUT = DATA / "index_master.csv"
+MASTER_INPUT = DATA / "reference" / "security_master.csv"
 OUTPUT = DATA / "fundamental_quality_history.csv"
 COMPONENT_WEIGHTS = {"GROWTH": 20, "PROFITABILITY": 20, "CASH_FLOW": 15,
                      "BALANCE_SHEET": 15, "CAPITAL_EFFICIENCY": 10,
@@ -181,6 +182,18 @@ def main():
     ap.add_argument("--indices", default=str(INDEX_INPUT)); ap.add_argument("--out", default=str(OUTPUT)); args = ap.parse_args()
     if Path(args.input).exists():
         observations = pd.read_csv(args.input)
+        if not MASTER_INPUT.exists():
+            raise SystemExit("Fundamental scoring requires the verified Main Board security master.")
+        master = pd.read_csv(MASTER_INPUT, dtype=str, keep_default_na=False)
+        required_master = {"SECURITY_ID", "LISTING_SEGMENT", "VERIFICATION_STATUS"}
+        if required_master - set(master.columns):
+            raise ValueError(f"security master missing: {sorted(required_master - set(master.columns))}")
+        eligible_ids = set(master.loc[
+            master["LISTING_SEGMENT"].astype(str).str.upper().eq("MAIN_BOARD") &
+            master["VERIFICATION_STATUS"].astype(str).str.upper().eq("VERIFIED"),
+            "SECURITY_ID"
+        ])
+        observations = observations[observations["SECURITY_ID"].astype(str).isin(eligible_ids)].copy()
         dates = pd.to_datetime(pd.read_csv(args.indices)["DATE"], errors="coerce").dropna().unique() if Path(args.indices).exists() else None
         class_path = DATA / "reference" / "verified_security_classification.csv"
         classes = pd.read_csv(class_path) if class_path.exists() else None
