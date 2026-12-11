@@ -83,6 +83,11 @@ def calculate_participation(prices, memberships, calendar, dates=None):
             previous_end = membership["EFFECTIVE_TO"]
     if cal.duplicated(["EXCHANGE", "SESSION_DATE"], keep=False).any():
         raise ValueError("Duplicate verified EXCHANGE/SESSION_DATE calendar rows")
+    unknown_calendar = cal[
+        cal["SESSION_STATUS"].astype(str).str.upper().eq("UNKNOWN") |
+        ~cal["VERIFICATION_STATUS"].eq("VERIFIED")
+    ].copy()
+    unknown_calendar["SESSION_DATE"] = pd.to_datetime(unknown_calendar["SESSION_DATE"], errors="coerce")
     cal = cal[(cal["SESSION_STATUS"].astype(str).str.upper().isin(["OPEN", "SPECIAL_OPEN"])) &
               cal["VERIFICATION_STATUS"].eq("VERIFIED") & cal["SOURCE"].notna() &
               cal["SOURCE"].astype(str).str.strip().ne("")].dropna(subset=["SESSION_DATE", "EXCHANGE"])
@@ -104,6 +109,20 @@ def calculate_participation(prices, memberships, calendar, dates=None):
                    "EXCHANGE": exchange, "LISTING_SEGMENT": segment,
                    "VERIFIED_CONSTITUENT_COUNT": len(member_ids),
                    "DATA_REASON": ""}
+            unresolved = unknown_calendar[
+                unknown_calendar["EXCHANGE"].astype(str).str.upper().eq(exchange) &
+                unknown_calendar["SESSION_DATE"].le(date)
+            ]
+            if not unresolved.empty:
+                for window in WINDOWS:
+                    row[f"ELIGIBLE_{window}DMA_COUNT"] = pd.NA
+                    row[f"ABOVE_{window}DMA_PCT"] = pd.NA
+                    row[f"BREADTH_{window}DMA_STATUS"] = NA
+                row["TOP5_CONTRIBUTION_SHARE_PCT"] = pd.NA
+                row["LEADERSHIP_STATUS"] = NA
+                row["DATA_REASON"] = "UNRESOLVED EXCHANGE CALENDAR DATE"
+                rows.append(row)
+                continue
             for window in WINDOWS:
                 above = eligible = 0
                 required_sessions = exchange_sessions[-window:]
@@ -228,6 +247,8 @@ def main():
     index_master = pd.read_csv(args.indices)
     if Path(args.prices).exists() and Path(args.members).exists() and Path(args.calendar).exists():
         prices = pd.read_parquet(args.prices)
+        if "TRADE_DATE" in prices.columns and "DATE" not in prices.columns:
+            prices = prices.rename(columns={"TRADE_DATE": "DATE"})
         members = pd.read_csv(args.members)
         calendar = pd.read_csv(args.calendar)
         result = calculate_participation(prices, members, calendar)
