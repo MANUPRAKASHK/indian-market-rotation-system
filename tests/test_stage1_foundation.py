@@ -359,3 +359,21 @@ def test_bse_scrip_master_validator_rejects_duplicate_scrip_codes():
     ]).to_csv(index=False).encode()
     with pytest.raises(ValueError, match="Duplicate Scrip Code"):
         validate_master_bytes(source)
+
+
+def test_bse_current_udiff_scrip_master_field_names_are_recognised():
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([{
+        "FinInstrmId": "500001", "TckrSymb": "AAA", "SctySrs": "A",
+        "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+        "SctyTpFlg": "EQ", "SctyStsNrmlMkt": "A", "InstrmTp": "E",
+        "FinInstrmTp": "STK", "Sgmt": "E",
+    }]).to_csv(index=False).encode()
+    report = validate_master_bytes(source)
+    assert report["rows"] == 1
+    assert report["rows_with_numeric_scrip_code"] == 1
+    assert report["rows_with_valid_12_character_isin"] == 1
+    assert report["series_counts"] == {"A": 1}
+    assert report["normal_market_status_counts"] == {"A": 1}
+    assert report["segment_counts"] == {"E": 1}
