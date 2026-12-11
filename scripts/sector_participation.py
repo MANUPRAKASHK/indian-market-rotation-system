@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build sector/index breadth outputs without fabricating member data.
+"""Build sector/index breadth from the latest verified NSE constituent snapshot.
 
-The current repository has no verified, effective-dated constituent mapping.
-The output therefore records explicit NOT AVAILABLE rows until such mappings
-and exchange-aware listing prices are supplied. The calculation helper is
-available for validated normalized inputs and is tested with synthetic fixtures.
+The official constituent feed is a current snapshot, not historical
+reconstitution data. The output therefore reports breadth only for dates on
+which the effective-dated verified membership and exchange-aware prices overlap.
+Missing history remains NOT AVAILABLE rather than being backfilled by inference.
 """
 import argparse
 from pathlib import Path

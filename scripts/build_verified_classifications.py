@@ -142,15 +142,56 @@ def get_session():
     return THREAD_LOCAL.session
 
 
-def fetch_bse_active_list():
+def active_pairs_from_verified_master(master):
+    """Create exact active BSE code+ISIN pairs from the official SCRIP master."""
+    required = {"EXCHANGE", "LISTING_SEGMENT", "LISTING_STATUS", "VERIFICATION_STATUS",
+                "EXCHANGE_SECURITY_CODE", "ISIN", "SOURCE"}
+    missing = required - set(master.columns)
+    if missing:
+        raise ValueError(f"Verified security master missing fields for BSE active-list fallback: {sorted(missing)}")
+    rows = master.copy()
+    for column in ("EXCHANGE", "LISTING_SEGMENT", "LISTING_STATUS", "VERIFICATION_STATUS"):
+        rows[column] = rows[column].astype(str).str.strip().str.upper()
+    rows = rows[
+        rows["EXCHANGE"].eq("BSE") &
+        rows["LISTING_SEGMENT"].eq("MAIN_BOARD") &
+        rows["LISTING_STATUS"].eq("ACTIVE") &
+        rows["VERIFICATION_STATUS"].eq("VERIFIED") &
+        rows["SOURCE"].astype(str).str.contains("BSE", case=False, na=False) &
+        rows["SOURCE"].astype(str).str.contains("SCRIP", case=False, na=False)
+    ].copy()
+    rows["SCRIP_CD"] = rows["EXCHANGE_SECURITY_CODE"].map(text_value)
+    rows["ISIN_NUMBER"] = rows["ISIN"].map(text_value).str.upper()
+    rows = rows[rows["SCRIP_CD"].ne("") & rows["ISIN_NUMBER"].ne("")]
+    rows = rows[["SCRIP_CD", "ISIN_NUMBER"]].drop_duplicates().sort_values(
+        ["SCRIP_CD", "ISIN_NUMBER"]
+    ).reset_index(drop=True)
+    if rows.empty:
+        raise ValueError("Official verified BSE SCRIP master contains no active Main Board code+ISIN pairs")
+    digest = hashlib.sha256(rows.to_csv(index=False, lineterminator="\\n").encode("utf-8")).hexdigest()
+    return rows, digest
+
+
+def fetch_bse_active_list(master=None):
     session = _session()
-    response = session.get(
-        BSE_LIST_URL,
-        params={"Group": "", "scripcode": "", "industry": "", "segment": "Equity", "status": "Active"},
-        timeout=60,
-    )
-    response.raise_for_status()
-    data = response.json()
+    try:
+        response = session.get(
+            BSE_LIST_URL,
+            params={"Group": "", "scripcode": "", "industry": "", "segment": "Equity", "status": "Active"},
+            timeout=60,
+        )
+        response.raise_for_status()
+        data = response.json()
+        source = "BSE official ListofScripData active equity API"
+        digest = hashlib.sha256(response.content).hexdigest()
+    except requests.HTTPError as exc:
+        if exc.response is None or exc.response.status_code != 403 or master is None:
+            raise
+        # The verified security master was built from BSE's official daily
+        # SCRIP.ZIP. Use its active BSE code+ISIN pairs rather than allowing a
+        # web-application API block to stop the entire five-phase pipeline.
+        frame, digest = active_pairs_from_verified_master(master)
+        return frame, digest, "BSE official SCRIP.ZIP-derived verified security master (ListofScripData HTTP 403 fallback)"
     if isinstance(data, dict) and "Table" in data:
         data = data["Table"]
     if not isinstance(data, list) or not data:
@@ -164,7 +205,7 @@ def fetch_bse_active_list():
     frame = frame[frame["SCRIP_CD"].ne("") & frame["ISIN_NUMBER"].ne("")]
     if frame.empty:
         raise ValueError("BSE active list has no rows with both scrip code and ISIN")
-    return frame, hashlib.sha256(response.content).hexdigest()
+    return frame, digest, source
 
 
 def fetch_equity_meta(code):
@@ -388,7 +429,7 @@ def main():
     index_history = pd.read_csv(args.index_history, dtype=str, keep_default_na=False)
     existing = pd.read_csv(args.output, dtype=str, keep_default_na=False) if Path(args.output).exists() else pd.DataFrame()
     as_of = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
-    active_list, active_hash = fetch_bse_active_list()
+    active_list, active_hash, active_source = fetch_bse_active_list(master)
     price_path = ROOT / "data/normalized/security_prices.parquet"
     if price_path.exists():
         price_dates = pd.to_datetime(pd.read_parquet(price_path, columns=["TRADE_DATE"])["TRADE_DATE"], errors="coerce").dropna()
@@ -405,12 +446,14 @@ def main():
     crosswalk_frame.to_csv(args.crosswalk, index=False)
     report["as_of_date"] = as_of
     report["bse_active_list_sha256"] = active_hash
+    report["bse_active_list_source"] = active_source
     report["bse_active_list_url"] = BSE_LIST_URL
     report["bse_metadata_url"] = BSE_META_URL
     Path(args.report).write_text(json.dumps(report, indent=2), encoding="utf-8")
     Path(args.source_manifest).write_text(json.dumps({
         "as_of_date": as_of, "bse_active_list_url": BSE_LIST_URL,
-        "bse_active_list_sha256": active_hash, "bse_metadata_url": BSE_META_URL,
+        "bse_active_list_sha256": active_hash, "bse_active_list_source": active_source,
+        "bse_metadata_url": BSE_META_URL,
         "classification_source": "BSE official ComHeadernew API; exact SecurityCode and ISIN verified",
     }, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))

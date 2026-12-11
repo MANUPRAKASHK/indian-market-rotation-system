@@ -15,7 +15,11 @@ on:
       - scripts/stock_discovery.py
       - scripts/phase4_discovery_views.py
       - scripts/build_verified_classifications.py
+      - scripts/backfill_index_history.py
+      - scripts/build_verified_index_membership.py
+      - scripts/sector_participation.py
       - tests/test_verified_classifications.py
+      - tests/test_backfill_index_history.py
       - scripts/sector_rotation.py
       - .github/workflows/feature-historical-eod-parquet.yml
   workflow_dispatch:
@@ -126,6 +130,12 @@ jobs:
       - name: Build verified BSE company classifications and sector benchmark mapping
         run: python scripts/build_verified_classifications.py --workers 4
 
+      - name: Backfill official NSE index PR history
+        run: python scripts/backfill_index_history.py --start 2025-11-01 --end 2026-12-10 --min-sessions 253
+
+      - name: Build verified current sector index membership snapshot
+        run: python scripts/build_verified_index_membership.py --workers 4
+
       - name: Evaluate five-phase operational readiness
         id: readiness
         run: |
@@ -156,6 +166,10 @@ jobs:
             data/raw/eod/
             data/processed/eod_prices.parquet
             data/processed/eod_prices.manifest.json
+            data/raw/index_pr/
+            data/index_master.csv
+            data/normalized/index_source_manifest.csv
+            data/normalized/index_backfill_report.json
             data/normalized/security_prices.parquet
             data/normalized/security_prices.manifest.json
             data/quarantine/unmatched_eod_prices.csv
@@ -172,6 +186,10 @@ jobs:
             data/reference/sector_benchmark_crosswalk.csv
             data/reference/classification_build_report.json
             data/reference/classification_source_manifest.json
+            data/reference/verified_index_membership.csv
+            data/reference/index_membership_quarantine.csv
+            data/reference/index_membership_build_report.json
+            data/reference/index_membership_source_manifest.json
             data/market_environment_history.csv
             data/sector_rotation.csv
             data/sector_performance.csv
@@ -208,6 +226,13 @@ jobs:
             data/reference/classification_build_report.json \
             data/reference/classification_source_manifest.json \
             data/reference/reference_data_build_report.json \
+            data/index_master.csv \
+            data/normalized/index_source_manifest.csv \
+            data/normalized/index_backfill_report.json \
+            data/reference/verified_index_membership.csv \
+            data/reference/index_membership_quarantine.csv \
+            data/reference/index_membership_build_report.json \
+            data/reference/index_membership_source_manifest.json \
             data/market_environment_history.csv \
             data/sector_rotation.csv \
             data/sector_performance.csv \

@@ -1,7 +1,7 @@
 import pandas as pd
 
 from scripts.build_verified_classifications import (
-    benchmark_for_sector, build_classification, normalize_sector_label, slug,
+    active_pairs_from_verified_master, benchmark_for_sector, build_classification, normalize_sector_label, slug,
 )
 
 
@@ -67,3 +67,27 @@ def test_bse_list_scrip_mismatch_is_quarantined_not_symbol_matched():
 def test_sector_slug_is_stable_and_uses_official_sector_label():
     assert slug("Information Technology") == "INFORMATION_TECHNOLOGY"
     assert normalize_sector_label("  Consumer   Services ") == "CONSUMER SERVICES"
+
+def test_bse_active_list_fallback_uses_only_verified_official_scrip_master_pairs():
+    master = pd.DataFrame([
+        {"EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD", "LISTING_STATUS": "ACTIVE",
+         "VERIFICATION_STATUS": "VERIFIED", "EXCHANGE_SECURITY_CODE": "500001",
+         "ISIN": "INE000A01000", "SOURCE": "BSE SCRIP/BSE_EQ_SCRIP_10122026.csv"},
+        {"EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD", "LISTING_STATUS": "SUSPENDED",
+         "VERIFICATION_STATUS": "VERIFIED", "EXCHANGE_SECURITY_CODE": "500002",
+         "ISIN": "INE000B01000", "SOURCE": "BSE SCRIP/BSE_EQ_SCRIP_10122026.csv"},
+        {"EXCHANGE": "BSE", "LISTING_SEGMENT": "SME", "LISTING_STATUS": "ACTIVE",
+         "VERIFICATION_STATUS": "VERIFIED", "EXCHANGE_SECURITY_CODE": "600001",
+         "ISIN": "INE000C01000", "SOURCE": "BSE SCRIP/BSE_EQ_SCRIP_10122026.csv"},
+        {"EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD", "LISTING_STATUS": "ACTIVE",
+         "VERIFICATION_STATUS": "VERIFIED", "EXCHANGE_SECURITY_CODE": "101",
+         "ISIN": "INE000D01000", "SOURCE": "NSE MII"},
+        {"EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD", "LISTING_STATUS": "ACTIVE",
+         "VERIFICATION_STATUS": "PENDING_VERIFICATION", "EXCHANGE_SECURITY_CODE": "500003",
+         "ISIN": "INE000E01000", "SOURCE": "BSE SCRIP/BSE_EQ_SCRIP_10122026.csv"},
+    ])
+    active, digest = active_pairs_from_verified_master(master)
+    assert active.to_dict("records") == [
+        {"SCRIP_CD": "500001", "ISIN_NUMBER": "INE000A01000"}
+    ]
+    assert len(digest) == 64

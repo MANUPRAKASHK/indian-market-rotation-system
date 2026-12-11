@@ -39,13 +39,13 @@ The connected Stage 1 pipeline is:
 1. `scripts/backfill_eod_parquet.py` downloads raw NSE and BSE EOD files, preserving original bytes and hashes. The 2026 official exchange calendar is in `data/reference/exchange_holidays.csv`; holidays are skipped, the Muhurat special session is explicitly attempted, and unverified missing weekdays remain UNKNOWN.
 2. `scripts/build_verified_reference_data.py` builds an effective-dated NSE/BSE Main Board security master and a calendar containing OPEN, SPECIAL_OPEN, HOLIDAY and unresolved UNKNOWN dates.
 3. `scripts/build_verified_security_price_store.py` maps EOD rows to that master only by exact exchange security code, with ISIN conflict checking, or by exact ISIN only when the exchange code is absent. Symbol-only matches are quarantined. Raw exchange prices are explicitly UNADJUSTED; no corporate-action adjustment is inferred.
-4. `scripts/build_verified_classifications.py` validates active BSE code+ISIN pairs against the official BSE active-scrip API and obtains the four-level BSE company classification. It creates verified company-sector/industry rows and a separate sector-index crosswalk. Only direct, verified sector-index matches are used for Phase 4 ranking; approximate mappings remain provisional and are listed separately.
+4. `scripts/build_verified_classifications.py` validates active BSE code+ISIN pairs against the official BSE active-scrip API, with a fallback to the already verified official BSE SCRIP.ZIP security master if the web API returns HTTP 403. It obtains the four-level BSE company classification and creates a separate sector-index crosswalk. Only direct, verified sector-index matches are used for Phase 4 ranking; approximate mappings remain provisional and are listed separately.
 
 The canonical price store is `data/normalized/security_prices.parquet`. The fundamental input template is `data/reference/fundamental_observations_template.csv`; every observation must state publication date, source, currency/unit and standalone or consolidated basis. The blank security-master and classification templates are examples only; generated verified files are separate and are never inferred from blank templates.
 
 The feature-branch EOD workflow retains raw files, Parquet and manifests as a 90-day Actions artifact. It commits only compact reference and dashboard-ready CSV snapshots to `codex/five-stage-v1`, so the HTML dashboards can read the feature-branch data without committing the large raw price store. It does not merge to `main`, deploy or sync Google Sheets.
 
-The system fails closed when either exchange is missing, when calendar dates remain unresolved, or when identity matching is ambiguous. Index-constituent breadth and concentration still require a verified effective-dated index-membership feed. Point-in-time financial observations also remain an input dependency; Phase 5 scoring is not considered populated until official results are loaded and publication dates verified.
+The system fails closed when either exchange is missing, when calendar dates remain unresolved, or when identity matching is ambiguous. Index history is separately backfilled from NSE PR archives to support the full 252-session rotation window. Sector breadth uses the latest official NSE constituent snapshot matched by ISIN to verified Main Board listings; historical reconstitution dates are not inferred, so breadth history begins only when verified membership snapshots are accumulated. Point-in-time financial observations remain an input dependency; Phase 5 scoring is not considered populated until official results are loaded and publication dates verified.
 
 Missing data is shown as unavailable rather than fabricated. A successful synthetic test validates calculation logic, not real-market data coverage.
 
@@ -76,6 +76,8 @@ python scripts/backfill_eod_parquet.py --start 2026-01-01 --end 2026-12-10
 python scripts/build_verified_reference_data.py
 python scripts/build_verified_security_price_store.py
 python scripts/build_verified_classifications.py
+python scripts/backfill_index_history.py --start 2025-11-01 --end 2026-12-10 --min-sessions 253
+python scripts/build_verified_index_membership.py
 python scripts/operational_readiness.py --report reports/operational_readiness.json
 python scripts/market_environment.py
 python scripts/sector_rotation.py
