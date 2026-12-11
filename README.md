@@ -34,7 +34,7 @@ A five-stage research platform for Indian equities. Its purpose is to identify i
 
 The legacy NSE daily pipeline stores data in `data/bhav_master.csv` and index history in `data/index_master.csv`. That legacy history is reused for market overview and index rotation; it is not automatically treated as a verified exchange-aware stock price store.
 
-Stock discovery and fundamental scoring require verified Main Board security identities and their corresponding inputs. The normalized price store is `data/normalized/security_prices.parquet`. BSE history, verified NSE/BSE Main Board security-master coverage, effective-dated calendars and point-in-time fundamentals must be present before those outputs can be described as fully populated. Index constituent breadth remains unavailable until verified, effective-dated membership data is supplied.
+Stock discovery and fundamental scoring require verified Main Board security identities and their corresponding inputs. The Stage 1 bridge `scripts/build_verified_security_price_store.py` maps raw EOD rows only by exact exchange security code or exact ISIN against effective-dated verified master rows; symbol-only rows remain quarantined. Fundamental input should be prepared from `data/reference/fundamental_observations_template.csv`; every observation must state its currency/unit and standalone or consolidated basis. The normalized price store is `data/normalized/security_prices.parquet`. BSE history, verified NSE/BSE Main Board security-master coverage, effective-dated calendars and point-in-time fundamentals must be present before those outputs can be described as fully populated. Index constituent breadth remains unavailable until verified, effective-dated membership data is supplied.
 
 Missing data is shown as unavailable rather than fabricated. A successful synthetic test validates calculation logic, not real-market data coverage.
 
@@ -65,6 +65,8 @@ python scripts/market_environment.py
 python scripts/sector_rotation_history.py
 python scripts/sector_participation.py
 python scripts/sector_rotation_v2.py
+# After the official EOD Parquet and verified security master are available:
+python scripts/build_verified_security_price_store.py
 python scripts/stock_discovery.py
 python scripts/fundamentals.py
 python scripts/research_alerts.py
