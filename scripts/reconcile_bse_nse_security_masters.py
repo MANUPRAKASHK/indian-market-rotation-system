@@ -301,7 +301,8 @@ def main():
     for key, value in summary.items():
         print(f"{key}: {value}")
     print(f"nse_main_board_candidate_rows: {len(nse_candidates)}")
-    print(f"nse_main_board_unique_isins: {nse_candidates[\"ISIN\"].nunique()}")
+    nse_unique_isins = nse_candidates["ISIN"].nunique()
+    print(f"nse_main_board_unique_isins: {nse_unique_isins}")
     print(f"output_dir: {output}")
     print("No exchange source files or normalized security/price master were modified.")
     print("No SECURITY_ID/LISTING_ID assigned; no listing marked VERIFIED; no prices imported.")
