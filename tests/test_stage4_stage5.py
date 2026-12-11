@@ -197,7 +197,12 @@ def test_phase4_weekly_monthly_crossovers_are_independent_and_full_universe():
     monthly["AS_OF_DATE"] = "2026-10-30"
     monthly["PERIOD_START"] = "2026-10-01"
     monthly["PERIOD_END"] = "2026-10-31"
-    result = build_zero_crossover_view(weekly, monthly, daily)
+    master = pd.DataFrame([{"SECURITY_ID": "S1", "LISTING_ID": "L1",
+                            "COMPANY_NAME": "Synthetic Alpha Ltd",
+                            "EFFECTIVE_FROM": "2020-01-01", "EFFECTIVE_TO": pd.NaT,
+                            "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "synthetic"}])
+    result = build_zero_crossover_view(weekly, monthly, daily, master)
     assert set(result["FREQUENCY"]) == {"WEEKLY", "MONTHLY"}
     assert result["CURRENT_ABOVE_ZERO"].eq("YES").all()
     assert result["SECTOR_ID"].eq("IT").all()
+    assert result["COMPANY_NAME"].eq("Synthetic Alpha Ltd").all()
