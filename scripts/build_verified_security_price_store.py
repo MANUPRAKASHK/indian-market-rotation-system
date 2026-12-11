@@ -79,7 +79,7 @@ def reconcile_prices(raw, master):
             reason = "NO_EXCHANGE_CODE_OR_ISIN; SYMBOL_MATCH_PROHIBITED"
         candidates = m[(m["EXCHANGE"] == exchange) &
                        (m["EFFECTIVE_FROM"] <= trade_date) &
-                       (m["EFFECTIVE_TO"].isna() | (m["EFFECTIVE_TO"] >= trade_date))]
+                       (m["EFFECTIVE_TO"].isna() | (m["EFFECTIVE_TO"] > trade_date))]
         if reason is None:
             if code:
                 candidates = candidates[candidates["EXCHANGE_SECURITY_CODE"].eq(code)]
