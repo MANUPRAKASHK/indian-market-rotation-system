@@ -5,6 +5,7 @@ on:
     branches: [codex/five-stage-v1]
     paths:
       - "scripts/build_identity_review.py"
+      - "scripts/reconcile_bse_nse_security_masters.py"
       - "tests/test_identity_review.py"
       - ".github/workflows/feature-identity-review.yml"
   workflow_dispatch:
@@ -25,7 +26,7 @@ permissions:
 jobs:
   build-review-ledgers:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,16 +55,9 @@ jobs:
           repository: ${{ github.repository }}
           path: reports/input/nse
       - name: Build NSE Main Board reference candidates
-        run: |
-          python scripts/reconcile_bse_nse_security_masters.py \\
-            --nse-date 04122026 \\
-            --output-dir reports/security_master_reconciliation
+        run: python scripts/reconcile_bse_nse_security_masters.py --nse-date 04122026 --output-dir reports/security_master_reconciliation
       - name: Build review ledgers with full NSE Main Board candidate universe
-        run: |
-          python scripts/build_identity_review.py \
-            --bse-validation reports/input/bse/bse_candidate_bhavcopy_code_validation.csv \
-            --nse-lookback reports/input/nse/nse_ambiguous_identity_multiday_validation.csv \
-            --output-dir reports/identity_ledgers
+        run: python scripts/build_identity_review.py --bse-validation reports/input/bse/bse_candidate_bhavcopy_code_validation.csv --nse-lookback reports/input/nse/nse_ambiguous_identity_multiday_validation.csv --nse-reference reports/security_master_reconciliation/nse_main_board_reference_candidates.csv --output-dir reports/identity_ledgers
       - uses: actions/upload-artifact@v4
         with:
           name: identity-review-ledgers
