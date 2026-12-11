@@ -155,6 +155,8 @@ def test_weekly_and_monthly_price_resampling_excludes_incomplete_periods():
     assert pd.Timestamp(weekly["TRADE_DATE"].max()).to_period("W-FRI") < latest_week
     assert pd.Timestamp(monthly["TRADE_DATE"].max()).to_period("M") < latest_month
     assert weekly.iloc[-1]["LISTING_SEGMENT"] == "MAIN_BOARD"
-    assert monthly.iloc[-1]["CLOSE"] == prices.sort_values("TRADE_DATE").iloc[-1]["CLOSE"]
+    last_month = pd.Timestamp(monthly["TRADE_DATE"].max()).to_period("M")
+    last_month_daily = prices[pd.to_datetime(prices["TRADE_DATE"]).dt.to_period("M").eq(last_month)]
+    assert monthly.iloc[-1]["CLOSE"] == last_month_daily.sort_values("TRADE_DATE").iloc[-1]["CLOSE"]
     assert weekly.iloc[-1]["HIGH"] >= weekly.iloc[-1]["CLOSE"]
     assert weekly.iloc[-1]["LOW"] <= weekly.iloc[-1]["CLOSE"]
