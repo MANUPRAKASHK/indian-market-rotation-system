@@ -43,6 +43,22 @@ def test_nse_ambiguous_same_identity_codes_require_exact_eod_evidence():
     assert quarantine == []
 
 
+def test_bse_unique_code_uses_first_exact_eod_observation_for_historical_coverage():
+    bse = pd.DataFrame([{
+        "CODE": "500325", "SYMBOL": "ALPHA", "NAME": "Alpha Ltd", "ISIN": "INE000A01000",
+        "SERIES": "A", "SECURITY_TYPE": "EQ", "BSE_MASTER_STATUS": "A",
+    }])
+    raw = pd.DataFrame([
+        {"exchange": "BSE", "instrument_code": "500325", "isin": "INE000A01000", "trade_date": "2026-01-02"},
+        {"exchange": "BSE", "instrument_code": "500325", "isin": "INE000A01000", "trade_date": "2026-12-10"},
+    ])
+    rows, quarantine = build_bse_listings(bse, raw, "BSE scrip master", pd.Timestamp("2026-12-10"))
+    assert len(rows) == 1
+    assert rows[0]["EFFECTIVE_FROM"] == "2026-01-02"
+    assert rows[0]["EFFECTIVE_DATE_BASIS"] == "FIRST_EXACT_BSE_EOD_OBSERVATION"
+    assert quarantine == []
+
+
 def test_bse_duplicate_isin_selects_only_exact_code_observed_in_eod():
     bse = pd.DataFrame([
         {"CODE": "100325", "SYMBOL": "ALPHA#", "NAME": "Alpha Ltd", "ISIN": "INE000A01000",
