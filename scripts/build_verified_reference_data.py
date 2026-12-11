@@ -230,7 +230,13 @@ def build_bse_listings(bse_frame, raw, source, source_date):
         observations = _observed_codes(raw, "BSE", isin, set(codes))
         selected = []
         if len(codes) == 1:
-            selected = [(codes[0], None, None, "UNIQUE_ACTIVE_BSE_SCRIP_MASTER_CODE")]
+            code = codes[0]
+            evidence = observations.get(code)
+            if evidence:
+                selected = [(code, evidence["min_date"], None,
+                             "UNIQUE_ACTIVE_CODE_CONFIRMED_BY_EXACT_BSE_EOD")]
+            else:
+                selected = [(code, None, None, "UNIQUE_ACTIVE_BSE_SCRIP_MASTER_CODE_NO_HISTORICAL_EOD_EVIDENCE")]
         elif len(observations) == 1:
             code = next(iter(observations))
             selected = [(code, observations[code]["min_date"], None, "UNIQUE_CODE_CONFIRMED_BY_BSE_EOD")]
