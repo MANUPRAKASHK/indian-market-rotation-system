@@ -211,3 +211,32 @@ def test_phase4_weekly_monthly_crossovers_are_independent_and_full_universe():
 def test_zero_net_profit_does_not_receive_positive_profit_score():
     components, _, _ = score_record({"NET_PROFIT": 0, "OPERATING_MARGIN_PCT": 5})
     assert components["PROFITABILITY"] == pytest.approx(25.0)
+
+def test_verified_holiday_can_close_a_period_without_fabricating_a_price():
+    dates, index, prices, calendar = market_fixture(270)
+    fridays = [d for d in dates if d.weekday() == 4]
+    holiday = fridays[5]
+    index = index[index["DATE"].ne(holiday)].copy()
+    prices = prices[prices["TRADE_DATE"].ne(holiday)].copy()
+    calendar.loc[calendar["SESSION_DATE"].eq(holiday), "SESSION_STATUS"] = "HOLIDAY"
+    result = calculate_period_rs(prices, index, calendar, "WEEKLY")
+    period_start = holiday.to_period("W-SUN").start_time.date().isoformat()
+    row = result[result["PERIOD_START"].eq(period_start)].iloc[0]
+    assert row["PERIOD_STATUS"] == "COMPLETE"
+    assert row["AS_OF_DATE"] < holiday.date().isoformat()
+
+
+def test_unknown_weekday_blocks_weekly_period_completion_and_crossover():
+    dates, index, prices, calendar = market_fixture(270)
+    fridays = [d for d in dates if d.weekday() == 4]
+    missing_date = fridays[5]
+    index = index[index["DATE"].ne(missing_date)].copy()
+    prices = prices[prices["TRADE_DATE"].ne(missing_date)].copy()
+    calendar.loc[calendar["SESSION_DATE"].eq(missing_date), "SESSION_STATUS"] = "UNKNOWN"
+    calendar.loc[calendar["SESSION_DATE"].eq(missing_date), "VERIFICATION_STATUS"] = "PENDING_VERIFICATION"
+    result = calculate_period_rs(prices, index, calendar, "WEEKLY")
+    period_start = missing_date.to_period("W-SUN").start_time.date().isoformat()
+    row = result[result["PERIOD_START"].eq(period_start)].iloc[0]
+    assert row["PERIOD_STATUS"] == "INCOMPLETE"
+    assert row["RS_STATUS"] == "INCOMPLETE PERIOD OR CALENDAR VERIFICATION"
+    assert pd.isna(row["RS_CLOSE_PP"])
