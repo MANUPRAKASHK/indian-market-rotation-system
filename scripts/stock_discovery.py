@@ -573,6 +573,53 @@ def calculate_technical_setups(prices, daily_rs=None, market_environment=None,
     return pd.DataFrame(records, columns=TECH_COLUMNS)
 
 
+def resample_completed_prices(prices, timeframe):
+    """Aggregate daily Main Board prices into completed weekly/monthly candles.
+
+    The current week/month is excluded until its calendar period has ended.
+    This is deliberately conservative around exchange holidays: it never
+    treats an unfinished period as a completed candle.
+    """
+    p = _clean_prices(prices)
+    frequency = {"WEEKLY": "W-FRI", "MONTHLY": "M"}.get(str(timeframe).upper())
+    if frequency is None:
+        raise ValueError("timeframe must be WEEKLY or MONTHLY")
+    if p.empty:
+        return p
+    as_of = p["TRADE_DATE"].max().normalize()
+    p = p.copy()
+    p["_PERIOD"] = p["TRADE_DATE"].dt.to_period(frequency)
+    rows = []
+    identity = [c for c in PRICE_COLUMNS if c not in {
+        "TRADE_DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME",
+        "PRICE_ADJUSTMENT_STATUS", "PRICE_SOURCE"
+    }]
+    for _, group in p.groupby(["LISTING_ID", "_PERIOD"], sort=True):
+        period = group["_PERIOD"].iloc[0]
+        if period.end_time.normalize() > as_of:
+            continue
+        group = group.sort_values("TRADE_DATE")
+        row = {column: group[column].iloc[0] for column in identity}
+        row.update({
+            "TRADE_DATE": group["TRADE_DATE"].max(),
+            "OPEN": group["OPEN"].iloc[0],
+            "HIGH": group["HIGH"].max(),
+            "LOW": group["LOW"].min(),
+            "CLOSE": group["CLOSE"].iloc[-1],
+            "VOLUME": group["VOLUME"].sum(min_count=1),
+            "PRICE_ADJUSTMENT_STATUS": (
+                group["PRICE_ADJUSTMENT_STATUS"].iloc[0]
+                if group["PRICE_ADJUSTMENT_STATUS"].nunique(dropna=False) == 1
+                else "MIXED"
+            ),
+            "PRICE_SOURCE": group["PRICE_SOURCE"].iloc[0],
+        })
+        rows.append(row)
+    return pd.DataFrame(rows, columns=PRICE_COLUMNS).sort_values(
+        ["LISTING_ID", "TRADE_DATE"]
+    ).reset_index(drop=True) if rows else pd.DataFrame(columns=PRICE_COLUMNS)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--prices", default=str(PRICE_FILE)); ap.add_argument("--indices", default=str(INDEX_FILE))
@@ -596,10 +643,22 @@ def main():
     monthly = calculate_period_rs(prices, indices, calendar, "MONTHLY")
     environment_path = DATA / "market_environment_history.csv"
     environment = pd.read_csv(environment_path) if environment_path.exists() else None
-    technical = calculate_technical_setups(prices, daily, environment)
+    daily_technical = calculate_technical_setups(prices, daily, environment, timeframe="DAILY")
+    weekly_prices = resample_completed_prices(prices, "WEEKLY")
+    monthly_prices = resample_completed_prices(prices, "MONTHLY")
+    weekly_technical = calculate_technical_setups(
+        weekly_prices, None, environment, timeframe="WEEKLY",
+        analysis_as_of=weekly_prices["TRADE_DATE"].max() if not weekly_prices.empty else None
+    )
+    monthly_technical = calculate_technical_setups(
+        monthly_prices, None, environment, timeframe="MONTHLY",
+        analysis_as_of=monthly_prices["TRADE_DATE"].max() if not monthly_prices.empty else None
+    )
+    technical = pd.concat([daily_technical, weekly_technical, monthly_technical], ignore_index=True)
     daily.to_csv(args.daily_out, index=False); weekly.to_csv(args.weekly_out, index=False)
     monthly.to_csv(args.monthly_out, index=False); technical.to_csv(args.technical_out, index=False)
     print(f"Stock RS daily/weekly/monthly rows: {len(daily)}/{len(weekly)}/{len(monthly)}")
+    print(f"Daily/weekly/monthly technical rows: {len(daily_technical)}/{len(weekly_technical)}/{len(monthly_technical)}")
     return 0
 
 
