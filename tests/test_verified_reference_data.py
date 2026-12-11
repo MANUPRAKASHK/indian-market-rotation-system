@@ -20,7 +20,7 @@ def test_nse_equity_list_maps_only_exact_isin_symbol_and_series():
                                           "NSE EQUITY_L official", "11122026")
     assert len(rows) == 1
     assert rows[0]["SECURITY_ID"] == "INE000A01000"
-    assert rows[0]["LISTING_ID"] == "NSE:101"
+    assert rows[0]["LISTING_ID"] == "NSE:101:INE000A01000"
     assert rows[0]["VERIFICATION_STATUS"] == "VERIFIED"
     assert quarantine == []
 
@@ -54,7 +54,7 @@ def test_bse_duplicate_isin_selects_only_exact_code_observed_in_eod():
                          "isin": "INE000A01000", "trade_date": "2026-12-10"}])
     rows, quarantine = build_bse_listings(bse, raw, "BSE scrip master", pd.Timestamp("2026-12-10"))
     assert len(rows) == 1
-    assert rows[0]["LISTING_ID"] == "BSE:500325"
+    assert rows[0]["LISTING_ID"] == "BSE:500325:INE000A01000"
     assert rows[0]["VERIFICATION_STATUS"] == "VERIFIED"
     assert quarantine == []
 
@@ -90,7 +90,7 @@ def test_bse_non_overlapping_code_history_gets_effective_intervals():
     ])
     rows, quarantine = build_bse_listings(bse, raw, "BSE scrip master", pd.Timestamp("2026-12-10"))
     assert len(rows) == 2
-    first = next(row for row in rows if row["LISTING_ID"] == "BSE:100325")
+    first = next(row for row in rows if row["LISTING_ID"] == "BSE:100325:INE000A01000")
     assert first["EFFECTIVE_FROM"] == "2026-01-01"
     assert first["EFFECTIVE_TO"] == "2026-04-01"
     assert quarantine == []
