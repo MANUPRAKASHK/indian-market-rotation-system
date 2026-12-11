@@ -1,9 +1,6 @@
 name: Feature Branch - Validate BSE Scrip Master Source
 
 on:
-  push:
-    branches:
-      - codex/five-stage-v1
   workflow_dispatch:
 
 permissions:
