@@ -109,3 +109,23 @@ The current UDiFF master exposes `SctySrs` (series). BSE's Equity Segment Master
 - Blank series or missing/invalid ISIN: `UNCLASSIFIED` / quarantine for review.
 
 This is intentionally not a positive identification of every security in the M/MT/MS/TS series as SME, nor does it make a listing VERIFIED. A candidate still needs a unique BSE scrip code, valid ISIN, appropriate equity instrument/security type, trading status, and effective-dated identity evidence. Segment migration must be represented by dated listing-segment intervals. The validator reports counts only; it does not write this classification into the security master.
+
+
+#### Successful live validation summary (report dated 10 Dec 2026)
+
+The revised validator completed successfully in GitHub Actions on 11 Dec 2026:
+
+- BSE-hosted SCRIP.ZIP: HTTP 200.
+- Parsed member: `SCRIP/BSE_EQ_SCRIP_10122026.csv`.
+- Total master rows: 21,253 across instrument types.
+- `SctyTpFlg=EQ`: 7,152 rows; the other rows were debt, government securities and mutual funds.
+- Equity rows with valid 12-character ISIN: 7,096.
+- Equity rows in M/MT/MS/TS: 597; these were held out of the Main Board candidate screen.
+- Equity rows outside those series: 6,555; 6,499 had valid ISIN and 56 were missing/invalid and must be quarantined.
+- Duplicate BSE scrip-code rows: 0.
+
+These are source-validation and screening counts, not a verified Main Board universe. The 6,499 records are **Main Board candidates only**. Before setting `VERIFICATION_STATUS=VERIFIED`, each candidate still needs identity/effective-date checks, trading status review, and cross-exchange ISIN reconciliation. The 56 rows without a valid ISIN cannot be linked to `SECURITY_ID` and must not be imported. The 597 M/MT/MS/TS rows remain excluded pending authoritative segment confirmation; the series rule is a one-sided SME exclusion screen, not proof that every such row is an SME listing.
+
+Validation run: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293676
+Python tests: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293851 (79 passed)
+Synthetic cross-stage validation: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293614 (passed)
