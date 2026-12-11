@@ -27,12 +27,14 @@ ALIASES = {
     "NAME": {"NAME", "FININSTRMNM", "SCRIPNAME", "SCRIP_NAME", "SECURITY_NAME", "INSTRMNM"},
     "ISIN": {"ISIN", "ISINCODE", "ISIN_CODE"},
     "SERIES": {"SERIES", "SCTYSRS", "SERIESCODE"},
-    "SECURITY_TYPE": {"SECURITY_TYPE", "SCTYTPFLG", "SECURITYTYPEFLAG"},
-    "STATUS": {"STATUS", "SCTYSTSNRMLMKT", "INSTRUMENTSTATUSFLAG"},
+    "SECURITY_TYPE": {"SECURITY_TYPE", "SCTYTPFLG", "SECURITYTYPEFLAG", "SCTYTP"},
+    "STATUS": {"STATUS", "SCTYSTSNRMLMKT", "INSTRUMENTSTATUSFLAG", "STTS"},
     "LISTING_DATE": {"LISTGDT", "LISTINGDATE", "LISTING_DATE"},
     "REMOVAL_DATE": {"RMVLDT", "REMOVALDATE", "REMOVAL_DATE"},
     "SEGMENT": {"SGMT", "SEGMENT"},
     "TRADABLE": {"PRTD TOTRAD", "PRTDTOTRAD", "TRADGPRTD", "PERMITTEDTOTRADE"},
+    "FINANCIAL_INSTRUMENT_TYPE": {"FINANCIAL_INSTRUMENT_TYPE", "FININSTRMTP"},
+    "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRMTP"},
 }
 REQUIRED_BSE = {"CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE"}
 REQUIRED_NSE = {"SYMBOL", "NAME", "ISIN", "SERIES"}
@@ -100,7 +102,7 @@ def parse_nse_gzip(payload):
 
 def _clean(frame):
     out = frame.copy()
-    for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS",
+    for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS", "FINANCIAL_INSTRUMENT_TYPE", "INSTRUMENT_TYPE",
                 "LISTING_DATE", "REMOVAL_DATE", "SEGMENT", "TRADABLE"):
         if col not in out:
             out[col] = ""
@@ -114,7 +116,8 @@ def _clean(frame):
 def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
                          bse_source_date="LATEST_IN_ARCHIVE", nse_source_date="UNSPECIFIED"):
     bse = _clean(normalize(bse_frame))
-    nse = _clean(normalize(nse_frame))
+    nse_all = _clean(normalize(nse_frame))
+    nse = nse_all.copy()
     bse["VALID_CODE"] = bse["CODE"].str.fullmatch(r"\d+").fillna(False)
     bse["VALID_ISIN"] = bse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)
     bse["IS_EQ"] = bse["SECURITY_TYPE"].eq("EQ")
@@ -175,6 +178,11 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "bse_sme_series_rows": int((bse["IS_EQ"] & bse["SME_SERIES_CANDIDATE"]).sum()),
         "bse_equity_invalid_isin_rows": int((bse["IS_EQ"] & ~bse["VALID_ISIN"]).sum()),
         "bse_candidate_duplicate_isin_groups": int(sum(v > 1 for v in bse_candidate_counts.values())),
+        "nse_reference_columns": list(nse_frame.columns),
+        "nse_security_type_counts": nse_all["SECURITY_TYPE"].value_counts().head(20).to_dict(),
+        "nse_financial_instrument_type_counts": nse_all["FINANCIAL_INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
+        "nse_instrument_type_counts": nse_all["INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
+        "nse_series_counts": nse_all["SERIES"].value_counts().head(30).to_dict(),
         "nse_rows": int(len(nse)), "nse_unique_isins": int(nse["ISIN"].nunique()),
         "isin_matched_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("ISIN_MATCHED_TO_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "bse_only_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
