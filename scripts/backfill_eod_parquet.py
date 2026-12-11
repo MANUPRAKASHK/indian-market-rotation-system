@@ -18,6 +18,7 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
+HOLIDAY_FILE = ROOT / "data" / "reference" / "exchange_holidays.csv"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -59,6 +60,30 @@ def fetch(session: requests.Session, urls: tuple[str, ...], label: str) -> bytes
     return None
 
 
+def load_holidays(path: Path, start: date, end: date):
+    if not path.exists():
+        raise FileNotFoundError(f"Official exchange holiday calendar is missing: {path}")
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+    required = {"EXCHANGE", "SESSION_DATE", "SESSION_STATUS", "SOURCE", "VERIFICATION_STATUS"}
+    if required - set(frame.columns):
+        raise ValueError(f"Holiday calendar missing columns: {sorted(required - set(frame.columns))}")
+    frame["EXCHANGE"] = frame["EXCHANGE"].str.upper().str.strip()
+    frame["SESSION_STATUS"] = frame["SESSION_STATUS"].str.upper().str.strip()
+    frame["VERIFICATION_STATUS"] = frame["VERIFICATION_STATUS"].str.upper().str.strip()
+    frame["SESSION_DATE"] = pd.to_datetime(frame["SESSION_DATE"], errors="coerce").dt.date
+    frame = frame[(frame["SESSION_DATE"] >= start) & (frame["SESSION_DATE"] <= end)]
+    if frame["SESSION_DATE"].isna().any() or not frame["EXCHANGE"].isin(["NSE", "BSE"]).all():
+        raise ValueError("Invalid exchange/date in official holiday calendar")
+    if not frame["SESSION_STATUS"].isin(["HOLIDAY", "SPECIAL_OPEN"]).all():
+        raise ValueError("Holiday calendar SESSION_STATUS must be HOLIDAY or SPECIAL_OPEN")
+    if not frame["VERIFICATION_STATUS"].eq("VERIFIED").all() or frame["SOURCE"].str.strip().eq("").any():
+        raise ValueError("Holiday calendar rows must have verified sources")
+    if frame.duplicated(["EXCHANGE", "SESSION_DATE"], keep=False).any():
+        raise ValueError("Duplicate exchange/date in official holiday calendar")
+    lookup = {(r.EXCHANGE, r.SESSION_DATE): r for r in frame.itertuples(index=False)}
+    return frame, lookup
+
+
 def save_raw(root: Path, exchange: str, day: date, payload: bytes) -> Path:
     folder = root / exchange
     folder.mkdir(parents=True, exist_ok=True)
@@ -85,7 +110,8 @@ def load_raw(path: Path, exchange: str):
     }
 
 
-def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int = 400):
+def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int = 400,
+        holiday_path: Path = HOLIDAY_FILE):
     if end < start:
         raise ValueError("end date must be on or after start date")
     if (end - start).days > max_sessions:
@@ -98,15 +124,26 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
         pass
     bse = requests.Session()
     bse.headers.update({**HEADERS, "Referer": "https://www.bseindia.com/"})
+    official_calendar, holiday_lookup = load_holidays(holiday_path, start, end)
+    special_dates = {d for (exchange, d), row in holiday_lookup.items()
+                     if row.SESSION_STATUS == "SPECIAL_OPEN"}
+    requested_days = sorted(set(weekdays(start, end)) | special_dates)
     captured, missing = [], []
-    for day in weekdays(start, end):
+    for day in requested_days:
         print(f"Fetching {day.isoformat()}")
         nse_urls = tuple(url.format(ymd=day.strftime("%Y%m%d"), dmy=day.strftime("%d%m%Y")) for url in NSE_URLS)
         bse_urls = (BSE_URL.format(ymd=day.strftime("%Y%m%d")),)
         for exchange, session, urls in (("NSE", nse, nse_urls), ("BSE", bse, bse_urls)):
+            holiday = holiday_lookup.get((exchange, day))
+            if holiday is not None and holiday.SESSION_STATUS == "HOLIDAY":
+                missing.append({"exchange": exchange, "date": day.isoformat(),
+                                "status": "OFFICIAL_HOLIDAY", "source": holiday.SOURCE,
+                                "description": getattr(holiday, "DESCRIPTION", "")})
+                continue
             payload = fetch(session, urls, f"{exchange} {day}")
             if payload is None:
-                missing.append({"exchange": exchange, "date": day.isoformat(), "status": "NOT_PUBLISHED_OR_UNAVAILABLE"})
+                missing.append({"exchange": exchange, "date": day.isoformat(),
+                                "status": "NOT_PUBLISHED_OR_UNAVAILABLE"})
                 continue
             path = save_raw(raw_dir, exchange, day, payload)
             captured.append(path)
@@ -115,13 +152,33 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
         raise RuntimeError("No official EOD files were downloaded; Parquet was not changed")
 
     frames, sources = [], []
+    seen_actual_dates = set()
     for path in sorted(captured):
         exchange = "NSE" if path.parent.name.upper() == "NSE" else "BSE"
         frame, source = load_raw(path, exchange)
-        expected_day = pd.to_datetime(path.stem[-8:], format="%Y%m%d", errors="raise").date()
-        observed_days = set(frame["trade_date"].dropna().tolist())
-        if observed_days != {expected_day}:
-            raise ValueError(f"{exchange} source date mismatch for {path.name}: expected {expected_day}, observed {sorted(observed_days)}")
+        requested_day = pd.to_datetime(path.stem[-8:], format="%Y%m%d", errors="raise").date()
+        observed_days = set(pd.to_datetime(frame["trade_date"], errors="coerce").dropna().dt.date.tolist())
+        if len(observed_days) != 1:
+            raise ValueError(f"{exchange} source has no single embedded trade date: {path.name}: {sorted(observed_days)}")
+        observed_day = next(iter(observed_days))
+        source["requested_date"] = requested_day.isoformat()
+        source["trade_date_file"] = observed_day.strftime("%Y%m%d")
+        if observed_day != requested_day:
+            if (exchange, observed_day) in seen_actual_dates:
+                # Some archive endpoints return the previous file when the
+                # requested date has no report. Keep the bytes and record the
+                # gap; never relabel the previous session as the requested day.
+                source["valid_rows"] = 0
+                source["rows_in_scope"] = 0
+                source["source_status"] = "DUPLICATE_ARCHIVE_POINTER"
+                sources.append(source)
+                missing.append({"exchange": exchange, "date": requested_day.isoformat(),
+                                "status": "DUPLICATE_ARCHIVE_POINTER",
+                                "observed_date": observed_day.isoformat(),
+                                "source_file": str(path)})
+                continue
+            raise ValueError(f"{exchange} unexpected source date for {path.name}: requested {requested_day}, observed {observed_day}")
+        seen_actual_dates.add((exchange, observed_day))
         # Retain exchange-specific primary Main Board series in the working
         # stock-price universe. No symbol-based identity matching is applied.
         series = frame["series"].astype("string").str.upper()
@@ -131,6 +188,7 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
             frame = frame[~series.isin({"M", "MT", "MS", "TS"})].copy()
         frames.append(frame)
         source["rows_in_scope"] = int(len(frame))
+        source["source_status"] = "VALID_SOURCE_DATE"
         sources.append(source)
 
     existing = pd.read_parquet(output) if output.exists() else None
@@ -142,6 +200,9 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
         "downloaded_files": len(sources), "nse_files": sum(x["exchange"] == "NSE" for x in sources),
         "bse_files": sum(x["exchange"] == "BSE" for x in sources),
         "missing_exchange_dates": missing, "sources": sources,
+        "official_calendar": official_calendar.to_dict(orient="records"),
+        "holiday_calendar_source": str(holiday_path),
+        "holiday_calendar_sha256": hashlib.sha256(holiday_path.read_bytes()).hexdigest(),
         "total_parquet_rows": int(len(combined)),
         "valid_rows": int(combined["validation_status"].eq("VALID").sum()),
         "review_rows": int(combined["validation_status"].eq("REVIEW").sum()),
@@ -161,8 +222,9 @@ def main():
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw/eod"))
     parser.add_argument("--out", type=Path, default=Path("data/processed/eod_prices.parquet"))
     parser.add_argument("--max-calendar-days", type=int, default=400)
+    parser.add_argument("--holidays", type=Path, default=HOLIDAY_FILE)
     args = parser.parse_args()
-    run(args.start, args.end, args.raw_dir, args.out, args.max_calendar_days)
+    run(args.start, args.end, args.raw_dir, args.out, args.max_calendar_days, args.holidays)
 
 
 if __name__ == "__main__":
