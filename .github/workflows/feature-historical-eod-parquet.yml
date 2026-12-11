@@ -1,0 +1,113 @@
+name: Feature Branch - NSE and BSE Historical EOD Parquet Backfill
+
+on:
+  push:
+    branches:
+      - codex/five-stage-v1
+    paths:
+      - scripts/backfill_eod_parquet.py
+      - scripts/normalize_eod.py
+      - scripts/normalize_nse_eod.py
+      - .github/workflows/feature-historical-eod-parquet.yml
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First historical date YYYY-MM-DD"
+        required: true
+        default: "2026-01-01"
+        type: string
+      end_date:
+        description: "Last completed trading date YYYY-MM-DD"
+        required: true
+        default: "2026-12-10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-historical-eod-parquet
+  cancel-in-progress: false
+
+jobs:
+  historical-eod:
+    if: github.ref == 'refs/heads/codex/five-stage-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run project tests
+        run: python -m pytest -q
+
+      - name: Download NSE and BSE historical EOD and build Parquet
+        env:
+          START_DATE: ${{ inputs.start_date || '2026-01-01' }}
+          END_DATE: ${{ inputs.end_date || '2026-12-10' }}
+        run: |
+          python scripts/backfill_eod_parquet.py \
+            --start "$START_DATE" \
+            --end "$END_DATE" \
+            --raw-dir data/raw/eod \
+            --out data/processed/eod_prices.parquet
+
+      - name: Verify both exchanges and usable history
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          p = Path("data/processed/eod_prices.parquet")
+          m = p.with_suffix(".manifest.json")
+          if not p.exists() or not m.exists():
+              raise SystemExit("Parquet output or source manifest missing")
+          df = pd.read_parquet(p)
+          report = json.loads(m.read_text())
+          exchanges = set(df["exchange"].dropna().astype(str))
+          if not {"NSE", "BSE"}.issubset(exchanges):
+              raise SystemExit(f"Both exchanges are required; found {sorted(exchanges)}")
+          dates = df.groupby("exchange")["trade_date"].nunique().to_dict()
+          print(json.dumps({
+              "rows": len(df),
+              "exchange_sessions": dates,
+              "nse_source_files": report["nse_files"],
+              "bse_source_files": report["bse_files"],
+              "missing_exchange_dates": len(report["missing_exchange_dates"]),
+              "valid_rows": int(df["validation_status"].eq("VALID").sum()),
+              "review_rows": int(df["validation_status"].eq("REVIEW").sum()),
+              "adjustment_basis": report["price_adjustment_status"],
+          }, indent=2))
+          for exchange in ("NSE", "BSE"):
+              if dates.get(exchange, 0) < 100:
+                  raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}")
+          PY
+
+      - name: Upload raw source files, Parquet and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-bse-historical-eod-parquet
+          path: |
+            data/raw/eod/
+            data/processed/eod_prices.parquet
+            data/processed/eod_prices.manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Scope note
+        if: always()
+        run: |
+          echo "Feature branch only. No main merge, deployment or Google Sheets sync."
+          echo "Raw exchange files and the normalized Parquet output are retained as a workflow artifact, not committed to Git."
+          echo "No missing sessions are filled and no adjusted-price basis is assumed."
