@@ -239,7 +239,9 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
         "identity_status": "EXCHANGE IDENTIFIERS PRESERVED; NO UNVERIFIED SECURITY IDS ASSIGNED",
         "note": "Public EOD files are retained as raw inputs. Missing sessions are not filled. NSE/BSE exchange calendars can differ.",
     }
-    output.with_suffix(".manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    output.with_suffix(".manifest.json").write_text(
+        json.dumps(manifest, indent=2, default=str), encoding="utf-8"
+    )
     print(json.dumps({k: v for k, v in manifest.items() if k != "sources"}, indent=2))
     return manifest
 
