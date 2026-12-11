@@ -641,6 +641,10 @@ def main():
     calendar = pd.read_csv(args.calendar) if Path(args.calendar).exists() else None
     weekly = calculate_period_rs(prices, indices, calendar, "WEEKLY")
     monthly = calculate_period_rs(prices, indices, calendar, "MONTHLY")
+    classifications = pd.read_csv(CLASSIFICATION_FILE) if CLASSIFICATION_FILE.exists() else None
+    daily = apply_verified_classification(daily, classifications)
+    weekly = apply_verified_classification(weekly, classifications)
+    monthly = apply_verified_classification(monthly, classifications)
     environment_path = DATA / "market_environment_history.csv"
     environment = pd.read_csv(environment_path) if environment_path.exists() else None
     daily_technical = calculate_technical_setups(prices, daily, environment, timeframe="DAILY")
@@ -657,6 +661,15 @@ def main():
     technical = pd.concat([daily_technical, weekly_technical, monthly_technical], ignore_index=True)
     daily.to_csv(args.daily_out, index=False); weekly.to_csv(args.weekly_out, index=False)
     monthly.to_csv(args.monthly_out, index=False); technical.to_csv(args.technical_out, index=False)
+    from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
+    sector_history_path = DATA / "sector_index_rotation_history.csv"
+    benchmark_mapping_path = DATA / "reference" / "group_benchmark_mapping.csv"
+    sector_history = pd.read_csv(sector_history_path) if sector_history_path.exists() else pd.DataFrame()
+    benchmark_mapping = pd.read_csv(benchmark_mapping_path) if benchmark_mapping_path.exists() else pd.DataFrame()
+    build_sector_led_view(daily, sector_history, benchmark_mapping).to_csv(
+        DATA / "phase4_sector_led_stocks.csv", index=False)
+    build_zero_crossover_view(weekly, monthly, daily).to_csv(
+        DATA / "phase4_rs_zero_crossovers.csv", index=False)
     print(f"Stock RS daily/weekly/monthly rows: {len(daily)}/{len(weekly)}/{len(monthly)}")
     print(f"Daily/weekly/monthly technical rows: {len(daily_technical)}/{len(weekly_technical)}/{len(monthly_technical)}")
     return 0
