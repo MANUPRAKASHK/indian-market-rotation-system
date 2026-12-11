@@ -301,3 +301,61 @@ def test_bse_udiff_source_validator_rejects_wrong_report_date():
     }]).to_csv(index=False).encode()
     with pytest.raises(ValueError, match="Report date mismatch"):
         validate_report_bytes(source, date(2026, 12, 10))
+
+
+def test_bse_scrip_master_validator_accepts_csv_and_reports_groups_without_classifying():
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([{
+        "Scrip Code": "500001", "Instrument Code": "AAA", "Group Name": "A",
+        "Scrip Name": "A Limited", "ISIN CODE": "INE000A01000",
+        "Security Type Flag": "EQ", "Instrument Type": "E",
+        "Instrument status flag": "A",
+    }]).to_csv(index=False).encode()
+    report = validate_master_bytes(source)
+    assert report["rows"] == 1
+    assert report["rows_with_numeric_scrip_code"] == 1
+    assert report["security_type_counts"] == {"EQ": 1}
+    assert report["settlement_group_counts"] == {"A": 1}
+
+
+def test_bse_scrip_master_validator_accepts_zip_in_memory():
+    import io
+    import zipfile
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([{
+        "Scrip Code": "500001", "Instrument Code": "AAA", "Group Name": "A",
+        "Scrip Name": "A Limited", "ISIN CODE": "INE000A01000",
+        "Security Type Flag": "EQ",
+    }]).to_csv(index=False).encode()
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as zipped:
+        zipped.writestr("BSE_EQ_SCRIP_11122026.csv", source)
+    report = validate_master_bytes(archive.getvalue())
+    assert report["member"] == "BSE_EQ_SCRIP_11122026.csv"
+    assert report["rows"] == 1
+
+
+def test_bse_scrip_master_validator_rejects_missing_identity_fields():
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([{
+        "Scrip Code": "500001", "Instrument Code": "AAA",
+        "Group Name": "A", "Scrip Name": "A Limited",
+    }]).to_csv(index=False).encode()
+    with pytest.raises(ValueError, match="missing required fields"):
+        validate_master_bytes(source)
+
+
+def test_bse_scrip_master_validator_rejects_duplicate_scrip_codes():
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([
+        {"Scrip Code": "500001", "Instrument Code": "AAA", "Group Name": "A",
+         "Scrip Name": "A Limited", "ISIN CODE": "INE000A01000", "Security Type Flag": "EQ"},
+        {"Scrip Code": "500001", "Instrument Code": "BBB", "Group Name": "B",
+         "Scrip Name": "B Limited", "ISIN CODE": "INE111A01011", "Security Type Flag": "EQ"},
+    ]).to_csv(index=False).encode()
+    with pytest.raises(ValueError, match="Duplicate Scrip Code"):
+        validate_master_bytes(source)
