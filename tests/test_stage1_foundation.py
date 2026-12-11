@@ -413,3 +413,66 @@ def test_security_master_allows_effective_dated_sme_to_main_board_migration():
     assert history["LISTING_SEGMENT"].tolist() == ["SME", "MAIN_BOARD"]
     assert history["EFFECTIVE_TO"].iloc[0] == pd.Timestamp("2022-01-01")
     assert pd.isna(history["EFFECTIVE_TO"].iloc[1])
+
+
+
+def test_bse_nse_security_master_reconciliation_matches_only_unique_isin():
+    from scripts.reconcile_bse_nse_security_masters import build_reconciliation
+
+    bse = pd.DataFrame([
+        {"FinInstrmId": "500001", "TckrSymb": "AAA", "FinInstrmNm": "A Limited",
+         "ISIN": "INE000A01000", "SctySrs": "A", "SctyTpFlg": "EQ",
+         "SctyStsNrmlMkt": "A", "ListgDt": "20200101", "RmvlDt": ""},
+        {"FinInstrmId": "500002", "TckrSymb": "BBB", "FinInstrmNm": "B Limited",
+         "ISIN": "INE111A01011", "SctySrs": "A", "SctyTpFlg": "EQ",
+         "SctyStsNrmlMkt": "A", "ListgDt": "20200101", "RmvlDt": ""},
+        {"FinInstrmId": "500003", "TckrSymb": "SME", "FinInstrmNm": "SME Limited",
+         "ISIN": "INE222A01022", "SctySrs": "M", "SctyTpFlg": "EQ"},
+    ])
+    nse = pd.DataFrame([
+        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+         "SctySrs": "EQ", "SctyStsNrmlMkt": "A"},
+        {"TckrSymb": "CCC", "FinInstrmNm": "C Limited", "ISIN": "INE333A01033",
+         "SctySrs": "EQ", "SctyStsNrmlMkt": "A"},
+    ])
+    matched, quarantine, summary = build_reconciliation(
+        bse, nse, "SCRIP/BSE_EQ_SCRIP_10122026.csv", list(nse.columns)
+    )
+    assert matched["BSE_SCRIP_CODE"].tolist() == ["500001", "500002"]
+    assert matched.iloc[0]["RECONCILIATION_STATUS"] == "ISIN_MATCHED_TO_NSE_REFERENCE"
+    assert matched.iloc[1]["RECONCILIATION_STATUS"] == "BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE"
+    assert matched["VERIFICATION_STATUS"].eq("PENDING_VERIFICATION").all()
+    assert matched["SECURITY_ID"].eq("").all()
+    assert len(quarantine) == 1
+    assert quarantine.iloc[0]["QUARANTINE_REASON"] == "SME_SERIES_HELD_OUT"
+    assert summary["isin_matched_candidates"] == 1
+
+
+def test_bse_nse_security_master_reconciliation_flags_duplicate_isin_ambiguity():
+    from scripts.reconcile_bse_nse_security_masters import build_reconciliation
+
+    bse = pd.DataFrame([
+        {"FinInstrmId": "500001", "TckrSymb": "AAA", "FinInstrmNm": "A Limited",
+         "ISIN": "INE000A01000", "SctySrs": "A", "SctyTpFlg": "EQ"},
+        {"FinInstrmId": "500002", "TckrSymb": "AAA2", "FinInstrmNm": "A Limited",
+         "ISIN": "INE000A01000", "SctySrs": "A", "SctyTpFlg": "EQ"},
+    ])
+    nse = pd.DataFrame([{"TckrSymb": "AAA", "FinInstrmNm": "A Limited",
+                         "ISIN": "INE000A01000", "SctySrs": "EQ"}])
+    matched, _, summary = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
+    assert matched["RECONCILIATION_STATUS"].eq("AMBIGUOUS_DUPLICATE_BSE_ISIN").all()
+    assert summary["ambiguous_candidates"] == 2
+
+
+def test_bse_nse_security_master_reconciliation_flags_duplicate_nse_isin():
+    from scripts.reconcile_bse_nse_security_masters import build_reconciliation
+
+    bse = pd.DataFrame([{"FinInstrmId": "500001", "TckrSymb": "AAA",
+                         "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+                         "SctySrs": "A", "SctyTpFlg": "EQ"}])
+    nse = pd.DataFrame([
+        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ"},
+        {"TckrSymb": "AAA2", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ"},
+    ])
+    matched, _, _ = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
+    assert matched.iloc[0]["RECONCILIATION_STATUS"] == "AMBIGUOUS_DUPLICATE_NSE_ISIN"
