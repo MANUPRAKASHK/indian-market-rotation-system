@@ -320,6 +320,11 @@ def build_classification(master, active_list, index_history, as_of_date, existin
                 "REASON": rationale if mapping_status != "VERIFIED" else
                           "CROSSWALK_BENCHMARK_NOT_PRESENT_IN_INDEX_HISTORY",
             })
+    benchmark_owner = {}
+    for sector_id, benchmark in mapping_by_sector.items():
+        if benchmark in benchmark_owner and benchmark_owner[benchmark] != sector_id:
+            raise ValueError(f"One sector benchmark cannot be assigned to multiple sector IDs: {benchmark}")
+        benchmark_owner[benchmark] = sector_id
     for sector_id, benchmark in sorted(mapping_by_sector.items()):
         mapping_rows.append({
             "GROUP_TYPE": "SECTOR", "GROUP_ID": sector_id, "BENCHMARK_INDEX": benchmark,
@@ -327,8 +332,12 @@ def build_classification(master, active_list, index_history, as_of_date, existin
             "SOURCE": "BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk",
             "VERIFICATION_STATUS": "VERIFIED",
         })
-    quarantine_frame = pd.DataFrame(quarantine)
-    unmapped_frame = pd.DataFrame(unmapped)
+    quarantine_frame = pd.DataFrame(quarantine, columns=[
+        "SECURITY_ID", "EXCHANGE_SECURITY_CODE", "QUARANTINE_REASON",
+    ])
+    unmapped_frame = pd.DataFrame(unmapped, columns=[
+        "SECTOR_LABEL", "SECTOR_ID", "PROPOSED_BENCHMARK", "REASON",
+    ])
     mapping_frame = pd.DataFrame(mapping_rows, columns=[
         "GROUP_TYPE", "GROUP_ID", "BENCHMARK_INDEX", "EFFECTIVE_FROM", "EFFECTIVE_TO",
         "SOURCE", "VERIFICATION_STATUS",
@@ -339,6 +348,12 @@ def build_classification(master, active_list, index_history, as_of_date, existin
     report = {
         "bse_active_list_rows": int(len(active)),
         "bse_mainboard_verified_master_rows": int(len(bse)),
+        "mainboard_security_ids": int(len(current_security_ids)),
+        "classified_security_ids": int(classifications["SECURITY_ID"].nunique()) if not classifications.empty else 0,
+        "classification_coverage_pct": round(
+            100.0 * classifications["SECURITY_ID"].nunique() / len(current_security_ids), 2
+        ) if current_security_ids else 0.0,
+        "unclassified_security_ids": int(len(current_security_ids) - classifications["SECURITY_ID"].nunique()) if current_security_ids else 0,
         "cached_classifications": int(len(cached)),
         "new_classifications_requested": int(len(to_fetch)),
         "verified_classifications": int(len(classifications)),
