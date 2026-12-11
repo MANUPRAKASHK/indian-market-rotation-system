@@ -8,6 +8,7 @@ on:
       - scripts/backfill_eod_parquet.py
       - scripts/normalize_eod.py
       - scripts/normalize_nse_eod.py
+      - data/reference/exchange_holidays.csv
       - scripts/build_verified_reference_data.py
       - scripts/build_verified_security_price_store.py
       - scripts/operational_readiness.py
@@ -141,6 +142,7 @@ jobs:
             data/quarantine/unmatched_eod_prices.csv
             data/reference/security_master.csv
             data/reference/trading_calendar.csv
+            data/reference/exchange_holidays.csv
             data/reference/security_master_quarantine.csv
             data/reference/security_master_source_manifest.json
             data/reference/reference_data_build_report.json
