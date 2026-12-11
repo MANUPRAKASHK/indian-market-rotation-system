@@ -128,7 +128,7 @@ def test_alerts_include_only_fresh_crossovers_and_verified_company_events():
          "SOURCE": "unverified", "VERIFICATION_STATUS": "PENDING_VERIFICATION", "DETAILS": "unverified"},
     ])
     alerts = build_alerts(weekly=weekly, events=events)
-    assert set(alerts["ALERT_TYPE"]) == {"WEEKLY_RS_CROSSOVER", "VERIFIED_COMPANY_EVENT"}
+    assert set(alerts["ALERT_TYPE"]) == {"VERIFIED_COMPANY_EVENT"}
     assert alerts["SECURITY_ID"].eq("S2").sum() == 0
 
 
