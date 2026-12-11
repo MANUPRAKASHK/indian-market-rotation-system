@@ -18,7 +18,6 @@ concurrency:
 
 jobs:
   validate-bse-source:
-    if: github.ref == 'refs/heads/codex/five-stage-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
