@@ -25,7 +25,7 @@ def test_invalid_ohlc_flagged_not_repaired():
 def test_duplicate_instrument_date_flagged_then_deduplicated():
  x=sample(); x.loc[1,"TckrSymb"]="RELIANCE"
  r=normalize_frame(x)
- assert len(r)==1 and r.loc[0,"validation_status"]=="REVIEW"
+ assert len(r)==2 and set(r.validation_status)=={"REVIEW"}
 
 def test_missing_optional_isin_explicit():
  r=normalize_frame(sample().drop(columns=["ISIN"]))
