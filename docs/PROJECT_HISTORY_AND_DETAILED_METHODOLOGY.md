@@ -940,12 +940,12 @@ Therefore, do not state that the full historical Parquet build succeeded until t
 2. **Verified security master:** a candidate list or exchange file is not automatically a verified identity master. Effective dates and listing identities still require authoritative validation.
 3. **BSE and NSE historical coverage:** confirm actual report dates, row counts, source manifests, duplicates and date coverage from the completed backfill artifact.
 4. **Trading calendar:** weekly/monthly completion needs a verified calendar through the evaluated period boundary.
-5. **Classifications:** verified effective-dated sector/industry/theme mappings are required for sector-led stock discovery.
+5. **Classifications:** verified effective-dated sector/industry/theme mappings are required for sector-led stock discovery. A BSE four-level classification connector is now implemented; its full API enrichment run and coverage of NSE-only securities still require validation.
 6. **Sector constituents and weights:** verified effective-dated membership and weights are required for breadth and top-five concentration.
-7. **Corporate actions:** adjustment factors must be sourced and verified before adjusted histories can be claimed. Until then, adjustment status remains UNKNOWN and affected long-horizon results need a risk flag.
+7. **Corporate actions:** raw exchange EOD prices are now explicitly labelled UNADJUSTED; no adjustment factors are inferred. Adjusted histories require verified corporate-action factors. Long-horizon results must retain an unadjusted-price risk flag until then.
 8. **Fundamental observations:** the scoring engine exists, but verified point-in-time financial observations must be supplied/ingested. No populated fundamental ranking should be claimed until then.
-9. **Dashboard data publishing:** dashboard data references now point to the active feature branch. The generated Phase 4/5 CSVs still need durable publication so the dashboard can load real outputs across runs.
-10. **Persistence between GitHub Actions runs:** use an authorized, durable and simple artifact/data-transfer path; ephemeral runners do not retain generated Parquet by themselves.
+9. **Dashboard data publishing:** the feature-branch workflow is configured to commit compact verified reference files and dashboard-ready CSV snapshots after a successful run. The first successful end-to-end publication is still pending.
+10. **Persistence between GitHub Actions runs:** raw EOD and Parquet are retained as a 90-day Actions artifact; compact dashboard snapshots are configured for feature-branch commits. The first artifact and snapshot publication must be verified, and long-term raw-price retention/incremental refresh still needs operational validation.
 
 ### Acceptance criteria before calling V1 operational
 
@@ -996,4 +996,19 @@ The following implementation work was completed on `codex/five-stage-v1` after t
 - Updated the daily workflow definition to call the unified Phase 4 pipeline, and changed dashboard data paths to the active feature branch. The production workflow remains gated to `main`; no merge, deployment or Sheets sync was performed.
 - Added tests for Phase 4 acceleration/crossover logic, dual-listing handling and verified price-store reconciliation.
 
-At the time of this update, the full Python suite and synthetic cross-stage validation passed on recent feature-branch commits. The controlled NSE+BSE historical EOD run `48794368502` had not yet completed its download, exchange-coverage verification or artifact upload. The actual security master, effective-dated classifications, group benchmark mappings, fundamental observations and durable dashboard-data publication remain external input/dependency work; no real stock discovery or fundamental coverage should be claimed until those inputs are populated and validated.
+The first controlled NSE+BSE EOD run exposed a real archive-calendar issue: an NSE request for 15 January returned the 14 January file. The pipeline rejected the embedded-date mismatch. The 2026 official exchange calendar was then added, including the 15 January holiday and the 8 November Muhurat special session. The backfill now skips verified holidays, explicitly attempts special sessions, records unresolved dates as UNKNOWN, and uses parallel downloads with retry handling.
+
+The canonical price-store bridge now requires exact exchange-code matching (with ISIN conflict checking) or exact ISIN fallback only when the exchange code is absent. It also requires active, verified Main Board master rows and preserves source-file hashes. The new BSE classification connector validates active code+ISIN pairs against BSE's active-scrip API, retrieves the four-level classification, and creates a reviewed crosswalk to available Nifty sector indices. Direct mappings can be used for sector-led discovery; broad/approximate mappings remain provisional.
+
+The latest completed full Python test run on the corrected classification implementation passed, and synthetic cross-stage validation passed on recent commits. The updated full historical workflow, including classification enrichment and dashboard snapshot publication, is still awaiting completion. Until its raw exchange coverage, reference build, canonical store, calendar completeness, classification coverage and artifact upload all pass, no real-data coverage or populated stock discovery should be claimed. Verified index-membership/weights for breadth and concentration, point-in-time fundamental observations, and corporate-action adjustment factors remain outstanding data dependencies.
+
+### Data-connection implementation updates — 11 December 2026
+
+- Added `data/reference/exchange_holidays.csv` with the 2026 NSE/BSE equity holiday schedule and the Muhurat special session. The schedule is source-linked to NSE circulars and BSE notices.
+- Changed calendar construction to distinguish verified OPEN/SPECIAL_OPEN sessions, verified HOLIDAY dates and unresolved UNKNOWN dates. A verified holiday can close a week/month without fabricating a price; an UNKNOWN weekday prevents the period from being treated as complete.
+- Changed weekly/monthly stock RS scans to emit completed periods only. Missing calendar dates break the sequence; they cannot create a zero-line crossover.
+- Parallelized historical EOD downloads with per-thread exchange sessions, retry handling and cache-control headers.
+- Added `scripts/build_verified_classifications.py`. It validates the BSE active listing by exact BSE code+ISIN, then verifies the same pair in the BSE company metadata response before promoting the official four-level classification. It produces company classification, a direct sector-index mapping file, provisional/unmapped labels, quarantine and source manifests.
+- The sector crosswalk is deliberately one-to-one at the benchmark level. Approximate mappings such as Power-to-Energy or Construction-to-Infrastructure remain PROVISIONAL and are excluded from the verified sector-led ranking.
+- The historical workflow now runs the connected data chain, uploads the complete package as a 90-day artifact, and is configured to commit only compact reference and dashboard-ready CSV snapshots to the feature branch. Raw EOD and Parquet are not committed to Git.
+- The workflow concurrency setting now allows a newer controlled build to replace an obsolete queued/running backfill.
