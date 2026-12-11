@@ -110,7 +110,7 @@ def validate_master_bytes(payload: bytes) -> dict:
         "rows_missing_or_invalid_isin": int((~valid_isin).sum()),
         "duplicate_scrip_code_rows": duplicate_codes,
         "security_type_counts": counts("SECURITY_TYPE_FLAG"),
-        "settlement_group_counts_if_supplied": counts("GROUP_NAME"),
+        "settlement_group_counts": counts("GROUP_NAME"),
         "series_counts": counts("SERIES"),
         "instrument_type_counts": counts("INSTRUMENT_TYPE"),
         "financial_instrument_type_counts": counts("FINANCIAL_INSTRUMENT_TYPE"),
