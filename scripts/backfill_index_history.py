@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 from scripts import index_daily as ix
 from scripts import update_bhav as ub
 
-DEFAULT_START = date(2026, 1, 1)
+DEFAULT_START = date(2025, 11, 1)
 DEFAULT_END = date(2026, 12, 10)
 INDEX_PATH = ROOT / "data/index_master.csv"
 RAW_DIR = ROOT / "data/raw/index_pr"
@@ -91,7 +91,7 @@ def merge_index_rows(existing: pd.DataFrame, incoming: pd.DataFrame) -> pd.DataF
 
 
 def run(start: date, end: date, raw_dir: Path = RAW_DIR, index_path: Path = INDEX_PATH,
-        manifest_path: Path = MANIFEST_PATH, min_sessions: int = 200):
+        manifest_path: Path = MANIFEST_PATH, min_sessions: int = 253):
     if end < start:
         raise ValueError("--end must be on or after --start")
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -158,7 +158,7 @@ def main():
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     parser.add_argument("--index", type=Path, default=INDEX_PATH)
     parser.add_argument("--manifest", type=Path, default=MANIFEST_PATH)
-    parser.add_argument("--min-sessions", type=int, default=200)
+    parser.add_argument("--min-sessions", type=int, default=253)
     args = parser.parse_args()
     run(args.start, args.end, args.raw_dir, args.index, args.manifest, args.min_sessions)
 
