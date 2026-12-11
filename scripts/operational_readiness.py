@@ -132,6 +132,7 @@ def evaluate_readiness(root=ROOT):
     master_path = data / "reference" / "security_master.csv"
     master_ok = False
     verified_listing_ids = set()
+    main_board_master_exchanges = set()
     if not master_path.exists():
         checks.append(_check("security_master", "FAIL", "Verified security master is missing"))
     else:
@@ -160,6 +161,9 @@ def evaluate_readiness(root=ROOT):
                 raise ValueError("LISTING_ID maps to multiple SECURITY_ID values")
             verified = master[master["VERIFICATION_STATUS"].eq("VERIFIED")]
             verified_listing_ids = set(verified["LISTING_ID"].astype(str))
+            main_board_master_exchanges = set(
+                verified.loc[verified["LISTING_SEGMENT"].eq("MAIN_BOARD"), "EXCHANGE"]
+            )
             for exchange in ("NSE", "BSE"):
                 for segment in ("MAIN_BOARD", "SME"):
                     counts[exchange][segment] = int(len(verified[
@@ -210,6 +214,7 @@ def evaluate_readiness(root=ROOT):
     price_ok = False
     price_rows = 0
     price_min = price_max = None
+    main_board_price_exchanges = set()
     if not price_path.exists():
         checks.append(_check("normalized_prices", "FAIL", "Normalized Parquet price store is missing"))
     else:
@@ -265,6 +270,9 @@ def evaluate_readiness(root=ROOT):
                 raise ValueError("price source provenance is blank")
             if prices.groupby("LISTING_ID")["EXCHANGE"].nunique().gt(1).any():
                 raise ValueError("LISTING_ID maps to multiple exchanges")
+            main_board_price_exchanges = set(
+                prices.loc[prices["LISTING_SEGMENT"].eq("MAIN_BOARD"), "EXCHANGE"]
+            )
             price_min = prices["TRADE_DATE"].min().date().isoformat()
             price_max = prices["TRADE_DATE"].max().date().isoformat()
             price_ok = True
@@ -339,7 +347,14 @@ def evaluate_readiness(root=ROOT):
 
     # Present readiness in the user's five-phase project structure while
     # preserving the existing stage_permissions keys consumed by Actions.
-    phase1_ready = bool(master_ok and calendar_ok and price_ok)
+    # Phase 1 is complete only when both exchanges have verified Main Board
+    # reference listings and historical prices. NSE-only data can still power
+    # a clearly partial Stage 4 run, but cannot be called a complete foundation.
+    phase1_ready = bool(
+        master_ok and calendar_ok and price_ok and
+        main_board_master_exchanges == {"NSE", "BSE"} and
+        main_board_price_exchanges == {"NSE", "BSE"}
+    )
     phase_status = {
         "phase1_data_foundation": "READY" if phase1_ready else "INCOMPLETE",
         "phase2_market_overview": "READY" if stage3_ready else "BLOCKED",
@@ -375,6 +390,8 @@ def evaluate_readiness(root=ROOT):
             "normalized_price_start": price_min,
             "normalized_price_end": price_max,
             "verified_listings": counts,
+            "main_board_master_exchanges": sorted(main_board_master_exchanges),
+            "main_board_price_exchanges": sorted(main_board_price_exchanges),
         },
         "checks": checks,
         "limitations": [c["detail"] for c in checks if c["status"] in {"FAIL", "WARNING"}],
