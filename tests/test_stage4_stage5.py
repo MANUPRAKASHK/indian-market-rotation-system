@@ -5,7 +5,8 @@ from scripts.fundamentals import calculate_fundamentals, score_record
 from scripts.market_environment import calculate_environment
 from scripts.research_alerts import build_alerts
 from scripts.sector_rotation_v2 import calculate_scorecard
-from scripts.stock_discovery import _clean_prices, calculate_daily_rs, calculate_period_rs, calculate_technical_setups
+from scripts.stock_discovery import (_clean_prices, calculate_daily_rs, calculate_period_rs,
+                                     calculate_technical_setups, resample_completed_prices)
 
 
 def market_fixture(days=270):
@@ -142,3 +143,18 @@ def test_stock_discovery_excludes_sme_listings_from_v1_universe():
     cleaned = _clean_prices(pd.concat([prices, sme], ignore_index=True))
     assert set(cleaned["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
     assert set(cleaned["LISTING_ID"]) == {"L1"}
+
+
+def test_weekly_and_monthly_price_resampling_excludes_incomplete_periods():
+    dates, _, prices, _ = market_fixture(270)
+    weekly = resample_completed_prices(prices, "WEEKLY")
+    monthly = resample_completed_prices(prices, "MONTHLY")
+    assert not weekly.empty and not monthly.empty
+    latest_week = dates[-1].to_period("W-FRI")
+    latest_month = dates[-1].to_period("M")
+    assert pd.Timestamp(weekly["TRADE_DATE"].max()).to_period("W-FRI") < latest_week
+    assert pd.Timestamp(monthly["TRADE_DATE"].max()).to_period("M") < latest_month
+    assert weekly.iloc[-1]["LISTING_SEGMENT"] == "MAIN_BOARD"
+    assert monthly.iloc[-1]["CLOSE"] == prices.sort_values("TRADE_DATE").iloc[-1]["CLOSE"]
+    assert weekly.iloc[-1]["HIGH"] >= weekly.iloc[-1]["CLOSE"]
+    assert weekly.iloc[-1]["LOW"] <= weekly.iloc[-1]["CLOSE"]
