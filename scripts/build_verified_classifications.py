@@ -40,47 +40,63 @@ THREAD_LOCAL = threading.local()
 # Only direct sector-index relationships are mapped. A sector without a
 # corresponding sector index is retained in classification but not ranked
 # against an unrelated benchmark.
-BENCHMARK_CROSSWALK = {
-    "AUTOMOBILE AND AUTO COMPONENTS": "Nifty Auto",
-    "AUTOMOBILES": "Nifty Auto",
-    "AUTO": "Nifty Auto",
-    "AUTO COMPONENTS": "Nifty Auto",
-    "BANKING": "Nifty Bank",
-    "BANKS": "Nifty Bank",
-    "PRIVATE BANKS": "Nifty Pvt Bank",
-    "PUBLIC SECTOR BANKS": "Nifty PSU Bank",
-    "PSU BANKS": "Nifty PSU Bank",
-    "CAPITAL MARKETS": "Nifty Capital Mkt",
-    "CHEMICALS": "Nifty Chemicals",
-    "CEMENT AND BUILDING MATERIALS": "Nifty Cement",
-    "CEMENT": "Nifty Cement",
-    "CONSUMER DURABLES": "NIFTY CONSR DURBL",
-    "CONSUMER SERVICES": "Nifty Serv Sector",
-    "CONSUMPTION": "Nifty Consumption",
-    "FINANCIAL SERVICES": "Nifty Fin Service",
-    "FINANCIAL SERVICES EX-BANK": "Nifty FinSerExBnk",
-    "FINANCIAL SERVICES EX BANK": "Nifty FinSerExBnk",
-    "FAST MOVING CONSUMER GOODS": "Nifty FMCG",
-    "FMCG": "Nifty FMCG",
-    "HEALTHCARE": "NIFTY HEALTHCARE",
-    "INFORMATION TECHNOLOGY": "Nifty IT",
-    "MEDIA AND ENTERTAINMENT": "Nifty Media",
-    "MEDIA ENTERTAINMENT AND PUBLICATION": "Nifty Media",
-    "MEDIA": "Nifty Media",
-    "METALS AND MINING": "Nifty Metal",
-    "METALS & MINING": "Nifty Metal",
-    "OIL GAS AND CONSUMABLE FUELS": "NIFTY OIL AND GAS",
-    "OIL, GAS AND CONSUMABLE FUELS": "NIFTY OIL AND GAS",
-    "PHARMACEUTICALS": "Nifty Pharma",
-    "POWER": "Nifty Energy",
-    "REALTY": "Nifty Realty",
-    "REAL ESTATE": "Nifty Realty",
-    "INFRASTRUCTURE": "Nifty Infra",
-    "CONSTRUCTION": "Nifty Infra",
-    "INSURANCE": "Nifty Fin Service",
-    "NBFC": "Nifty FinSerExBnk",
-    "NON-BANKING FINANCIAL COMPANIES": "Nifty FinSerExBnk",
+SECTOR_CROSSWALK = {
+    "AUTOMOBILE AND AUTO COMPONENTS": ("AUTO", "Nifty Auto", "VERIFIED", "Direct automobile sector index"),
+    "AUTOMOBILES": ("AUTO", "Nifty Auto", "VERIFIED", "Direct automobile sector index"),
+    "AUTO": ("AUTO", "Nifty Auto", "VERIFIED", "Direct automobile sector index"),
+    "AUTO COMPONENTS": ("AUTO", "Nifty Auto", "VERIFIED", "Direct automobile sector index"),
+    "BANKING": ("BANKS", "Nifty Bank", "VERIFIED", "Direct banking sector index"),
+    "BANKS": ("BANKS", "Nifty Bank", "VERIFIED", "Direct banking sector index"),
+    "PRIVATE BANKS": ("PRIVATE_BANKS", "Nifty Pvt Bank", "VERIFIED", "Direct private-bank sector index"),
+    "PUBLIC SECTOR BANKS": ("PSU_BANKS", "Nifty PSU Bank", "VERIFIED", "Direct PSU-bank sector index"),
+    "PSU BANKS": ("PSU_BANKS", "Nifty PSU Bank", "VERIFIED", "Direct PSU-bank sector index"),
+    "CAPITAL MARKETS": ("CAPITAL_MARKETS", "Nifty Capital Mkt", "VERIFIED", "Direct capital-markets sector index"),
+    "CHEMICALS": ("CHEMICALS", "Nifty Chemicals", "VERIFIED", "Direct chemicals sector index"),
+    "CEMENT AND BUILDING MATERIALS": ("CEMENT", "Nifty Cement", "VERIFIED", "Direct cement sector index"),
+    "CEMENT": ("CEMENT", "Nifty Cement", "VERIFIED", "Direct cement sector index"),
+    "CONSUMER DURABLES": ("CONSUMER_DURABLES", "NIFTY CONSR DURBL", "VERIFIED", "Direct consumer-durables sector index"),
+    "CONSUMER SERVICES": ("CONSUMER_SERVICES", "Nifty Serv Sector", "PROVISIONAL", "Broad services index; not a pure consumer-services basket"),
+    "CONSUMPTION": ("CONSUMPTION", "Nifty Consumption", "PROVISIONAL", "Broad consumption index; wider than one industry"),
+    "FINANCIAL SERVICES": ("FINANCIAL_SERVICES", "Nifty Fin Service", "VERIFIED", "Direct financial-services sector index"),
+    "FINANCIAL SERVICES EX-BANK": ("FINANCIAL_SERVICES_EX_BANK", "Nifty FinSerExBnk", "VERIFIED", "Direct financial-services ex-bank index"),
+    "FINANCIAL SERVICES EX BANK": ("FINANCIAL_SERVICES_EX_BANK", "Nifty FinSerExBnk", "VERIFIED", "Direct financial-services ex-bank index"),
+    "FAST MOVING CONSUMER GOODS": ("FMCG", "Nifty FMCG", "VERIFIED", "Direct FMCG sector index"),
+    "FMCG": ("FMCG", "Nifty FMCG", "VERIFIED", "Direct FMCG sector index"),
+    "HEALTHCARE": ("HEALTHCARE", "NIFTY HEALTHCARE", "VERIFIED", "Direct healthcare sector index"),
+    "INFORMATION TECHNOLOGY": ("IT", "Nifty IT", "VERIFIED", "Direct information-technology sector index"),
+    "MEDIA AND ENTERTAINMENT": ("MEDIA", "Nifty Media", "VERIFIED", "Direct media sector index"),
+    "MEDIA ENTERTAINMENT AND PUBLICATION": ("MEDIA", "Nifty Media", "VERIFIED", "Direct media sector index"),
+    "MEDIA": ("MEDIA", "Nifty Media", "VERIFIED", "Direct media sector index"),
+    "METALS AND MINING": ("METALS", "Nifty Metal", "VERIFIED", "Direct metals sector index"),
+    "METALS & MINING": ("METALS", "Nifty Metal", "VERIFIED", "Direct metals sector index"),
+    "OIL GAS AND CONSUMABLE FUELS": ("OIL_GAS", "NIFTY OIL AND GAS", "VERIFIED", "Direct oil-and-gas sector index"),
+    "OIL, GAS AND CONSUMABLE FUELS": ("OIL_GAS", "NIFTY OIL AND GAS", "VERIFIED", "Direct oil-and-gas sector index"),
+    "PHARMACEUTICALS": ("PHARMA", "Nifty Pharma", "VERIFIED", "Direct pharmaceuticals sector index"),
+    "POWER": ("ENERGY", "Nifty Energy", "PROVISIONAL", "Broader energy index; not a pure power basket"),
+    "REALTY": ("REALTY", "Nifty Realty", "VERIFIED", "Direct realty sector index"),
+    "REAL ESTATE": ("REALTY", "Nifty Realty", "VERIFIED", "Direct realty sector index"),
+    "INFRASTRUCTURE": ("INFRASTRUCTURE", "Nifty Infra", "VERIFIED", "Direct infrastructure sector index"),
+    "CONSTRUCTION": ("INFRASTRUCTURE", "Nifty Infra", "PROVISIONAL", "Infrastructure index includes a wider industry basket"),
+    "INSURANCE": ("FINANCIAL_SERVICES", "Nifty Fin Service", "PROVISIONAL", "Broad financial-services index; no separate insurance index in V1"),
+    "NBFC": ("FINANCIAL_SERVICES_EX_BANK", "Nifty FinSerExBnk", "PROVISIONAL", "Broad financial-services ex-bank index; not a pure NBFC basket"),
+    "NON-BANKING FINANCIAL COMPANIES": ("FINANCIAL_SERVICES_EX_BANK", "Nifty FinSerExBnk", "PROVISIONAL", "Broad financial-services ex-bank index; not a pure NBFC basket"),
+    "TELECOMMUNICATION": ("SERVICES", "Nifty Serv Sector", "PROVISIONAL", "Broad services index; not a pure telecommunications basket"),
+    "TELECOMMUNICATIONS": ("SERVICES", "Nifty Serv Sector", "PROVISIONAL", "Broad services index; not a pure telecommunications basket"),
+    "TRANSPORTATION AND LOGISTICS": ("INFRASTRUCTURE", "Nifty Infra", "PROVISIONAL", "Infrastructure index is a broad proxy for transport/logistics"),
+    "TRANSPORTATION & LOGISTICS": ("INFRASTRUCTURE", "Nifty Infra", "PROVISIONAL", "Infrastructure index is a broad proxy for transport/logistics"),
 }
+
+
+def sector_mapping_for_label(sector_label):
+    return SECTOR_CROSSWALK.get(
+        normalize_sector_label(sector_label),
+        (slug(sector_label), "", "UNMAPPED", "No direct sector-index crosswalk defined"),
+    )
+
+
+def benchmark_for_sector(sector_label):
+    return sector_mapping_for_label(sector_label)[1]
+
 
 
 def text_value(value):
@@ -191,7 +207,7 @@ def classify_bse_listing(row):
                           "QUARANTINE_REASON": "BSE_META_CLASSIFICATION_FIELDS_MISSING"}
         return {
             "SECURITY_ID": isin,
-            "SECTOR_ID": slug(sector_label),
+            "SECTOR_ID": sector_mapping_for_label(sector_label)[0],
             "INDUSTRY_ID": slug(industry_label),
             "BASIC_INDUSTRY_ID": slug(basic_label),
             "MACRO_ECONOMIC_SECTOR": macro_sector,
@@ -265,36 +281,58 @@ def build_classification(master, active_list, index_history, as_of_date, existin
             if issue is not None:
                 quarantine.append(issue)
     classification_rows = list(cached.values()) + fetched
+    classification_columns = [
+        "SECURITY_ID", "SECTOR_ID", "INDUSTRY_ID", "BASIC_INDUSTRY_ID",
+        "MACRO_ECONOMIC_SECTOR", "SECTOR_LABEL", "INDUSTRY_LABEL", "BASIC_INDUSTRY_LABEL",
+        "THEME_IDS", "MARKET_CAP_GROUP", "EFFECTIVE_FROM", "EFFECTIVE_TO",
+        "VERIFICATION_STATUS", "SOURCE", "CLASSIFICATION_LEVEL",
+    ]
     classifications = pd.DataFrame(classification_rows)
     if not classifications.empty:
         classifications = classifications.drop_duplicates("SECURITY_ID", keep="last")
+    classifications = classifications.reindex(columns=classification_columns)
     index_names = set()
     if not index_history.empty and {"INDEX", "CATEGORY"}.issubset(index_history.columns):
         index_names = set(index_history.loc[
             index_history["CATEGORY"].astype(str).str.lower().eq("sector"), "INDEX"
         ].astype(str))
-    mapping_rows, unmapped = [], []
-    for label in sorted(set(classifications.get("SECTOR_LABEL", pd.Series(dtype=str)).dropna().astype(str))):
-        benchmark = benchmark_for_sector(label)
-        if benchmark and benchmark in index_names:
-            mapping_rows.append({
-                "GROUP_TYPE": "SECTOR", "GROUP_ID": slug(label), "BENCHMARK_INDEX": benchmark,
-                "EFFECTIVE_FROM": as_of_date, "EFFECTIVE_TO": "",
-                "SOURCE": "BSE ComHeadernew four-level classification + explicit NSE sector-index crosswalk",
-                "VERIFICATION_STATUS": "VERIFIED",
-            })
+    mapping_rows, unmapped, crosswalk_rows = [], [], []
+    label_rows = classifications[["SECTOR_LABEL", "SECTOR_ID"]].drop_duplicates() if not classifications.empty else pd.DataFrame(columns=["SECTOR_LABEL", "SECTOR_ID"])
+    mapping_by_sector = {}
+    for item in label_rows.itertuples(index=False):
+        label = text_value(item.SECTOR_LABEL)
+        sector_id, benchmark, mapping_status, rationale = sector_mapping_for_label(label)
+        crosswalk_rows.append({
+            "SECTOR_LABEL": label, "SECTOR_ID": sector_id, "BENCHMARK_INDEX": benchmark,
+            "MAPPING_STATUS": mapping_status, "RATIONALE": rationale,
+        })
+        if benchmark and benchmark in index_names and mapping_status == "VERIFIED":
+            existing_mapping = mapping_by_sector.get(sector_id)
+            if existing_mapping and existing_mapping != benchmark:
+                raise ValueError(f"Conflicting sector benchmark mappings for {sector_id}")
+            mapping_by_sector[sector_id] = benchmark
         else:
             unmapped.append({
-                "SECTOR_LABEL": label, "SECTOR_ID": slug(label),
+                "SECTOR_LABEL": label, "SECTOR_ID": sector_id,
                 "PROPOSED_BENCHMARK": benchmark,
-                "REASON": "NO_DIRECT_MATCHING_SECTOR_INDEX_IN_CURRENT_INDEX_MASTER" if not benchmark
-                          else "CROSSWALK_BENCHMARK_NOT_PRESENT_IN_INDEX_HISTORY",
+                "REASON": rationale if mapping_status != "VERIFIED" else
+                          "CROSSWALK_BENCHMARK_NOT_PRESENT_IN_INDEX_HISTORY",
             })
+    for sector_id, benchmark in sorted(mapping_by_sector.items()):
+        mapping_rows.append({
+            "GROUP_TYPE": "SECTOR", "GROUP_ID": sector_id, "BENCHMARK_INDEX": benchmark,
+            "EFFECTIVE_FROM": as_of_date, "EFFECTIVE_TO": "",
+            "SOURCE": "BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk",
+            "VERIFICATION_STATUS": "VERIFIED",
+        })
     quarantine_frame = pd.DataFrame(quarantine)
     unmapped_frame = pd.DataFrame(unmapped)
     mapping_frame = pd.DataFrame(mapping_rows, columns=[
         "GROUP_TYPE", "GROUP_ID", "BENCHMARK_INDEX", "EFFECTIVE_FROM", "EFFECTIVE_TO",
         "SOURCE", "VERIFICATION_STATUS",
+    ])
+    crosswalk_frame = pd.DataFrame(crosswalk_rows, columns=[
+        "SECTOR_LABEL", "SECTOR_ID", "BENCHMARK_INDEX", "MAPPING_STATUS", "RATIONALE",
     ])
     return classifications, mapping_frame, quarantine_frame, unmapped_frame, {
         "bse_active_list_rows": int(len(active)),
@@ -305,6 +343,8 @@ def build_classification(master, active_list, index_history, as_of_date, existin
         "quarantined_classifications": int(len(quarantine_frame)),
         "mapped_sector_labels": int(len(mapping_frame)),
         "unmapped_sector_labels": int(len(unmapped_frame)),
+        "verified_benchmark_mappings": int(len(mapping_frame)),
+        "provisional_or_unmapped_labels": int(len(unmapped_frame)),
         "sector_labels": sorted(classifications.get("SECTOR_LABEL", pd.Series(dtype=str)).dropna().astype(str).unique().tolist()),
         "industry_labels": sorted(classifications.get("INDUSTRY_LABEL", pd.Series(dtype=str)).dropna().astype(str).unique().tolist()),
     }
@@ -318,6 +358,7 @@ def main():
     parser.add_argument("--benchmark-output", default=str(BENCHMARK_PATH))
     parser.add_argument("--quarantine", default=str(QUARANTINE_PATH))
     parser.add_argument("--unmapped", default=str(UNMAPPED_PATH))
+    parser.add_argument("--crosswalk", default=str(ROOT / "data/reference/sector_benchmark_crosswalk.csv"))
     parser.add_argument("--report", default=str(REPORT_PATH))
     parser.add_argument("--source-manifest", default=str(SOURCE_MANIFEST_PATH))
     parser.add_argument("--workers", type=int, default=4)
@@ -330,6 +371,11 @@ def main():
     existing = pd.read_csv(args.output, dtype=str, keep_default_na=False) if Path(args.output).exists() else pd.DataFrame()
     as_of = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
     active_list, active_hash = fetch_bse_active_list()
+    price_path = ROOT / "data/normalized/security_prices.parquet"
+    if price_path.exists():
+        price_dates = pd.to_datetime(pd.read_parquet(price_path, columns=["TRADE_DATE"])["TRADE_DATE"], errors="coerce").dropna()
+        if not price_dates.empty:
+            as_of = price_dates.max().date().isoformat()
     classifications, mapping, quarantine, unmapped, report = build_classification(
         master, active_list, index_history, as_of, existing, args.refresh, args.workers, args.max_records
     )
@@ -338,6 +384,7 @@ def main():
     mapping.to_csv(args.benchmark_output, index=False)
     quarantine.to_csv(args.quarantine, index=False)
     unmapped.to_csv(args.unmapped, index=False)
+    crosswalk_frame.to_csv(args.crosswalk, index=False)
     report["as_of_date"] = as_of
     report["bse_active_list_sha256"] = active_hash
     report["bse_active_list_url"] = BSE_LIST_URL
