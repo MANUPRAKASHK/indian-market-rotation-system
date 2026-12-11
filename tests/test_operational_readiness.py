@@ -150,3 +150,25 @@ def test_report_is_json_serializable(tmp_path):
     report = evaluate_readiness(tmp_path)
     encoded = json.dumps(report)
     assert '"overall_status"' in encoded
+
+
+def test_price_rows_outside_effective_listing_dates_block_stage4(tmp_path):
+    _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
+    path = tmp_path / "data/reference/security_master.csv"
+    master = pd.read_csv(path)
+    master.loc[0, "EFFECTIVE_FROM"] = "2026-01-01"
+    master.to_csv(path, index=False)
+    report = evaluate_readiness(tmp_path)
+    assert report["stage_permissions"]["stage4_stock_discovery"] is False
+    assert any("effective-dated" in x["detail"] for x in report["checks"])
+
+
+def test_calendar_must_cover_normalized_price_dates(tmp_path):
+    _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
+    path = tmp_path / "data/reference/trading_calendar.csv"
+    calendar = pd.read_csv(path)
+    calendar = calendar[calendar["SESSION_DATE"] < "2025-12-01"]
+    calendar.to_csv(path, index=False)
+    report = evaluate_readiness(tmp_path)
+    assert report["stage_permissions"]["stage4_stock_discovery"] is False
+    assert any(x["name"] == "calendar_price_coverage_NSE" for x in report["checks"])
