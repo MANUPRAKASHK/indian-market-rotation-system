@@ -108,10 +108,17 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
         "EFFECTIVE_FROM": dates[0], "EFFECTIVE_TO": pd.NaT,
         "SOURCE": "SYNTHETIC TEST FIXTURE", "VERIFICATION_STATUS": "VERIFIED",
     }])
-    sector_led = build_sector_led_view(daily, rotation, benchmark_mapping)
+    security_master = pd.DataFrame([
+        {"SECURITY_ID": "SEC-A", "LISTING_ID": listing, "COMPANY_NAME": "Synthetic Alpha Ltd",
+         "EFFECTIVE_FROM": dates[0], "EFFECTIVE_TO": pd.NaT,
+         "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "SYNTHETIC TEST FIXTURE"}
+        for listing in ("NSE-A", "BSE-A")
+    ])
+    sector_led = build_sector_led_view(daily, rotation, benchmark_mapping, security_master)
     crossovers = build_zero_crossover_view(weekly, monthly, daily)
     assert set(sector_led["SECURITY_ID"]) == {"SEC-A"}
-    assert set(sector_led["EXCHANGE"]) == {"BSE / NSE"} or set(sector_led["EXCHANGE"]) == {"NSE / BSE"}
+    assert set(sector_led["EXCHANGE"]) == {"NSE / BSE"}
+    assert set(sector_led["COMPANY_NAME"]) == {"Synthetic Alpha Ltd"}
 
     fundamentals = pd.DataFrame([{
         "SECURITY_ID": "SEC-A", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q",
