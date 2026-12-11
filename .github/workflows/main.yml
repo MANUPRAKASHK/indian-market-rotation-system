@@ -85,15 +85,9 @@ jobs:
         run: python scripts/market_environment.py
       - name: Calculate Stage 3 V2 scorecard
         run: python scripts/sector_rotation_v2.py
-      - name: Calculate daily stock RS versus Nifty 500
+      - name: Run the unified Phase 4 stock discovery pipeline
         if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
-        run: python scripts/stock_rs_daily.py
-      - name: Scan completed weekly and monthly stock RS
-        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
-        run: python scripts/stock_rs_period_scans.py
-      - name: Calculate stock technical discovery
-        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
-        run: python scripts/stock_technical.py
+        run: python scripts/stock_discovery.py
       - name: Calculate point-in-time fundamentals
         if: ${{ steps.readiness.outputs.stage5_ready == 'true' }}
         run: python scripts/fundamentals.py
@@ -112,7 +106,8 @@ jobs:
             data/sector_rotation_scorecard_v2.csv data/market_environment_history.csv \
             data/stock_rs_daily_history.csv data/stock_rs_weekly_history.csv \
             data/stock_rs_monthly_history.csv data/stock_discovery_history.csv data/stock_discovery_weekly.csv \
-            data/stock_discovery_monthly.csv \
+            data/stock_discovery_monthly.csv data/stock_technical_setups.csv \
+            data/phase4_sector_led_stocks.csv data/phase4_rs_zero_crossovers.csv \
             data/fundamental_quality_history.csv data/research_alerts_history.csv \
             data/normalized/source_manifest.csv data/normalized/price_quarantine.csv \
             data/normalized/data_coverage.csv data/normalized/index_source_manifest.csv \
