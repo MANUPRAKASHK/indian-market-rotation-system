@@ -39,9 +39,9 @@ def _verified_sector_index_map(mapping, as_of):
     return dict(zip(m["GROUP_ID"].astype(str), m["BENCHMARK_INDEX"].astype(str)))
 
 
-def build_sector_led_view(daily, sector_history, benchmark_mapping):
+def build_sector_led_view(daily, sector_history, benchmark_mapping, security_master=None):
     columns = ["AS_OF_DATE", "SECTOR_INDEX", "SECTOR_RS_1M_PP", "SECTOR_RS_3M_PP",
-               "SECTOR_ID", "SECURITY_ID", "LISTING_ID", "SYMBOL", "EXCHANGE",
+               "SECTOR_ID", "SECURITY_ID", "LISTING_ID", "COMPANY_NAME", "SYMBOL", "EXCHANGE",
                "LISTING_SEGMENT", "RS_1W_PP", "RS_2W_PP", "RS_3W_PP", "RS_1M_PP",
                "RS_3M_PP", "RS_ACCEL_1W_PP", "RS_ACCEL_2W_PP", "RS_ACCEL_3W_PP",
                "RS_ACCEL_1M_PP", "RS_ACCEL_3M_PP", "ACCELERATION_STATUS",
@@ -90,6 +90,23 @@ def build_sector_led_view(daily, sector_history, benchmark_mapping):
     accel_cols = {5: "RS_ACCEL_1W_PP", 10: "RS_ACCEL_2W_PP",
                   15: "RS_ACCEL_3W_PP", 21: "RS_ACCEL_1M_PP",
                   63: "RS_ACCEL_3M_PP"}
+    company_lookup = {}
+    if security_master is not None and not security_master.empty:
+        required_master = {"SECURITY_ID", "LISTING_ID", "COMPANY_NAME", "EFFECTIVE_FROM",
+                           "EFFECTIVE_TO", "VERIFICATION_STATUS", "SOURCE"}
+        if required_master - set(security_master.columns):
+            raise ValueError("security master lacks effective-dated company-name fields")
+        master = security_master.copy()
+        master["EFFECTIVE_FROM"] = pd.to_datetime(master["EFFECTIVE_FROM"], errors="coerce")
+        master["EFFECTIVE_TO"] = pd.to_datetime(master["EFFECTIVE_TO"], errors="coerce")
+        master["VERIFICATION_STATUS"] = master["VERIFICATION_STATUS"].astype(str).str.upper().str.strip()
+        master = master[(master["VERIFICATION_STATUS"] == "VERIFIED") &
+                        master["SOURCE"].notna() & master["EFFECTIVE_FROM"].notna() &
+                        (master["EFFECTIVE_FROM"] <= latest_date) &
+                        (master["EFFECTIVE_TO"].isna() | (master["EFFECTIVE_TO"] >= latest_date))]
+        if master.duplicated(["SECURITY_ID", "LISTING_ID"]).any():
+            raise ValueError("Multiple active verified company-name records for one listing")
+        company_lookup = master.set_index("LISTING_ID")["COMPANY_NAME"].to_dict()
     lookup = {}
     for listing, group in d.groupby("LISTING_ID", sort=False):
         group = group.sort_values("AS_OF_DATE").reset_index(drop=True)
@@ -102,7 +119,9 @@ def build_sector_led_view(daily, sector_history, benchmark_mapping):
         latest = group.iloc[-1]
         record = {"AS_OF_DATE": latest["AS_OF_DATE"].date().isoformat(),
                   "SECTOR_ID": str(row.SECTOR_ID), "SECURITY_ID": row.SECURITY_ID,
-                  "LISTING_ID": row.LISTING_ID, "SYMBOL": row.SYMBOL,
+                  "LISTING_ID": row.LISTING_ID,
+                  "COMPANY_NAME": company_lookup.get(row.LISTING_ID, row.SYMBOL),
+                  "SYMBOL": row.SYMBOL,
                   "EXCHANGE": exchange_by_security.get(row.SECURITY_ID, row.EXCHANGE),
                   "LISTING_SEGMENT": row.LISTING_SEGMENT}
         complete_accel = True
@@ -179,12 +198,14 @@ def main():
     ap.add_argument("--monthly", default=str(DATA / "stock_rs_monthly_history.csv"))
     ap.add_argument("--sectors", default=str(DATA / "sector_index_rotation_history.csv"))
     ap.add_argument("--benchmark-mapping", default=str(REF / "group_benchmark_mapping.csv"))
+    ap.add_argument("--security-master", default=str(REF / "security_master.csv"))
     ap.add_argument("--sector-out", default=str(SECTOR_OUT))
     ap.add_argument("--cross-out", default=str(CROSS_OUT))
     args = ap.parse_args()
     daily, weekly, monthly = _read(args.daily), _read(args.weekly), _read(args.monthly)
     sector_history, mapping = _read(args.sectors), _read(args.benchmark_mapping)
-    sector = build_sector_led_view(daily, sector_history, mapping)
+    security_master = _read(args.security_master)
+    sector = build_sector_led_view(daily, sector_history, mapping, security_master)
     cross = build_zero_crossover_view(weekly, monthly, daily)
     Path(args.sector_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.cross_out).parent.mkdir(parents=True, exist_ok=True)
