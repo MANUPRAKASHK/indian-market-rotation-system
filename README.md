@@ -66,6 +66,17 @@ Run tests:
 pytest -q
 ```
 
+## Simple price-data foundation (current implementation path)
+
+The working EOD path is intentionally simpler than the review-ledger experiments:
+1. Place downloaded daily NSE CSV/ZIP files in `data/raw/NSE/` and BSE files in `data/raw/BSE/`.
+2. Run `python scripts/ingest_eod_folder.py`.
+3. The pipeline writes one combined exchange-aware Parquet store at `data/processed/eod_prices.parquet`, plus a compact validation summary and source manifest.
+
+The store keeps NSE and BSE observations separate. It preserves the exchange instrument code and ISIN when supplied, retains duplicate or invalid rows with `REVIEW` status, and does not guess identifier conversions. Corporate-action adjustment remains explicitly `UNKNOWN`; do not mix this history with adjusted-price calculations until that basis is established. Downstream calculations must use `VALID` rows only.
+
+The detailed identity review ledgers are optional diagnostic evidence, not a prerequisite for daily price ingestion or the core rotation calculations. We will only add deeper identity reconciliation when a real calculation needs it.
+
 ## Planned components
 
 - Python ingestion, validation and calculation pipeline.
