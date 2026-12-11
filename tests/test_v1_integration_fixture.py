@@ -55,7 +55,8 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
     assert latest["RS_STATUS_123S"] == "AVAILABLE"
     assert latest["RS_123S_PP"] == latest["STOCK_RETURN_123S_PCT"] - latest["NIFTY500_RETURN_123S_PCT"]
     assert set(daily["EXCHANGE"]) == {"NSE", "BSE"}
-    assert set(daily["LISTING_SEGMENT"]) == {"MAIN_BOARD", "SME"}
+    # V1 universe explicitly excludes SME listings from stock discovery.
+    assert set(daily["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
 
     weekly = calculate_period_rs(prices, indices, calendar, "WEEKLY")
     monthly = calculate_period_rs(prices, indices, calendar, "MONTHLY")
