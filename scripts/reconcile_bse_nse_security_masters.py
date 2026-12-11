@@ -53,7 +53,12 @@ def normalize(frame):
                 rename[col] = target
                 claimed_targets.add(target)
                 break
-    return frame.rename(columns=rename)
+    normalized = frame.rename(columns=rename)
+    # Some exchange reference exports contain repeated headers/aliases. Keep
+    # the first occurrence deterministically; do not allow duplicate labels
+    # to turn a Series lookup into a DataFrame lookup downstream.
+    normalized = normalized.loc[:, ~normalized.columns.duplicated(keep="first")]
+    return normalized
 
 
 def _csv(payload, label):
