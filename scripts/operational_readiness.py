@@ -303,11 +303,28 @@ def evaluate_readiness(root=ROOT):
     else:
         overall = "READY_WITH_LIMITATIONS"
 
+    # Present readiness in the user's five-phase project structure while
+    # preserving the existing stage_permissions keys consumed by Actions.
+    phase1_ready = bool(master_ok and calendar_ok and price_ok)
+    phase_status = {
+        "phase1_data_foundation": "READY" if phase1_ready else "INCOMPLETE",
+        "phase2_market_overview": "READY" if stage3_ready else "BLOCKED",
+        "phase3_sector_rotation": "READY" if stage3_ready else "BLOCKED",
+        "phase4_stock_discovery": "READY" if stage4_ready else "WAITING_FOR_VERIFIED_STOCK_DATA",
+        "phase5_fundamental_analysis": "READY" if stage5_ready else "WAITING_FOR_VERIFIED_FUNDAMENTALS",
+    }
+
     return {
+        "project_phases": phase_status,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_commit": _git_commit(root),
         "overall_status": overall,
         "stage_permissions": {
+            "stage1_data_foundation": phase1_ready,
+            "stage2_market_overview": bool(stage3_ready),
+            "stage3_sector_rotation": bool(stage3_ready),
+            "stage4_stock_discovery": bool(stage4_ready),
+            "stage5_fundamental_analysis": bool(stage5_ready),
             "stage3_index_rotation": bool(stage3_ready),
             "stage3_participation": bool(stage3_ready),
             "stage4_stock_discovery": bool(stage4_ready),
