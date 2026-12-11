@@ -91,3 +91,10 @@ The official BSE Equity Segment Master Circular points members to the Equity Seg
 Main Board classification remains blocked until an authoritative, effective-dated BSE SME platform roster or equivalent exchange evidence is available. The classification design must support SME-to-Main-Board migration with a dated segment transition; it must not retroactively relabel the prior SME listing period. An ISIN match can link the underlying security only after exchange-specific listing identity and effective dates are independently verified.
 
 The validator workflow is a source/schema test only. A successful run does not create a populated BSE security master and does not authorize BSE price ingestion.
+
+
+#### Live BSE Scrip Master observation (11 Dec 2026)
+
+The first live read-only download from the BSE-hosted SCRIP.ZIP candidate returned HTTP 200. The ZIP contained `SCRIP/BSE_EQ_SCRIP_10122026.csv` and other reference members. The current equity master uses BSE UDiFF column names, including `FinInstrmId`, `TckrSymb`, `FinInstrmNm`, `ISIN`, `SctyTpFlg`, `SctySrs`, `SctyStsNrmlMkt`, `InstrmTp`, `FinInstrmTp`, `ListgDt`, `RmvlDt`, `Xchg` and `Sgmt`. The validator was updated to recognise these fields instead of assuming the older `Group Name`-based layout.
+
+The live run initially exposed this schema mismatch; the validator has since been updated and synthetic tests now cover the current UDiFF field names. The current live source-validation workflow is being re-run against the revised parser. No row count, Main Board classification, or security-master population should be treated as verified until that revised run completes successfully.
