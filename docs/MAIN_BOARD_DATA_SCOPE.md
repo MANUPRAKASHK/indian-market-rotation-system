@@ -33,9 +33,12 @@ Candidate current CM UDiFF daily file pattern (must pass the controlled live che
 
 The feature-branch workflow `.github/workflows/feature-bse-source-validation.yml` and script `scripts/validate_bse_bhavcopy_source.py` test one date in memory. They check HTTP access, required UDiFF fields, exact report date, code/ISIN/close coverage and duplicates. They do not save or import the report.
 
-Official pages:
+BSE also publishes a Scrip Master File named `BSE_EQ_SCRIP_DDMMYYYY.csv`. Its documented fields include scrip code, instrument code, settlement group, scrip name, ISIN, security type and trading status. Crucially, **Group Name is a settlement group, not a Main Board/SME label**. The BSE security master must therefore be joined to an authoritative, effective-dated BSE SME platform list so SME listings can be excluded without guessing. The file's security type flag can also distinguish equity from debt and other instruments.
+
+Official pages and formats:
 - https://www.sebi.gov.in/curation/equity_cash_market.html
 - https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
+- https://www.bseindia.com/markets/MarketInfo/DownloadAttach.aspx?attachedId=e99e2ca5-95d7-4173-83da-7774412bbb2d&id=20220531-44
 - https://www.bseindia.com/downloads1/Information_Products_Pricing_Sheet.pdf
 
 ## Import and validation
@@ -60,7 +63,7 @@ The uniqueness key is `(TRADE_DATE, LISTING_ID)`; no NSE/BSE price blending is p
 ## Current limitations / next implementation gates
 
 1. The parser and BSE source validator have synthetic UDiFF tests, but the candidate BSE daily endpoint has not yet passed a real download in GitHub Actions.
-2. The security-master template is a schema aid, not a verified populated master. Obtain and validate NSE Main Board and BSE Main Board listing reference files before importing historical prices.
+2. The security-master template is a schema aid, not a verified populated master. Obtain and validate NSE Main Board and BSE listing reference files before importing historical prices. For BSE, add an authoritative SME-platform exclusion list; never infer Main Board from the settlement group.
 3. Run the one-day BSE source-validation workflow on a recent completed session. Confirm the actual BSE report format, code/ISIN fields, accessible date range and duplicate behaviour before historical ingestion.
 4. Establish the public-vs-licensed terms and practical coverage of BSE historical data before selecting an automated bulk backfill route.
 5. The 200-session NSE legacy backfill workflow is separate from this normalized NSE/BSE importer. It does not create BSE normalized prices and does not make Stage 4 ready.
