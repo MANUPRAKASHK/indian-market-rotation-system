@@ -197,16 +197,25 @@ def evaluate_readiness(root=ROOT):
                 raise ValueError("duplicate exchange/session date")
             if cal["SOURCE"].str.strip().eq("").any():
                 raise ValueError("blank calendar source")
+            allowed_statuses = {"OPEN", "SPECIAL_OPEN", "HOLIDAY", "CANCELLED", "UNKNOWN"}
+            if not cal["SESSION_STATUS"].isin(allowed_statuses).all():
+                raise ValueError("unsupported SESSION_STATUS")
             verified_sessions = cal[
                 cal["VERIFICATION_STATUS"].eq("VERIFIED") &
                 cal["SESSION_STATUS"].isin(["OPEN", "SPECIAL_OPEN"])
             ]
             verified_calendar = verified_sessions.copy()
             exchanges = set(verified_sessions["EXCHANGE"])
-            calendar_ok = exchanges == {"NSE", "BSE"}
-            checks.append(_check("trading_calendar", "PASS" if calendar_ok else "FAIL",
-                                 f"{len(verified_sessions)} verified open sessions; exchanges present: {sorted(exchanges)}",
-                                 verified_open_sessions=int(len(verified_sessions))))
+            unknown_calendar_rows = cal[
+                cal["SESSION_STATUS"].eq("UNKNOWN") |
+                ~cal["VERIFICATION_STATUS"].eq("VERIFIED")
+            ]
+            calendar_ok = exchanges == {"NSE", "BSE"} and unknown_calendar_rows.empty
+            detail = (f"{len(verified_sessions)} verified open sessions; exchanges present: {sorted(exchanges)}; "
+                      f"unresolved calendar dates: {len(unknown_calendar_rows)}")
+            checks.append(_check("trading_calendar", "PASS" if calendar_ok else "FAIL", detail,
+                                 verified_open_sessions=int(len(verified_sessions)),
+                                 unresolved_calendar_dates=int(len(unknown_calendar_rows))))
         except Exception as exc:
             checks.append(_check("trading_calendar", "FAIL", f"Invalid trading calendar: {exc}"))
 
