@@ -9,7 +9,16 @@ from __future__ import annotations
 
 import argparse
 import io
+import sys
 from datetime import date
+from pathlib import Path
+
+# Support direct execution as `python scripts/validate_bse_bhavcopy_source.py`.
+# In that mode Python places the scripts/ directory, not the repository root,
+# on sys.path, so the sibling package import would otherwise fail.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 import pandas as pd
 import requests
