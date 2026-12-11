@@ -44,3 +44,14 @@ def test_preserves_exchange_instrument_token_isin_and_unknown_adjustment_basis()
  assert set(r["exchange"])=={"NSE"}
  assert set(r["price_adjustment_status"])=={"UNKNOWN"}
 
+
+def test_bse_udiff_source_uses_same_normalized_contract_without_identity_guessing():
+ x=pd.DataFrame({"TradDt":["2026-12-10"],"FinInstrmId":["500325"],"ISIN":["INE002A01018"],
+                 "TckrSymb":["RELIANCE"],"SctySrs":["A"],"OpnPric":[1500],"HghPric":[1520],
+                 "LwPric":[1490],"ClsPric":[1510],"TtlTradgVol":[100000]})
+ r=normalize_frame(x,"bse.csv","bsehash",exchange="BSE")
+ assert r.loc[0,"exchange"]=="BSE"
+ assert r.loc[0,"instrument_code"]=="500325"
+ assert r.loc[0,"isin"]=="INE002A01018"
+ assert r.loc[0,"price_adjustment_status"]=="UNKNOWN"
+
