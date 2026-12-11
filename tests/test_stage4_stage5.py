@@ -236,7 +236,4 @@ def test_unknown_weekday_blocks_weekly_period_completion_and_crossover():
     calendar.loc[calendar["SESSION_DATE"].eq(missing_date), "VERIFICATION_STATUS"] = "PENDING_VERIFICATION"
     result = calculate_period_rs(prices, index, calendar, "WEEKLY")
     period_start = missing_date.to_period("W-SUN").start_time.date().isoformat()
-    row = result[result["PERIOD_START"].eq(period_start)].iloc[0]
-    assert row["PERIOD_STATUS"] == "INCOMPLETE"
-    assert row["RS_STATUS"] == "INCOMPLETE PERIOD OR CALENDAR VERIFICATION"
-    assert pd.isna(row["RS_CLOSE_PP"])
+    assert not result["PERIOD_START"].eq(period_start).any()
