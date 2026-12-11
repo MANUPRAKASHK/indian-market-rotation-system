@@ -177,7 +177,9 @@ def build_zero_crossover_view(weekly, monthly, daily, security_master=None):
         f = f[(f["LISTING_SEGMENT"].astype(str).str.upper() == "MAIN_BOARD") &
               f["EXCHANGE"].astype(str).str.upper().isin(["NSE", "BSE"])]
         latest = f.sort_values("AS_OF_DATE").drop_duplicates("LISTING_ID", keep="last")
-        current_state = latest.set_index("LISTING_ID")["RS_SIDE"].to_dict()
+        current_state = latest.groupby("SECURITY_ID")["RS_SIDE"].apply(
+            lambda values: "ABOVE ZERO" if values.eq("ABOVE ZERO").any() else "NO"
+        ).to_dict()
         events = f[f["CROSSOVER_DIRECTION"].eq("CROSSED ABOVE ZERO")]
         for r in events.itertuples(index=False):
             rows.append({"FREQUENCY": frequency, "CROSSOVER_DATE": r.AS_OF_DATE,
@@ -189,19 +191,19 @@ def build_zero_crossover_view(weekly, monthly, daily, security_master=None):
                          "SECTOR_ID": latest_sector.get(r.LISTING_ID, NA),
                          "PREVIOUS_PERIOD_RS_PP": r.PREVIOUS_PERIOD_RS_PP,
                          "RS_CLOSE_PP": r.RS_CLOSE_PP,
-                         "CURRENT_ABOVE_ZERO": "YES" if current_state.get(r.LISTING_ID) == "ABOVE ZERO" else "NO",
+                         "CURRENT_ABOVE_ZERO": "YES" if current_state.get(r.SECURITY_ID) == "ABOVE ZERO" else "NO",
                          "CROSSOVER_DIRECTION": r.CROSSOVER_DIRECTION,
                          "PERIOD_STATUS": r.PERIOD_STATUS})
     out = pd.DataFrame(rows, columns=columns)
     if not out.empty:
         # Suppress duplicate NSE/BSE listings for a verified common security ID.
         out["EXCHANGE_LISTINGS"] = out.groupby(
-            ["FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID"]
+            ["FREQUENCY", "SECURITY_ID"]
         )["EXCHANGE"].transform(lambda values: " / ".join(sorted(set(values), key=lambda x: (x != "NSE", x))))
         out["_EXCHANGE_ORDER"] = out["EXCHANGE"].map({"NSE": 0, "BSE": 1}).fillna(9)
         out = out.sort_values(["CROSSOVER_DATE", "_EXCHANGE_ORDER", "RS_CLOSE_PP"],
                               ascending=[False, True, False])
-        out = out.drop_duplicates(["FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID"], keep="first")
+        out = out.drop_duplicates(["FREQUENCY", "SECURITY_ID"], keep="first")
         out["EXCHANGE"] = out["EXCHANGE_LISTINGS"]
         out = out.drop(columns=["_EXCHANGE_ORDER", "EXCHANGE_LISTINGS"]).sort_values(
             ["CROSSOVER_DATE", "FREQUENCY", "RS_CLOSE_PP"], ascending=[False, True, False]
