@@ -115,10 +115,11 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
         for listing in ("NSE-A", "BSE-A")
     ])
     sector_led = build_sector_led_view(daily, rotation, benchmark_mapping, security_master)
-    crossovers = build_zero_crossover_view(weekly, monthly, daily)
+    crossovers = build_zero_crossover_view(weekly, monthly, daily, security_master)
     assert set(sector_led["SECURITY_ID"]) == {"SEC-A"}
     assert set(sector_led["EXCHANGE"]) == {"NSE / BSE"}
     assert set(sector_led["COMPANY_NAME"]) == {"Synthetic Alpha Ltd"}
+    assert not crossovers.duplicated(["FREQUENCY", "SECURITY_ID"]).any()
 
     fundamentals = pd.DataFrame([{
         "SECURITY_ID": "SEC-A", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q",
