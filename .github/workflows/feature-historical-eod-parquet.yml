@@ -15,6 +15,7 @@ on:
       - scripts/stock_discovery.py
       - scripts/phase4_discovery_views.py
       - scripts/build_verified_classifications.py
+      - tests/test_verified_classifications.py
       - scripts/sector_rotation.py
       - .github/workflows/feature-historical-eod-parquet.yml
   workflow_dispatch:
