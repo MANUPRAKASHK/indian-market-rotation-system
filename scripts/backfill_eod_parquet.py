@@ -34,11 +34,16 @@ from scripts.normalize_nse_eod import normalize_frame
 NSE_URLS = (
     "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip",
     "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{dmy}.csv",
+    "https://archives.nseindia.com/content/historical/EQUITIES/{year}/{month}/cm{legacy}bhav.csv.zip",
 )
 BSE_URL = "https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{ymd}_F_0000.CSV"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
     "Accept": "*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive",
+    "Origin": "https://www.nseindia.com",
     "Referer": "https://www.nseindia.com/",
 }
 
@@ -57,7 +62,7 @@ def worker_session(exchange: str) -> requests.Session:
         return getattr(THREAD_LOCAL, key)
     session = requests.Session()
     retry = Retry(total=3, connect=3, read=3, backoff_factor=0.4,
-                  status_forcelist=[429, 500, 502, 503, 504],
+                  status_forcelist=[403, 429, 500, 502, 503, 504],
                   allowed_methods=frozenset(["GET"]))
     adapter = HTTPAdapter(max_retries=retry, pool_connections=4, pool_maxsize=4)
     session.mount("https://", adapter)
@@ -156,19 +161,29 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
                           "status": "OFFICIAL_HOLIDAY", "source": holiday.SOURCE,
                           "description": getattr(holiday, "DESCRIPTION", "")}
         if exchange == "NSE":
-            urls = tuple(url.format(ymd=day.strftime("%Y%m%d"), dmy=day.strftime("%d%m%Y")) for url in NSE_URLS)
+            urls = tuple(url.format(
+                ymd=day.strftime("%Y%m%d"), dmy=day.strftime("%d%m%Y"),
+                year=day.strftime("%Y"), month=day.strftime("%b").upper(),
+                legacy=day.strftime("%d%b%Y").upper(),
+            ) for url in NSE_URLS)
         else:
             urls = (BSE_URL.format(ymd=day.strftime("%Y%m%d")),)
         payload = fetch(worker_session(exchange), urls, f"{exchange} {day}")
+        if exchange == "NSE":
+            time.sleep(0.35)
         if payload is None:
             return None, {"exchange": exchange, "date": day.isoformat(),
                           "status": "NOT_PUBLISHED_OR_UNAVAILABLE"}
         return save_raw(raw_dir, exchange, day, payload), None
 
-    tasks = [(exchange, day) for day in requested_days for exchange in ("NSE", "BSE")]
-    print(f"Downloading {len(tasks)} exchange/date source files with four workers")
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = {pool.submit(fetch_one, exchange, day): (exchange, day) for exchange, day in tasks}
+    print(f"Downloading {len(requested_days)} NSE and {len(requested_days)} BSE exchange/date source files")
+    # NSE archives apply stricter rate limits; use one warmed session at a time.
+    # BSE downloads remain parallel because the BSE endpoint has separate limits.
+    with ThreadPoolExecutor(max_workers=1) as nse_pool, ThreadPoolExecutor(max_workers=4) as bse_pool:
+        futures = {}
+        for day in requested_days:
+            futures[nse_pool.submit(fetch_one, "NSE", day)] = ("NSE", day)
+            futures[bse_pool.submit(fetch_one, "BSE", day)] = ("BSE", day)
         for future in as_completed(futures):
             path, issue = future.result()
             if path is not None:
@@ -242,7 +257,7 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
     output.with_suffix(".manifest.json").write_text(
         json.dumps(manifest, indent=2, default=str), encoding="utf-8"
     )
-    print(json.dumps({k: v for k, v in manifest.items() if k != "sources"}, indent=2))
+    print(json.dumps({k: v for k, v in manifest.items() if k != "sources"}, indent=2, default=str))
     return manifest
 
 
