@@ -258,7 +258,9 @@ def build_classification(master, active_list, index_history, as_of_date, existin
         ]
         for _, row in verified.iterrows():
             if text_value(row.get("SOURCE")).startswith("BSE ComHeadernew API"):
-                cached[row["SECURITY_ID"]] = row.to_dict()
+                cached_row = row.to_dict()
+                cached_row["SECTOR_ID"] = sector_mapping_for_label(cached_row.get("SECTOR_LABEL", ""))[0]
+                cached[row["SECURITY_ID"]] = cached_row
     to_fetch, quarantine = [], []
     for row in bse.to_dict(orient="records"):
         isin, code = row["ISIN"], row["EXCHANGE_SECURITY_CODE"]
