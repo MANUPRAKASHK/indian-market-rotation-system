@@ -72,6 +72,7 @@ python scripts/research_alerts.py
 
 ## Documentation
 
+- [Complete project history and detailed five-phase methodology](docs/PROJECT_HISTORY_AND_DETAILED_METHODOLOGY.md)
 - [Project scope](docs/PROJECT_SCOPE.md)
 - [V1 methodology](docs/METHODOLOGY_V1.md)
 - [Integrated V1 implementation notes](docs/IMPLEMENTATION_V1.md)
