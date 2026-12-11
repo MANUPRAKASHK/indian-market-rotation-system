@@ -22,7 +22,10 @@ def test_verified_index_membership_matches_exact_isin_and_is_current_snapshot_on
          "EXCHANGE_SECURITY_CODE": "500001", "LISTING_STATUS": "ACTIVE",
          "VERIFICATION_STATUS": "VERIFIED", "EFFECTIVE_FROM": "2020-01-01", "EFFECTIVE_TO": ""},
     ])
-    index_history = pd.DataFrame([{"INDEX": "Nifty Auto", "CATEGORY": "Sector"}])
+    index_history = pd.DataFrame([
+        {"INDEX": "Nifty Auto", "CATEGORY": "Sector"},
+        {"INDEX": "Nifty Auto", "CATEGORY": "Sector"},
+    ])
     constituent = pd.DataFrame([
         {"_ISIN": "INE000A01000", "_SYMBOL": "AAA", "_WEIGHT": 2.5},
     ])
@@ -39,6 +42,7 @@ def test_verified_index_membership_matches_exact_isin_and_is_current_snapshot_on
     assert row["EFFECTIVE_FROM"] == "2026-12-10"
     assert row["EFFECTIVE_DATE_BASIS"] == "CURRENT_CONSTITUENT_SNAPSHOT_AS_OF_LATEST_COMPLETED_EOD"
     assert quarantine.empty
+    assert len(reports) == 1
     assert reports[0]["VERIFIED_MATCHES"] == 1
 
 
