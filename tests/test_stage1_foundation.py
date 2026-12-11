@@ -273,3 +273,31 @@ def test_effective_date_intervals_allow_adjacent_non_overlapping_listing_rows():
     second["SYMBOL"] = "AAA2"
     result = validate_security_master(pd.concat([first, second, master.iloc[[1]]], ignore_index=True))
     assert len(result[result["LISTING_ID"] == "NSE1"]) == 2
+
+
+def test_bse_udiff_source_validator_accepts_main_board_style_report():
+    from datetime import date
+    from scripts.validate_bse_bhavcopy_source import validate_report_bytes
+
+    source = pd.DataFrame([{
+        "TradDt": "2026-12-10", "FinInstrmId": "500001", "ISIN": "INE000A01000",
+        "TckrSymb": "AAA", "SctySrs": "A", "OpnPric": 9, "HghPric": 11,
+        "LwPric": 8, "ClsPric": 10, "TtlTradgVol": 200
+    }]).to_csv(index=False).encode()
+    report = validate_report_bytes(source, date(2026, 12, 10))
+    assert report["rows"] == 1
+    assert report["rows_with_code_isin_positive_close"] == 1
+    assert report["isin_coverage_pct"] == 100.0
+
+
+def test_bse_udiff_source_validator_rejects_wrong_report_date():
+    from datetime import date
+    from scripts.validate_bse_bhavcopy_source import validate_report_bytes
+
+    source = pd.DataFrame([{
+        "TradDt": "2026-12-09", "FinInstrmId": "500001", "ISIN": "INE000A01000",
+        "TckrSymb": "AAA", "SctySrs": "A", "OpnPric": 9, "HghPric": 11,
+        "LwPric": 8, "ClsPric": 10, "TtlTradgVol": 200
+    }]).to_csv(index=False).encode()
+    with pytest.raises(ValueError, match="Report date mismatch"):
+        validate_report_bytes(source, date(2026, 12, 10))
