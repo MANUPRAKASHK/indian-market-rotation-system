@@ -1,0 +1,130 @@
+name: Feature Branch - 200 Session NSE Historical Backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date YYYY-MM-DD (default gives a buffer for 200 sessions)"
+        required: true
+        default: "2026-01-01"
+        type: string
+      end_date:
+        description: "Last completed trading date YYYY-MM-DD"
+        required: true
+        default: "2026-12-10"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feature-200-session-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill-and-validate:
+    if: github.ref == 'refs/heads/codex/five-stage-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests before downloading
+        run: python -m pytest -q
+
+      - name: Backfill NSE equity and index history
+        env:
+          BACKFILL_START: ${{ inputs.start_date }}
+          BACKFILL_END: ${{ inputs.end_date }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import date
+          start = date.fromisoformat(os.environ["BACKFILL_START"])
+          end = date.fromisoformat(os.environ["BACKFILL_END"])
+          if end < start:
+              raise SystemExit("end_date must be on or after start_date")
+          if (end - start).days > 400:
+              raise SystemExit("This controlled workflow allows at most 400 calendar days per run")
+          print(f"Requested historical window: {start} through {end}")
+          PY
+          python scripts/backfill_history.py --start "$BACKFILL_START" --end "$BACKFILL_END"
+
+      - name: Verify at least 200 distinct Nifty 500 sessions
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          p = Path("data/index_master.csv")
+          if not p.exists():
+              raise SystemExit("data/index_master.csv was not created")
+          df = pd.read_csv(p, dtype={"DATE": str, "INDEX": str})
+          dates = sorted(df.loc[df["INDEX"].str.strip().str.casefold().eq("nifty 500"), "DATE"].dropna().unique())
+          if len(dates) < 200:
+              raise SystemExit(f"Insufficient Nifty 500 history: {len(dates)} sessions; need at least 200")
+          last_200 = dates[-200:]
+          print(f"Verified Nifty 500 sessions: {len(dates)}")
+          print(f"Most recent 200-session window: {last_200[0]} to {last_200[-1]}")
+          print(f"Latest available benchmark date: {dates[-1]}")
+          PY
+
+      - name: Evaluate operational readiness
+        run: python scripts/operational_readiness.py --report reports/operational_readiness.json
+
+      - name: Confirm Stage 3 is permitted
+        run: |
+          python - <<'PY'
+          import json
+          with open("reports/operational_readiness.json", encoding="utf-8") as f:
+              report = json.load(f)
+          permissions = report.get("stage_permissions", {})
+          print(json.dumps({"overall_status": report.get("overall_status"),
+                            "stage_permissions": permissions}, indent=2))
+          if not permissions.get("stage3_index_rotation", False):
+              raise SystemExit("Stage 3 is not permitted by the readiness gate")
+          PY
+
+      - name: Calculate Stage 3 historical rotation and market context
+        run: |
+          python scripts/sector_rotation_history.py
+          python scripts/sector_participation.py
+          python scripts/market_environment.py
+          python scripts/sector_rotation_v2.py
+
+      - name: Commit feature-branch backfill outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in \
+            data/bhav_master.csv data/index_master.csv data/sector_rotation.csv data/sector_rotation.xlsx \
+            data/stock_indicators.csv data/bhav_sheet.xlsx data/daily_analysis.xlsx \
+            data/historical_backfill_log.csv \
+            data/sector_index_rotation_history.csv data/sector_participation_history.csv \
+            data/sector_rotation_scorecard_v2.csv data/market_environment_history.csv \
+            reports/operational_readiness.json; do
+            if [ -f "$file" ]; then git add -f "$file"; fi
+          done
+          git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
+          git commit -m "Backfill 200-session NSE history and refresh Stage 3"
+          git push origin HEAD:codex/five-stage-v1
+
+      - name: Publish backfill summary
+        if: always()
+        run: |
+          echo "This workflow is limited to the codex/five-stage-v1 feature branch."
+          echo "It does not deploy Pages, sync Google Sheets, merge main, or run production workflows."
+          echo "The source path currently covers NSE equity and index archives; BSE normalized history is not included."
+          if [ -f reports/operational_readiness.json ]; then cat reports/operational_readiness.json; fi
