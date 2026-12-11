@@ -53,7 +53,12 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: reports/input/nse
-      - name: Build review ledgers without rerunning exchange downloads
+      - name: Build NSE Main Board reference candidates
+        run: |
+          python scripts/reconcile_bse_nse_security_masters.py \\
+            --nse-date 04122026 \\
+            --output-dir reports/security_master_reconciliation
+      - name: Build review ledgers with full NSE Main Board candidate universe
         run: |
           python scripts/build_identity_review.py \
             --bse-validation reports/input/bse/bse_candidate_bhavcopy_code_validation.csv \
@@ -63,6 +68,12 @@ jobs:
         with:
           name: identity-review-ledgers
           path: reports/identity_ledgers/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nse-main-board-reference-candidates
+          path: reports/security_master_reconciliation/nse_main_board_reference_candidates.csv
           if-no-files-found: error
           retention-days: 14
       - name: Safety note
