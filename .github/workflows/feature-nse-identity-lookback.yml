@@ -1,6 +1,14 @@
 name: Feature Branch - NSE Ambiguous Identity Lookback
 
 on:
+  push:
+    branches:
+      - codex/five-stage-v1
+    paths:
+      - "scripts/validate_nse_candidate_lookback.py"
+      - "scripts/validate_nse_candidate_codes.py"
+      - "tests/test_security_master_reconciliation.py"
+      - ".github/workflows/feature-nse-identity-lookback.yml"
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -46,8 +54,8 @@ jobs:
       - name: Download existing reconciliation artifact (no master rebuild)
         uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.artifact_name }}
-          run-id: ${{ inputs.source_run_id }}
+          name: ${{ inputs.artifact_name || 'bse-code-validation-20261210' }}
+          run-id: ${{ inputs.source_run_id || '48749307420' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: reports/input
@@ -58,14 +66,14 @@ jobs:
       - name: Check ambiguous NSE codes across selected daily Bhavcopies
         run: |
           python scripts/validate_nse_candidate_lookback.py \
-            --dates "${{ inputs.nse_bhavcopy_dates }}" \
+            --dates "${{ inputs.nse_bhavcopy_dates || '20261204,20261207,20261208,20261209,20261210' }}" \
             --candidates reports/input/bse_main_board_candidates_nse_isin_reconciliation.csv \
             --output-dir reports/nse_identity_lookback
 
       - name: Upload NSE lookback review report
         uses: actions/upload-artifact@v4
         with:
-          name: nse-identity-lookback-${{ inputs.source_run_id }}
+          name: nse-identity-lookback-${{ inputs.source_run_id || '48749307420' }}
           path: reports/nse_identity_lookback/
           if-no-files-found: error
           retention-days: 14
