@@ -8,7 +8,8 @@ from scripts.market_environment import calculate_environment
 from scripts.sector_participation import calculate_participation
 from scripts.sector_rotation_history import calculate_history
 from scripts.sector_rotation_v2 import calculate_scorecard
-from scripts.stock_discovery import calculate_daily_rs, calculate_period_rs
+from scripts.stock_discovery import calculate_daily_rs, calculate_period_rs, apply_verified_classification
+from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
 
 
 def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compatible(tmp_path):
@@ -60,6 +61,19 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
 
     weekly = calculate_period_rs(prices, indices, calendar, "WEEKLY")
     monthly = calculate_period_rs(prices, indices, calendar, "MONTHLY")
+    classifications = pd.DataFrame([
+        {"SECURITY_ID": "SEC-A", "SECTOR_ID": "IT", "INDUSTRY_ID": "SOFTWARE",
+         "THEME_IDS": "", "MARKET_CAP_GROUP": "MID", "EFFECTIVE_FROM": dates[0],
+         "EFFECTIVE_TO": pd.NaT, "VERIFICATION_STATUS": "VERIFIED",
+         "SOURCE": "SYNTHETIC TEST FIXTURE"},
+        {"SECURITY_ID": "SEC-B", "SECTOR_ID": "IT", "INDUSTRY_ID": "SOFTWARE",
+         "THEME_IDS": "", "MARKET_CAP_GROUP": "SMALL", "EFFECTIVE_FROM": dates[0],
+         "EFFECTIVE_TO": pd.NaT, "VERIFICATION_STATUS": "VERIFIED",
+         "SOURCE": "SYNTHETIC TEST FIXTURE"},
+    ])
+    daily = apply_verified_classification(daily, classifications)
+    weekly = apply_verified_classification(weekly, classifications)
+    monthly = apply_verified_classification(monthly, classifications)
     assert not weekly.empty and not monthly.empty
     assert weekly["FREQUENCY"].eq("WEEKLY").all()
     assert monthly["FREQUENCY"].eq("MONTHLY").all()
@@ -89,6 +103,15 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
     assert breadth["ELIGIBLE_20DMA_COUNT"].gt(0).any()
     scorecard = calculate_scorecard(rotation, breadth, None)
     assert {"V2_SCORE", "SCORE_COVERAGE_PCT", "SCORE_STATUS"}.issubset(scorecard.columns)
+    benchmark_mapping = pd.DataFrame([{
+        "GROUP_TYPE": "SECTOR", "GROUP_ID": "IT", "BENCHMARK_INDEX": "Nifty IT",
+        "EFFECTIVE_FROM": dates[0], "EFFECTIVE_TO": pd.NaT,
+        "SOURCE": "SYNTHETIC TEST FIXTURE", "VERIFICATION_STATUS": "VERIFIED",
+    }])
+    sector_led = build_sector_led_view(daily, rotation, benchmark_mapping)
+    crossovers = build_zero_crossover_view(weekly, monthly, daily)
+    assert set(sector_led["SECURITY_ID"]) == {"SEC-A"}
+    assert set(sector_led["EXCHANGE"]) == {"BSE / NSE"} or set(sector_led["EXCHANGE"]) == {"NSE / BSE"}
 
     fundamentals = pd.DataFrame([{
         "SECURITY_ID": "SEC-A", "PERIOD_END": "2025-12-31", "PERIOD_TYPE": "Q",
@@ -111,6 +134,8 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
         "sector_rotation_scorecard_v2.csv": scorecard,
         "market_environment_history.csv": environment,
         "fundamental_quality_history.csv": quality,
+        "phase4_sector_led_stocks.csv": sector_led,
+        "phase4_rs_zero_crossovers.csv": crossovers,
     }
     for filename, frame in outputs.items():
         path = tmp_path / filename
@@ -119,7 +144,7 @@ def test_synthetic_five_stage_sample_is_exchange_separated_and_dashboard_compati
 
     root = Path(__file__).resolve().parents[1]
     dashboard_contracts = {
-        "stock-discovery.html": list(outputs)[:3],
+        "stock-discovery.html": ["phase4_sector_led_stocks.csv", "phase4_rs_zero_crossovers.csv"],
         "sector-rotation-stage3.html": ["sector_index_rotation_history.csv", "sector_participation_history.csv", "sector_rotation_scorecard_v2.csv"],
         "market-overview.html": ["sector_index_rotation_history.csv", "market_environment_history.csv"],
         "fundamentals.html": ["fundamental_quality_history.csv"],
