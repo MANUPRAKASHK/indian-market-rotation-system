@@ -127,6 +127,10 @@ jobs:
           done
           git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
           git commit -m "Backfill 200-session NSE history and refresh Stage 3"
+          # Other feature work may land while a long backfill is running.
+          # Rebase the generated data commit onto the latest feature branch
+          # so its outputs do not get lost or reject a non-fast-forward push.
+          git pull --rebase origin codex/five-stage-v1
           git push origin HEAD:codex/five-stage-v1
 
       - name: Publish backfill summary
