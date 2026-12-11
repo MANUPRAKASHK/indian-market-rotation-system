@@ -38,7 +38,7 @@ def test_classification_is_reused_only_for_exact_security_id_and_benchmark_mappe
         master, active, index_history, "2026-12-11", existing=existing, refresh=False
     )
     assert len(classifications) == 1
-    assert classifications.iloc[0]["SECTOR_ID"] == "SERVICES"
+    assert classifications.iloc[0]["SECTOR_ID"] == "IT"
     assert len(mapping) == 1
     assert mapping.iloc[0]["BENCHMARK_INDEX"] == "Nifty IT"
     assert quarantine.empty
@@ -56,7 +56,7 @@ def test_bse_list_scrip_mismatch_is_quarantined_not_symbol_matched():
     }])
     active = pd.DataFrame([{"SCRIP_CD": "500002", "ISIN_NUMBER": "INE000A01000"}])
     index_history = pd.DataFrame([{"INDEX": "Nifty Bank", "CATEGORY": "Sector"}])
-    classifications, mapping, quarantine, unmapped, report = build_classification(
+    classifications, mapping, quarantine, unmapped, crosswalk, report = build_classification(
         master, active, index_history, "2026-12-11"
     )
     assert classifications.empty
@@ -65,5 +65,5 @@ def test_bse_list_scrip_mismatch_is_quarantined_not_symbol_matched():
 
 
 def test_sector_slug_is_stable_and_uses_official_sector_label():
-    assert slug("Information Technology") == "IT"
+    assert slug("Information Technology") == "INFORMATION_TECHNOLOGY"
     assert normalize_sector_label("  Consumer   Services ") == "CONSUMER SERVICES"
