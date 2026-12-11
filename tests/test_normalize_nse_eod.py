@@ -34,3 +34,13 @@ def test_missing_optional_isin_explicit():
 def test_unknown_layout_fails_loudly():
  with pytest.raises(ValueError,match="Missing required fields"):
   normalize_frame(pd.DataFrame({"unknown":[1]}))
+
+def test_preserves_exchange_instrument_token_isin_and_unknown_adjustment_basis():
+ x=sample()
+ x["FinInstrmId"]=["500325","1234"]
+ r=normalize_frame(x)
+ assert r.loc[0,"instrument_code"]=="500325"
+ assert r.loc[0,"isin"]=="INE002A01018"
+ assert set(r["exchange"])=={"NSE"}
+ assert set(r["price_adjustment_status"])=={"UNKNOWN"}
+
