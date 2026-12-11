@@ -1,0 +1,76 @@
+name: Feature Branch - Focused BSE Code Validation
+
+on:
+  push:
+    branches:
+      - codex/five-stage-v1
+    paths:
+      - "scripts/reconcile_bse_nse_security_masters.py"
+      - "scripts/validate_bse_candidate_codes.py"
+      - "tests/test_security_master_reconciliation.py"
+      - ".github/workflows/feature-bse-nse-security-reconciliation.yml"
+      - ".github/workflows/feature-bse-code-validation.yml"
+      - "docs/MAIN_BOARD_DATA_SCOPE.md"
+  workflow_dispatch:
+    inputs:
+      nse_report_date:
+        description: "NSE CM-MII Security File date (DDMMYYYY)"
+        required: true
+        default: "04122026"
+      bse_bhavcopy_date:
+        description: "BSE Bhavcopy date (YYYYMMDD)"
+        required: true
+        default: "20261210"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-bse-code-validation
+  cancel-in-progress: false
+
+jobs:
+  focused-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run focused reconciliation tests only
+        run: python -m pytest -q tests/test_security_master_reconciliation.py
+
+      - name: Download reference candidates and validate BSE codes against daily Bhavcopy
+        run: |
+          python scripts/reconcile_bse_nse_security_masters.py \
+            --nse-date "${{ inputs.nse_report_date || '04122026' }}" \
+            --output-dir reports/security_master_reconciliation
+          python scripts/validate_bse_candidate_codes.py \
+            --date "${{ inputs.bse_bhavcopy_date || '20261210' }}" \
+            --candidates reports/security_master_reconciliation/bse_main_board_candidates_nse_isin_reconciliation.csv \
+            --output-dir reports/security_master_reconciliation
+
+      - name: Upload focused review reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: bse-code-validation-${{ inputs.bse_bhavcopy_date || '20261210' }}
+          path: reports/security_master_reconciliation/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Safety note
+        if: always()
+        run: |
+          echo "Only focused reconciliation and current-session BSE code validation ran."
+          echo "No full five-stage pipeline, historical backfill, price import, IDs, deployment, Sheets sync, or main merge."
