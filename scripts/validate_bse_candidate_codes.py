@@ -50,11 +50,18 @@ def validate(candidates: pd.DataFrame, bhavcopy: pd.DataFrame, expected_date: st
     bh = bhavcopy.copy()
     bh["__CODE"] = bh[code_col].map(code)
     bh["__ISIN"] = bh[isin_col].astype(str).str.strip().str.upper()
-    dates = pd.to_datetime(bh[date_col], errors="coerce", dayfirst=True)
+    raw_dates = bh[date_col].astype(str).str.strip()
+    dates = pd.Series(pd.NaT, index=bh.index, dtype="datetime64[ns]")
+    # Parse ISO dates first. Passing ISO YYYY-MM-DD through dayfirst=True can
+    # silently reverse month/day (e.g. 2026-12-10 -> 2026-10-12).
+    iso_mask = raw_dates.str.fullmatch(r"\\d{4}-\\d{2}-\\d{2}")
+    dates.loc[iso_mask] = pd.to_datetime(
+        raw_dates.loc[iso_mask], format="%Y-%m-%d", errors="coerce"
+    )
+    dates.loc[~iso_mask] = pd.to_datetime(
+        raw_dates.loc[~iso_mask], errors="coerce", dayfirst=True
+    )
     expected = pd.to_datetime(expected_date, format="%Y%m%d")
-    # UDiFF dates may be YYYY-MM-DD; legacy dates may be DD-MMM-YYYY.
-    if dates.isna().all():
-        dates = pd.to_datetime(bh[date_col], errors="coerce", format="%Y-%m-%d")
     if dates.isna().all() or not dates.eq(expected).all():
         actual = sorted(dates.dropna().dt.strftime("%Y-%m-%d").unique().tolist())
         raise ValueError(f"Bhavcopy date mismatch: expected {expected.date()}, found {actual[:10]}")
@@ -118,10 +125,12 @@ def validate(candidates: pd.DataFrame, bhavcopy: pd.DataFrame, expected_date: st
         "candidate_codes_present_for_isin": int(out["BHAVCOPY_CODE_MATCH"].sum()),
         "candidate_codes_not_present_for_isin": int((~out["BHAVCOPY_CODE_MATCH"]).sum()),
         "duplicate_isin_groups": int((counts > 1).sum()),
-        "duplicate_group_status_counts": out.loc[
-            out["DUPLICATE_ISIN_GROUP_STATUS"].ne(""),
-            "DUPLICATE_ISIN_GROUP_STATUS"
-        ].drop_duplicates().value_counts().to_dict(),
+        "duplicate_group_status_counts": (
+            out.loc[out["DUPLICATE_ISIN_GROUP_STATUS"].ne("")]
+            .groupby([candidate_isin_col, "DUPLICATE_ISIN_GROUP_STATUS"])
+            .size().reset_index()
+            ["DUPLICATE_ISIN_GROUP_STATUS"].value_counts().to_dict()
+        ),
         "scope": "Current-session cross-check only; no historical effective-date conclusion.",
         "safety": "No SECURITY_ID/LISTING_ID assignment, no VERIFIED status, no price import.",
     }
