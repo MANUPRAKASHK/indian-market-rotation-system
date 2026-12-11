@@ -74,3 +74,20 @@ The uniqueness key is `(TRADE_DATE, LISTING_ID)`; no NSE/BSE price blending is p
 - Main Board only: adopted to keep the first NSE/BSE implementation focused and verifiable.
 - SME deferred: no SME data is ingested or scored in this phase.
 - Half-open effective dates: corrected interval checks so a listing ending on date D is not considered active on D, and a replacement record may begin on D.
+
+
+### BSE Scrip Master validation gate
+
+A read-only validator and manual workflow have been added:
+
+- Script: `scripts/validate_bse_scrip_master_source.py`
+- Workflow: `.github/workflows/feature-bse-scrip-master-validation.yml`
+- Candidate BSE-hosted SCRIP.ZIP URL: `https://www.bseindia.com/downloads/Help/file/scrip.zip`
+
+The validator downloads the archive in memory, identifies one CSV/TXT member with the documented standardized fields, and reports row counts, ISIN/code coverage, duplicate scrip codes, security-type distribution, settlement-group distribution and optional instrument status/type distributions. It writes no downloaded file or reference data.
+
+The official BSE Equity Segment Master Circular points members to the Equity Segment SCRIP.ZIP location in the Members Help Desk. The Standardised Security Master format documents Scrip Code, Instrument Code, Group Name, Scrip Name, ISIN CODE and Security Type Flag. BSE's circular also states SME securities are in M, MT, MS or TS settlement groups. These groups are useful as a conservative review signal but are **not a positive Main Board classifier**: Group Name is a settlement group, and those group labels alone must never mark a security as Main Board.
+
+Main Board classification remains blocked until an authoritative, effective-dated BSE SME platform roster or equivalent exchange evidence is available. The classification design must support SME-to-Main-Board migration with a dated segment transition; it must not retroactively relabel the prior SME listing period. An ISIN match can link the underlying security only after exchange-specific listing identity and effective dates are independently verified.
+
+The validator workflow is a source/schema test only. A successful run does not create a populated BSE security master and does not authorize BSE price ingestion.
