@@ -394,4 +394,6 @@ def test_bse_scrip_master_uses_sme_series_only_as_conservative_exclusion_screen(
     assert report["equity_security_rows"] == 2
     assert report["equity_rows_in_bse_sme_series_codes_m_mt_ms_ts"] == 1
     assert report["equity_rows_outside_bse_sme_series_codes"] == 1
+    assert report["equity_mainboard_candidates_with_valid_isin"] == 1
+    assert report["equity_mainboard_candidates_missing_or_invalid_isin"] == 0
     assert report["segment_screen_rule"].startswith("M/MT/MS/TS excluded")
