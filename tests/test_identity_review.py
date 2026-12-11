@@ -48,3 +48,9 @@ def test_adds_nse_only_security_and_separate_nse_listing_from_reference():
     assert summary["nse_only_security_candidates"] == 1
     assert summary["nse_listing_candidates"] == 2
 
+
+def test_nse_source_epoch_listing_date_is_normalized_and_zero_remains_unknown():
+    from scripts.build_identity_review import _format_exchange_date
+    assert _format_exchange_date("1471392000") == "2016-08-17"
+    assert _format_exchange_date("20261210") == "2026-12-10"
+    assert _format_exchange_date("0") == ""
