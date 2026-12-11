@@ -106,6 +106,23 @@ def parse_nse_gzip(payload):
     return frame, list(raw.columns)
 
 
+
+def build_nse_mainboard_candidates(nse_frame, source_date):
+    """Export every valid-ISIN NSE Main Board equity reference row, including NSE-only ISINs."""
+    frame = _clean(normalize(nse_frame))
+    equity = frame["SECURITY_TYPE"].eq("0")
+    sme = frame["SERIES"].isin(NSE_SME_SERIES)
+    mainboard_series = frame["SERIES"].isin(NSE_MAINBOARD_SERIES) | frame["SERIES"].str.fullmatch(r"[EX][0-9A-Z]").fillna(False)
+    candidates = frame[equity & mainboard_series & ~sme].copy()
+    candidates = candidates[candidates["ISIN"].str.fullmatch(ISIN_RE).fillna(False)].copy()
+    candidates["EXCHANGE"] = "NSE"
+    candidates["LISTING_SEGMENT"] = "MAIN_BOARD_CANDIDATE"
+    candidates["SOURCE_DATE"] = str(source_date)
+    candidates["VERIFICATION_STATUS"] = "PENDING_VERIFICATION"
+    candidates["LISTING_ID"] = ""
+    candidates["SECURITY_ID"] = ""
+    return candidates.drop_duplicates(["ISIN", "CODE", "SYMBOL", "SERIES"]).reset_index(drop=True)
+
 def _clean(frame):
     out = frame.copy()
     for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS", "FINANCIAL_INSTRUMENT_TYPE", "INSTRUMENT_TYPE", "NORMAL_MARKET_ELIGIBILITY",
@@ -276,11 +293,15 @@ def main():
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     reconciled.to_csv(output / "bse_main_board_candidates_nse_isin_reconciliation.csv", index=False)
+    nse_candidates = build_nse_mainboard_candidates(nse_frame, args.nse_date)
+    nse_candidates.to_csv(output / "nse_main_board_reference_candidates.csv", index=False)
     quarantine.to_csv(output / "bse_security_master_quarantine.csv", index=False)
     pd.Series(summary).to_json(output / "reconciliation_summary.json", indent=2)
     print("BSE/NSE reference reconciliation completed (review outputs only):")
     for key, value in summary.items():
         print(f"{key}: {value}")
+    print(f"nse_main_board_candidate_rows: {len(nse_candidates)}")
+    print(f"nse_main_board_unique_isins: {nse_candidates[\"ISIN\"].nunique()}")
     print(f"output_dir: {output}")
     print("No exchange source files or normalized security/price master were modified.")
     print("No SECURITY_ID/LISTING_ID assigned; no listing marked VERIFIED; no prices imported.")
