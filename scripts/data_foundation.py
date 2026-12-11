@@ -102,8 +102,10 @@ def validate_security_master(master):
                 raise ValueError("Overlapping LISTING_ID effective-date records")
             previous_end = end
     # One security may have distinct NSE and BSE LISTING_IDs. A listing ID
-    # must never change its security, exchange, or segment across history.
-    for col in ("SECURITY_ID", "EXCHANGE", "LISTING_SEGMENT"):
+    # must never change its underlying security or exchange. Its segment may
+    # change over time (for example SME -> Main Board migration), but only
+    # through adjacent, non-overlapping effective-date intervals validated above.
+    for col in ("SECURITY_ID", "EXCHANGE"):
         if frame.groupby("LISTING_ID")[col].nunique().gt(1).any():
             raise ValueError(f"LISTING_ID maps to multiple {col} values")
     return frame
