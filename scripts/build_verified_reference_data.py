@@ -246,7 +246,9 @@ def build_bse_listings(bse_frame, raw, source, source_date):
                            for i in range(len(ordered) - 1))
             if disjoint:
                 for i, (code, evidence) in enumerate(ordered):
-                    end = ordered[i + 1][1]["min_date"] if i + 1 < len(ordered) else None
+                    # Inclusive EFFECTIVE_TO must end on the last observed date
+                    # for this code, not the next code's first date.
+                    end = evidence["max_date"]
                     selected.append((code, evidence["min_date"], end, "NON_OVERLAPPING_CODE_HISTORY"))
         if not selected:
             quarantine.append({
