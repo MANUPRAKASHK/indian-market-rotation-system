@@ -21,6 +21,7 @@ BSE_URL = "https://www.bseindia.com/downloads/Help/file/scrip.zip"
 NSE_URL = "https://nsearchives.nseindia.com/content/cm/NSE_CM_security_{DDMMYYYY}.csv.gz"
 SME_SERIES = {"M", "MT", "MS", "TS"}
 NSE_SME_SERIES = {"SM", "ST", "SZ", "SO"}
+NSE_MAINBOARD_SERIES = {"EQ", "BE", "BZ"}
 ISIN_RE = re.compile(r"INE[A-Z0-9]{9}$")
 ALIASES = {
     "CODE": {"CODE", "FININSTRMID", "SCRIPCODE", "SCRIP_CODE", "SECURITY_CODE"},
@@ -121,7 +122,8 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     nse_all = _clean(normalize(nse_frame))
     nse_equity = nse_all["SECURITY_TYPE"].str.upper().isin({"0", "EQ"})
     nse_sme_series = nse_all["SERIES"].str.upper().isin(NSE_SME_SERIES)
-    nse_mainboard = nse_all[nse_equity & ~nse_sme_series & nse_all["SERIES"].ne("")].copy()
+    nse_mainboard_series = nse_all["SERIES"].str.upper().isin(NSE_MAINBOARD_SERIES) | nse_all["SERIES"].str.upper().str.fullmatch(r"[EX][0-9A-Z]").fillna(False)
+    nse_mainboard = nse_all[nse_equity & nse_mainboard_series & ~nse_sme_series].copy()
     nse = nse_mainboard.copy()
     bse["VALID_CODE"] = bse["CODE"].str.fullmatch(r"\d+").fillna(False)
     bse["VALID_ISIN"] = bse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)
@@ -139,9 +141,21 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     bse.loc[bse["IS_EQ"] & bse["SERIES"].eq(""), "QUARANTINE_REASON"] = "MISSING_SERIES"
 
     nse = nse[nse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)].copy()
-    nse_counts = nse.groupby("ISIN").size().to_dict()
+    # One ISIN can have multiple market-series rows (e.g. EQ/BE/BL/IQ).
+    # Keep only the primary Main Board series above, then collapse duplicate
+    # rows only when they identify the same symbol/name. Distinct identities
+    # under one ISIN remain ambiguous and are never guessed.
+    series_priority = {"EQ": 0, "BE": 1, "BZ": 2}
+    status_priority = {"2": 0, "5": 1, "1": 2, "4": 3, "6": 4, "3": 5}
+    nse["__SERIES_PRIORITY"] = nse["SERIES"].map(series_priority).fillna(9)
+    nse["__ELIGIBLE_PRIORITY"] = nse["NORMAL_MARKET_ELIGIBILITY"].eq("1").map({True: 0, False: 1})
+    nse["__STATUS_PRIORITY"] = nse["STATUS"].map(status_priority).fillna(9)
+    nse = nse.sort_values(["__ELIGIBLE_PRIORITY", "__SERIES_PRIORITY", "__STATUS_PRIORITY", "SYMBOL"])
+    nse_counts = {}
     nse_rows = {}
     for isin, group in nse.groupby("ISIN", sort=False):
+        identities = group[["SYMBOL", "NAME"]].drop_duplicates()
+        nse_counts[isin] = len(identities)
         nse_rows[isin] = group.iloc[0]
     bse_candidate_counts = bse.loc[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN").size().to_dict()
 
@@ -178,7 +192,7 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     bse_duplicate_samples = []
     for isin, group in bse[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN"):
         if len(group) > 1 and len(bse_duplicate_samples) < 5:
-            bse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "TRADABLE", "NORMAL_MARKET_ELIGIBILITY", "LISTING_DATE", "REMOVAL_DATE"]].head(8).to_dict("records")})
+            bse_duplicate_samples.append({"isin": isin, "rows": group[[c for c in ["CODE", "SYMBOL", "SERIES", "STATUS", "TRADABLE", "NORMAL_MARKET_ELIGIBILITY", "LISTING_DATE", "REMOVAL_DATE", "SctyTp", "FinInstrmTp", "InstrmTp", "Sts", "DelFlg", "XchgExclsv", "PrtdToTrad"] if c in group.columns]].head(8).to_dict("records")})
     nse_duplicate_samples = []
     for isin, group in nse.groupby("ISIN"):
         if len(group) > 1 and len(nse_duplicate_samples) < 8:
@@ -208,12 +222,14 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "nse_equity_instrument_rows_sctytp_0": int(nse_equity.sum()),
         "nse_sme_series_rows_sm_st_sz_so": int((nse_equity & nse_sme_series).sum()),
         "nse_mainboard_equity_reference_rows": int(len(nse_mainboard)),
+        "nse_mainboard_series_counts": nse_mainboard["SERIES"].value_counts().head(20).to_dict(),
         "nse_rows_with_valid_isin": int(nse["ISIN"].str.fullmatch(ISIN_RE).fillna(False).sum()),
         "nse_rows": int(len(nse)), "nse_unique_isins": int(nse["ISIN"].nunique()),
         "isin_matched_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("ISIN_MATCHED_TO_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "bse_only_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
         "ambiguous_candidates": int(reconciled["RECONCILIATION_STATUS"].str.startswith("AMBIGUOUS").sum()) if not reconciled.empty else 0,
         "nse_duplicate_isin_groups": int(sum(v > 1 for v in nse_counts.values())),
+        "nse_duplicate_mainboard_record_groups_same_symbol_or_name_collapsed": int(sum(len(g) > 1 for _, g in nse.groupby("ISIN"))),
         "classification_note": "NSE filter: SctyTp 0 (equities) and exclude SME series SM/ST/SZ/SO. BSE filter: SctyTpFlg EQ and exclude M/MT/MS/TS candidates. These are screening candidates only; no SECURITY_ID or LISTING_ID assigned and no listing marked VERIFIED.",
     }
     return reconciled, quarantine, summary
