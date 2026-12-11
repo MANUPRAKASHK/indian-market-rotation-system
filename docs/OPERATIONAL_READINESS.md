@@ -90,3 +90,43 @@ Because the only already-approved persistence resource is publicly readable and 
 ## Controlled backfill readiness
 
 **Not ready for a controlled full real-data backfill yet.** The following must be supplied and validated first: effective-dated NSE/BSE security master; exact BSE price sample plus full date-wise price reports; completed NSE/BSE calendars; Nifty 500 index history and any sector index reports needed for the requested period; point-in-time index constituents/weights; verified classification and benchmark mappings; corporate actions/adjustment factors or an explicit unadjusted basis; point-in-time fundamental observations and company events if Stage 5 should be populated. A durable store/bootstrap route also needs approval. Start with a small dry-run batch and coverage review after those are available; do not invoke the production workflow against an unseeded normalized store.
+
+
+## Central operational readiness gate (V1)
+
+The reusable gate is implemented in `scripts/operational_readiness.py` and is run by the production workflow after the exchange/index update steps and before Stage 3–5 calculations.
+
+### Status meanings
+
+- **READY** — index history, normalized verified prices, effective-dated verified security master, verified NSE and BSE open-session calendars, and sourced verified fundamental observations are available.
+- **READY_WITH_LIMITATIONS** — the index-only Stage 3 path can run, while one or more stock/fundamental stages are unavailable. Unavailable stages are skipped; their existing outputs are preserved.
+- **BLOCKED** — the required Nifty 500 index history is missing, invalid, or has no valid observations. Stage 3 and downstream calculations do not run.
+
+The gate distinguishes a valid calculation that returns zero qualifying signals from an unavailable calculation: readiness checks the inputs and does not require any stock signal to exist.
+
+### Mandatory and optional dependencies
+
+| Stage | Mandatory inputs | Optional inputs / limitations |
+|---|---|---|
+| Stage 3 index rotation and market environment | Valid `data/index_master.csv` with positive Nifty 500 observations | Fewer than 253 benchmark sessions warns that longer windows are not yet available |
+| Stage 3 participation | Index history; the participation producer emits explicit unavailable breadth rows when verified membership inputs are absent | Normalized prices, verified membership and calendar enable actual breadth |
+| Stage 4 stock RS and technical discovery | Non-empty normalized Parquet prices; all rows verified and keyed to verified listing IDs; effective-dated security master; verified NSE and BSE open-session calendar; Nifty 500 history | Classification and index membership are optional and must remain explicitly unavailable when absent |
+| Stage 5 fundamentals | Sourced, verified point-in-time fundamental observations | Verified classifications and complete comparative periods improve sector ranking and Piotroski coverage |
+| Research alerts | Stage 4 is allowed to run | Alerts are skipped when Stage 4 is unavailable so an empty alert file cannot replace a prior result |
+
+The price gate rejects empty stores, missing required fields, invalid dates/closes, unknown exchange/segment values, non-verified rows, unverified listing IDs, duplicate date/listing observations, and unknown/mixed adjustment bases. It reports NSE/BSE Main Board/SME verified listing counts separately.
+
+### Running the check
+
+```bash
+python scripts/operational_readiness.py
+python scripts/operational_readiness.py --report reports/operational_readiness.json
+```
+
+For GitHub Actions, pass `--github-output "$GITHUB_OUTPUT"`; the script exports stage permission flags for conditional execution. The JSON report includes the UTC generation time, commit SHA, overall status, stage permissions, benchmark and price coverage, verified listing counts, individual checks and limitations.
+
+### Interpretation and backfill boundary
+
+Warnings do not convert missing data into zero and do not silently relax a mandatory stage dependency. A missing normalized store or reference file skips Stage 4; missing verified fundamental observations skips Stage 5. A blocked index foundation stops the workflow before Stage 3–5 outputs can be committed. The report is committed with the normal allowlist for auditability.
+
+This gate does not create a durable store, download exchange data, verify an exchange source, or authorize a backfill. Real NSE/BSE backfill remains blocked until verified reference files, source samples, index history, corporate-action/adjustment policy and an approved durable persistence/bootstrap route are supplied and validated.

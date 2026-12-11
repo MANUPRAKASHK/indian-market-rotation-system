@@ -72,6 +72,11 @@ jobs:
       - name: Calculate constituent relative strength
         if: ${{ github.event.inputs.backfill_start == '' && github.event.inputs.backfill_end == '' }}
         run: python scripts/stock_relative_strength.py
+      - name: Evaluate operational readiness
+        id: readiness
+        run: python scripts/operational_readiness.py --report reports/operational_readiness.json --github-output "$GITHUB_OUTPUT"
+      - name: Readiness summary
+        run: cat reports/operational_readiness.json
       - name: Calculate Stage 3 historical index rotation
         run: python scripts/sector_rotation_history.py
       - name: Calculate Stage 3 sector participation
@@ -81,14 +86,19 @@ jobs:
       - name: Calculate Stage 3 V2 scorecard
         run: python scripts/sector_rotation_v2.py
       - name: Calculate daily stock RS versus Nifty 500
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
         run: python scripts/stock_rs_daily.py
       - name: Scan completed weekly and monthly stock RS
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
         run: python scripts/stock_rs_period_scans.py
       - name: Calculate stock technical discovery
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
         run: python scripts/stock_technical.py
       - name: Calculate point-in-time fundamentals
+        if: ${{ steps.readiness.outputs.stage5_ready == 'true' }}
         run: python scripts/fundamentals.py
       - name: Build research alert history
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
         run: python scripts/research_alerts.py
       - name: Commit changes
         run: |
@@ -111,7 +121,8 @@ jobs:
             data/reference/trading_calendar.csv data/reference/verified_index_membership.csv \
             data/reference/group_benchmark_mapping.csv \
             data/reference/verified_security_classification.csv data/reference/corporate_actions.csv \
-            data/reference/fundamental_observations.csv data/reference/company_events.csv; do
+            data/reference/fundamental_observations.csv data/reference/company_events.csv \\
+            reports/operational_readiness.json; do
             if [ -f "$file" ]; then git add -f "$file"; fi
           done
           git diff --cached --quiet || git commit -m "Update market data and sector rotation $(date -u +%F)"
