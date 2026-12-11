@@ -93,17 +93,16 @@ def test_missing_nifty500_history_blocks_stage3(tmp_path):
     assert report["stage_permissions"]["stage3_index_rotation"] is False
 
 
-def test_insufficient_index_history_is_warning_not_fake_zero(tmp_path):
+def test_insufficient_index_history_blocks_rs_calculations(tmp_path):
     _base(tmp_path)
     path = tmp_path / "data/index_master.csv"
     pd.DataFrame({"DATE": ["2025-01-01"], "INDEX": ["Nifty 500"], "CLOSE": [100]}).to_csv(path, index=False)
     report = evaluate_readiness(tmp_path)
-    check = next(x for x in report["checks"] if x["name"] == "index_history")
-    assert check["status"] == "WARNING"
-    assert report["stage_permissions"]["stage3_index_rotation"] is True
+    assert report["overall_status"] == "BLOCKED"
+    assert report["stage_permissions"]["stage3_index_rotation"] is False
 
 
-def test_missing_exact_date_prices_are_not_substituted(tmp_path):
+def test_price_date_coverage_is_reported_without_date_substitution(tmp_path):
     _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
     prices = pd.read_parquet(tmp_path / "data/normalized/security_prices.parquet")
     prices.loc[0, "TRADE_DATE"] = pd.Timestamp("2025-01-01")
