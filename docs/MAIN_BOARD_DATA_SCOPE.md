@@ -143,7 +143,7 @@ A read-only reconciliation script and workflow are now present:
 - Script: `scripts/reconcile_bse_nse_security_masters.py`
 - Workflow: `.github/workflows/feature-bse-nse-security-reconciliation.yml`
 - BSE source: BSE-hosted SCRIP.ZIP; select exactly one `BSE_EQ_SCRIP_*.csv` UDiFF equity master.
-- NSE source candidate: `NSE_CM_security_DDMMYYYY.csv.gz`, as published under NSE All Reports. The initial workflow default is 04-Dec-2026 (`04122026`), the latest NSE MII file date exposed by the source page at implementation time.
+- NSE source: `https://nsearchives.nseindia.com/content/cm/NSE_CM_security_DDMMYYYY.csv.gz`, the archive path for the daily CM-MII Security File published under NSE All Reports. The initial workflow default is 04-Dec-2026 (`04122026`), the latest NSE MII file date exposed by the source page at implementation time.
 
 The script normalizes the BSE and NSE reference fields and creates two short-lived review outputs: (1) BSE Main Board candidate rows with NSE ISIN reconciliation and (2) a BSE reference quarantine. BSE records are candidate rows only when security type is EQ, BSE scrip code and ISIN are valid, series is nonblank, and series is not M/MT/MS/TS. All other records are retained in the quarantine output with a reason. No name/symbol matching is used to link securities.
 
