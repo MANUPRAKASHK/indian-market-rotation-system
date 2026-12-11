@@ -121,7 +121,7 @@ jobs:
             data/reference/trading_calendar.csv data/reference/verified_index_membership.csv \
             data/reference/group_benchmark_mapping.csv \
             data/reference/verified_security_classification.csv data/reference/corporate_actions.csv \
-            data/reference/fundamental_observations.csv data/reference/company_events.csv \
+            data/reference/fundamental_observations.csv data/reference/company_events.csv \\
             reports/operational_readiness.json; do
             if [ -f "$file" ]; then git add -f "$file"; fi
           done

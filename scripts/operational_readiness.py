@@ -140,6 +140,7 @@ def evaluate_readiness(root=ROOT):
 
     calendar_path = data / "reference" / "trading_calendar.csv"
     calendar_ok = False
+    verified_calendar = pd.DataFrame()
     if not calendar_path.exists():
         checks.append(_check("trading_calendar", "FAIL", "Verified trading calendar is missing"))
     else:
@@ -162,6 +163,7 @@ def evaluate_readiness(root=ROOT):
                 cal["VERIFICATION_STATUS"].eq("VERIFIED") &
                 cal["SESSION_STATUS"].isin(["OPEN", "SPECIAL_OPEN"])
             ]
+            verified_calendar = verified_sessions.copy()
             exchanges = set(verified_sessions["EXCHANGE"])
             calendar_ok = exchanges == {"NSE", "BSE"}
             checks.append(_check("trading_calendar", "PASS" if calendar_ok else "FAIL",
@@ -201,16 +203,51 @@ def evaluate_readiness(root=ROOT):
                 raise ValueError("blank security/listing identity")
             if prices.duplicated(["TRADE_DATE", "LISTING_ID"], keep=False).any():
                 raise ValueError("duplicate TRADE_DATE/LISTING_ID observations")
-            if master_ok and not set(prices["LISTING_ID"].astype(str)).issubset(verified_listing_ids):
-                raise ValueError("price rows contain listing IDs absent from verified security master")
+            if master_ok:
+                if not set(prices["LISTING_ID"].astype(str)).issubset(verified_listing_ids):
+                    raise ValueError("price rows contain listing IDs absent from verified security master")
+                verified_master = master[master["VERIFICATION_STATUS"].eq("VERIFIED")][
+                    ["LISTING_ID", "SECURITY_ID", "EXCHANGE", "LISTING_SEGMENT", "EFFECTIVE_FROM", "EFFECTIVE_TO"]
+                ].copy()
+                joined = prices[["TRADE_DATE", "SECURITY_ID", "LISTING_ID", "EXCHANGE", "LISTING_SEGMENT"]].merge(
+                    verified_master, on="LISTING_ID", how="left", suffixes=("_PRICE", "_MASTER")
+                )
+                active = (
+                    joined["EFFECTIVE_FROM"].notna() &
+                    joined["TRADE_DATE"].ge(joined["EFFECTIVE_FROM"]) &
+                    (joined["EFFECTIVE_TO"].isna() | joined["TRADE_DATE"].lt(joined["EFFECTIVE_TO"])) &
+                    joined["SECURITY_ID_PRICE"].eq(joined["SECURITY_ID_MASTER"]) &
+                    joined["EXCHANGE_PRICE"].eq(joined["EXCHANGE_MASTER"]) &
+                    joined["LISTING_SEGMENT_PRICE"].eq(joined["LISTING_SEGMENT_MASTER"])
+                )
+                if not active.all():
+                    raise ValueError("price rows do not match a verified effective-dated listing identity")
             allowed_adjustment = {"ADJUSTED", "UNADJUSTED"}
             if not set(prices["PRICE_ADJUSTMENT_STATUS"]).issubset(allowed_adjustment):
                 raise ValueError("price adjustment basis is unknown, mixed or unverified")
+            if prices["PRICE_SOURCE"].astype(str).str.strip().eq("").any():
+                raise ValueError("price source provenance is blank")
             if prices.groupby("LISTING_ID")["EXCHANGE"].nunique().gt(1).any():
                 raise ValueError("LISTING_ID maps to multiple exchanges")
             price_min = prices["TRADE_DATE"].min().date().isoformat()
             price_max = prices["TRADE_DATE"].max().date().isoformat()
             price_ok = True
+            if calendar_ok:
+                for exchange in ("NSE", "BSE"):
+                    exchange_prices = prices.loc[prices["EXCHANGE"].eq(exchange), "TRADE_DATE"]
+                    exchange_sessions = verified_calendar.loc[
+                        verified_calendar["EXCHANGE"].eq(exchange), "SESSION_DATE"
+                    ]
+                    if not exchange_prices.empty and (
+                        exchange_sessions.empty or exchange_sessions.min() > exchange_prices.min()
+                        or exchange_sessions.max() < exchange_prices.max()
+                    ):
+                        calendar_ok = False
+                        checks.append(_check(
+                            "calendar_price_coverage_" + exchange, "FAIL",
+                            f"Verified {exchange} calendar does not cover normalized price range "
+                            f"{exchange_prices.min().date()} to {exchange_prices.max().date()}"
+                        ))
             checks.append(_check("normalized_prices", "PASS", f"{price_rows} verified rows from {price_min} to {price_max}",
                                  rows=price_rows, start_date=price_min, end_date=price_max))
         except Exception as exc:
@@ -238,9 +275,12 @@ def evaluate_readiness(root=ROOT):
         except Exception as exc:
             checks.append(_check("fundamentals", "WARNING", f"Fundamentals unavailable: {exc}"))
 
-    stage3_ready = index_ok
-    stage4_ready = index_ok and master_ok and calendar_ok and price_ok
-    stage5_ready = fundamental_ok
+    stage3_ready = index_ok and index_sessions >= 22
+    if index_ok and index_sessions < 22:
+        checks.append(_check("stage3_minimum_history", "FAIL",
+                             f"Only {index_sessions} Nifty 500 sessions; at least 22 are required to calculate one 21-session RS window"))
+    stage4_ready = stage3_ready and master_ok and calendar_ok and price_ok
+    stage5_ready = fundamental_ok and stage3_ready
     alerts_ready = stage4_ready
     if not master_ok:
         checks.append(_check("stage4_dependencies", "WARNING", "Stage 4 is skipped until verified security master rows are supplied"))
