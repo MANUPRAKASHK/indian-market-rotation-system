@@ -129,3 +129,8 @@ These are source-validation and screening counts, not a verified Main Board univ
 Validation run: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293676
 Python tests: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293851 (79 passed)
 Synthetic cross-stage validation: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48728293614 (passed)
+
+
+#### Segment migration handling
+
+The security-master validator now permits a single exchange-specific `LISTING_ID` to move from SME to Main Board (or vice versa) only through adjacent, non-overlapping effective-date intervals. The underlying `SECURITY_ID` and `EXCHANGE` remain immutable for that `LISTING_ID`. This preserves the migration date without retroactively changing the earlier segment history. A dedicated test covers the SME-to-Main-Board transition.
