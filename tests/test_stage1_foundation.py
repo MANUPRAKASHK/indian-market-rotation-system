@@ -431,9 +431,9 @@ def test_bse_nse_security_master_reconciliation_matches_only_unique_isin():
     ])
     nse = pd.DataFrame([
         {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
-         "SctySrs": "EQ", "SctyStsNrmlMkt": "A"},
+         "SctySrs": "EQ", "SctyTp": "0", "SctyStsNrmlMkt": "A"},
         {"TckrSymb": "CCC", "FinInstrmNm": "C Limited", "ISIN": "INE333A01033",
-         "SctySrs": "EQ", "SctyStsNrmlMkt": "A"},
+         "SctySrs": "EQ", "SctyTp": "0", "SctyStsNrmlMkt": "A"},
     ])
     matched, quarantine, summary = build_reconciliation(
         bse, nse, "SCRIP/BSE_EQ_SCRIP_10122026.csv", list(nse.columns)
@@ -458,7 +458,7 @@ def test_bse_nse_security_master_reconciliation_flags_duplicate_isin_ambiguity()
          "ISIN": "INE000A01000", "SctySrs": "A", "SctyTpFlg": "EQ"},
     ])
     nse = pd.DataFrame([{"TckrSymb": "AAA", "FinInstrmNm": "A Limited",
-                         "ISIN": "INE000A01000", "SctySrs": "EQ"}])
+                         "ISIN": "INE000A01000", "SctySrs": "EQ", "SctyTp": "0"}])
     matched, _, summary = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
     assert matched["RECONCILIATION_STATUS"].eq("AMBIGUOUS_DUPLICATE_BSE_ISIN").all()
     assert summary["ambiguous_candidates"] == 2
@@ -471,8 +471,8 @@ def test_bse_nse_security_master_reconciliation_flags_duplicate_nse_isin():
                          "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
                          "SctySrs": "A", "SctyTpFlg": "EQ"}])
     nse = pd.DataFrame([
-        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ"},
-        {"TckrSymb": "AAA2", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ"},
+        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ", "SctyTp": "0"},
+        {"TckrSymb": "AAA2", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ", "SctyTp": "0"},
     ])
     matched, _, _ = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
     assert matched.iloc[0]["RECONCILIATION_STATUS"] == "AMBIGUOUS_DUPLICATE_NSE_ISIN"
