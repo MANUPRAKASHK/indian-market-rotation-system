@@ -56,6 +56,15 @@ def build_sector_led_view(daily, sector_history, benchmark_mapping):
     latest_date = d["AS_OF_DATE"].max()
     d = d.sort_values(["LISTING_ID", "AS_OF_DATE"])
     current = d[d["AS_OF_DATE"].eq(latest_date)].copy()
+    exchange_by_security = current.groupby("SECURITY_ID")["EXCHANGE"].apply(
+        lambda values: " / ".join(sorted(set(values.astype(str)), key=lambda x: (x != "NSE", x)))
+    ).to_dict()
+    # A verified SECURITY_ID identifies the company across listings. Keep one
+    # representative listing for ranking while retaining all exchange labels.
+    current["_EXCHANGE_ORDER"] = current["EXCHANGE"].map({"NSE": 0, "BSE": 1}).fillna(9)
+    current = current.sort_values(["_EXCHANGE_ORDER", "LISTING_ID"]).drop_duplicates(
+        "SECURITY_ID", keep="first"
+    ).drop(columns=["_EXCHANGE_ORDER"])
     s = sector_history.copy()
     s["AS_OF_DATE"] = pd.to_datetime(s["AS_OF_DATE"], errors="coerce")
     s = s[s["AS_OF_DATE"].eq(latest_date) & s["CATEGORY"].astype(str).str.lower().eq("sector")]
@@ -94,7 +103,8 @@ def build_sector_led_view(daily, sector_history, benchmark_mapping):
         record = {"AS_OF_DATE": latest["AS_OF_DATE"].date().isoformat(),
                   "SECTOR_ID": str(row.SECTOR_ID), "SECURITY_ID": row.SECURITY_ID,
                   "LISTING_ID": row.LISTING_ID, "SYMBOL": row.SYMBOL,
-                  "EXCHANGE": row.EXCHANGE, "LISTING_SEGMENT": row.LISTING_SEGMENT}
+                  "EXCHANGE": exchange_by_security.get(row.SECURITY_ID, row.EXCHANGE),
+                  "LISTING_SEGMENT": row.LISTING_SEGMENT}
         complete_accel = True
         for horizon, name in rs_cols.items():
             rs_col = f"RS_{horizon}S_PP"
@@ -151,8 +161,14 @@ def build_zero_crossover_view(weekly, monthly, daily):
                          "PERIOD_STATUS": r.PERIOD_STATUS})
     out = pd.DataFrame(rows, columns=columns)
     if not out.empty:
-        out = out.sort_values(["CROSSOVER_DATE", "FREQUENCY", "RS_CLOSE_PP"],
-                              ascending=[False, True, False]).reset_index(drop=True)
+        # Suppress duplicate NSE/BSE listings for a verified common security ID.
+        out["_EXCHANGE_ORDER"] = out["EXCHANGE"].map({"NSE": 0, "BSE": 1}).fillna(9)
+        out = out.sort_values(["CROSSOVER_DATE", "_EXCHANGE_ORDER", "RS_CLOSE_PP"],
+                              ascending=[False, True, False])
+        out = out.drop_duplicates(["FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID"], keep="first")
+        out = out.drop(columns=["_EXCHANGE_ORDER"]).sort_values(
+            ["CROSSOVER_DATE", "FREQUENCY", "RS_CLOSE_PP"], ascending=[False, True, False]
+        ).reset_index(drop=True)
     return out
 
 
