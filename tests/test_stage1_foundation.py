@@ -240,3 +240,36 @@ def test_index_correction_batch_with_internal_conflict_fails_closed(tmp_path):
                               "CATEGORY": "Broad"}])
     with pytest.raises(ValueError, match="replacement index batch"):
         import_index_files([source], existing, replace_observations=True)
+
+
+def test_price_import_excludes_sme_until_main_board_scope_is_enabled(tmp_path):
+    master = security_master()
+    sme = master.iloc[[0]].copy()
+    sme["SECURITY_ID"] = "SMESEC"
+    sme["LISTING_ID"] = "NSE_SME"
+    sme["LISTING_SEGMENT"] = "SME"
+    sme["EXCHANGE_SECURITY_CODE"] = "SME001"
+    sme["SYMBOL"] = "SMECO"
+    master = pd.concat([master, sme], ignore_index=True)
+
+    source = tmp_path / "sme.csv"
+    pd.DataFrame([{
+        "DATE": "2026-01-02", "SECURITY_CODE": "SME001", "SYMBOL": "SMECO",
+        "SERIES": "SM", "CLOSE": 10
+    }]).to_csv(source, index=False)
+
+    prices, rejected, _ = import_price_files([source], "NSE", master)
+    assert prices.empty
+    assert rejected.iloc[0]["REASON"] == "LISTING SEGMENT EXCLUDED FROM CURRENT IMPORT SCOPE"
+
+
+def test_effective_date_intervals_allow_adjacent_non_overlapping_listing_rows():
+    master = security_master()
+    first = master.iloc[[0]].copy()
+    first["EFFECTIVE_TO"] = "2022-01-01"
+    second = first.copy()
+    second["EFFECTIVE_FROM"] = "2022-01-01"
+    second["EFFECTIVE_TO"] = ""
+    second["SYMBOL"] = "AAA2"
+    result = validate_security_master(pd.concat([first, second, master.iloc[[1]]], ignore_index=True))
+    assert len(result[result["LISTING_ID"] == "NSE1"]) == 2
