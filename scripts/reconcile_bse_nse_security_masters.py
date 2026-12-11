@@ -22,13 +22,13 @@ NSE_URL = "https://nsearchives.nseindia.com/content/cm/NSE_CM_security_{DDMMYYYY
 SME_SERIES = {"M", "MT", "MS", "TS"}
 ISIN_RE = re.compile(r"INE[A-Z0-9]{9}$")
 ALIASES = {
-    "CODE": {"FININSTRMID", "SCRIPCODE", "SCRIP_CODE", "SECURITY_CODE"},
-    "SYMBOL": {"TCKRSYMB", "INSTRUMENTCODE", "SYMBOL"},
-    "NAME": {"FININSTRMNM", "SCRIPNAME", "SCRIP_NAME", "SECURITY_NAME", "INSTRMNM"},
+    "CODE": {"CODE", "FININSTRMID", "SCRIPCODE", "SCRIP_CODE", "SECURITY_CODE"},
+    "SYMBOL": {"SYMBOL", "TCKRSYMB", "INSTRUMENTCODE"},
+    "NAME": {"NAME", "FININSTRMNM", "SCRIPNAME", "SCRIP_NAME", "SECURITY_NAME", "INSTRMNM"},
     "ISIN": {"ISIN", "ISINCODE", "ISIN_CODE"},
-    "SERIES": {"SCTYSRS", "SERIES", "SERIESCODE"},
-    "SECURITY_TYPE": {"SCTYTPFLG", "SECURITYTYPEFLAG", "SECURITY_TYPE"},
-    "STATUS": {"SCTYSTSNRMLMKT", "INSTRUMENTSTATUSFLAG", "STATUS"},
+    "SERIES": {"SERIES", "SCTYSRS", "SERIESCODE"},
+    "SECURITY_TYPE": {"SECURITY_TYPE", "SCTYTPFLG", "SECURITYTYPEFLAG"},
+    "STATUS": {"STATUS", "SCTYSTSNRMLMKT", "INSTRUMENTSTATUSFLAG"},
     "LISTING_DATE": {"LISTGDT", "LISTINGDATE", "LISTING_DATE"},
     "REMOVAL_DATE": {"RMVLDT", "REMOVALDATE", "REMOVAL_DATE"},
     "SEGMENT": {"SGMT", "SEGMENT"},
@@ -45,11 +45,13 @@ def _key(value):
 def normalize(frame):
     frame = frame.copy()
     rename = {}
+    claimed_targets = set()
     for col in frame.columns:
         key = _key(col)
         for target, aliases in ALIASES.items():
-            if key in {_key(x) for x in aliases}:
+            if key in {_key(x) for x in aliases} and target not in claimed_targets:
                 rename[col] = target
+                claimed_targets.add(target)
                 break
     return frame.rename(columns=rename)
 
