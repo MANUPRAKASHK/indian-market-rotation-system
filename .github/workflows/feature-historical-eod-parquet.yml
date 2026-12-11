@@ -99,7 +99,7 @@ jobs:
               "valid_rows": int(df["validation_status"].eq("VALID").sum()),
               "review_rows": int(df["validation_status"].eq("REVIEW").sum()),
               "adjustment_basis": report["price_adjustment_status"],
-          }, indent=2))
+          }, indent=2, default=str))
           for exchange in ("NSE", "BSE"):
               if dates.get(exchange, 0) < 200:
                   raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}; minimum required is 200")
