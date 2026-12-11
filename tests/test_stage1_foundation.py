@@ -397,3 +397,19 @@ def test_bse_scrip_master_uses_sme_series_only_as_conservative_exclusion_screen(
     assert report["equity_mainboard_candidates_with_valid_isin"] == 1
     assert report["equity_mainboard_candidates_missing_or_invalid_isin"] == 0
     assert report["segment_screen_rule"].startswith("M/MT/MS/TS excluded")
+
+
+def test_security_master_allows_effective_dated_sme_to_main_board_migration():
+    master = security_master()
+    nse_listing = master.iloc[[0]].copy()
+    nse_listing["LISTING_SEGMENT"] = "SME"
+    nse_listing["EFFECTIVE_TO"] = "2022-01-01"
+    migrated = nse_listing.copy()
+    migrated["LISTING_SEGMENT"] = "MAIN_BOARD"
+    migrated["EFFECTIVE_FROM"] = "2022-01-01"
+    migrated["EFFECTIVE_TO"] = ""
+    result = validate_security_master(pd.concat([nse_listing, migrated, master.iloc[[1]]], ignore_index=True))
+    history = result[result["LISTING_ID"] == "NSE1"].sort_values("EFFECTIVE_FROM")
+    assert history["LISTING_SEGMENT"].tolist() == ["SME", "MAIN_BOARD"]
+    assert history["EFFECTIVE_TO"].iloc[0] == pd.Timestamp("2022-01-01")
+    assert pd.isna(history["EFFECTIVE_TO"].iloc[1])
