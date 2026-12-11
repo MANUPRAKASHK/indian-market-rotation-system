@@ -55,7 +55,7 @@ SECTOR_CROSSWALK = {
     "CEMENT AND BUILDING MATERIALS": ("CEMENT", "Nifty Cement", "VERIFIED", "Direct cement sector index"),
     "CEMENT": ("CEMENT", "Nifty Cement", "VERIFIED", "Direct cement sector index"),
     "CONSUMER DURABLES": ("CONSUMER_DURABLES", "NIFTY CONSR DURBL", "VERIFIED", "Direct consumer-durables sector index"),
-    "CONSUMER SERVICES": ("CONSUMER_SERVICES", "Nifty Serv Sector", "PROVISIONAL", "Broad services index; not a pure consumer-services basket"),
+    "CONSUMER SERVICES": ("SERVICES", "Nifty Serv Sector", "PROVISIONAL", "Broad services index; not a pure consumer-services basket"),
     "CONSUMPTION": ("CONSUMPTION", "Nifty Consumption", "PROVISIONAL", "Broad consumption index; wider than one industry"),
     "FINANCIAL SERVICES": ("FINANCIAL_SERVICES", "Nifty Fin Service", "VERIFIED", "Direct financial-services sector index"),
     "FINANCIAL SERVICES EX-BANK": ("FINANCIAL_SERVICES_EX_BANK", "Nifty FinSerExBnk", "VERIFIED", "Direct financial-services ex-bank index"),
@@ -334,7 +334,7 @@ def build_classification(master, active_list, index_history, as_of_date, existin
     crosswalk_frame = pd.DataFrame(crosswalk_rows, columns=[
         "SECTOR_LABEL", "SECTOR_ID", "BENCHMARK_INDEX", "MAPPING_STATUS", "RATIONALE",
     ])
-    return classifications, mapping_frame, quarantine_frame, unmapped_frame, {
+    report = {
         "bse_active_list_rows": int(len(active)),
         "bse_mainboard_verified_master_rows": int(len(bse)),
         "cached_classifications": int(len(cached)),
@@ -348,6 +348,7 @@ def build_classification(master, active_list, index_history, as_of_date, existin
         "sector_labels": sorted(classifications.get("SECTOR_LABEL", pd.Series(dtype=str)).dropna().astype(str).unique().tolist()),
         "industry_labels": sorted(classifications.get("INDUSTRY_LABEL", pd.Series(dtype=str)).dropna().astype(str).unique().tolist()),
     }
+    return classifications, mapping_frame, quarantine_frame, unmapped_frame, crosswalk_frame, report
 
 
 def main():
@@ -376,7 +377,7 @@ def main():
         price_dates = pd.to_datetime(pd.read_parquet(price_path, columns=["TRADE_DATE"])["TRADE_DATE"], errors="coerce").dropna()
         if not price_dates.empty:
             as_of = price_dates.max().date().isoformat()
-    classifications, mapping, quarantine, unmapped, report = build_classification(
+    classifications, mapping, quarantine, unmapped, crosswalk_frame, report = build_classification(
         master, active_list, index_history, as_of, existing, args.refresh, args.workers, args.max_records
     )
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
