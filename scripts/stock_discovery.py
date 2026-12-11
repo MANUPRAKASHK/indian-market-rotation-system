@@ -334,7 +334,12 @@ def calculate_period_rs(prices, index_history, calendar, frequency):
                              calendar_coverage_through >= expected_boundary)
         completed = (calendar_complete and pd.notna(exact_close_date) and
                      exact_close_date <= last_benchmark and exact_close_date in bench.index)
-        end_date = exact_close_date if pd.notna(exact_close_date) else pd.NaT
+        # Phase 4 scans completed weekly/monthly periods only. A missing,
+        # unknown, or still-live period is omitted rather than emitted as a
+        # provisional crossover candidate.
+        if not completed:
+            continue
+        end_date = exact_close_date
         previous_period = period - 1
         prior_sessions = open_calendar.loc[
             open_calendar["PERIOD"].eq(previous_period), "SESSION_DATE"
