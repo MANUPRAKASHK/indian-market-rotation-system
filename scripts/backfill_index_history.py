@@ -54,7 +54,7 @@ def verify_pr_archive(raw: bytes, requested_date: date) -> str:
     if len(members) != 1:
         raise ValueError(f"Expected exactly one PD CSV member, found {members}")
     member = Path(members[0]).name
-    match = re.fullmatch(r"pd(\\d{6})\\.csv", member, flags=re.IGNORECASE)
+    match = re.fullmatch(r"pd(\d{6})\.csv", member, flags=re.IGNORECASE)
     if not match:
         raise ValueError(f"Unrecognised NSE PR member date: {member}")
     observed = date.strptime(match.group(1), "%d%m%y") if hasattr(date, "strptime") else None
