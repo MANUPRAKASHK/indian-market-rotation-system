@@ -1,0 +1,35 @@
+EXCHANGE,SESSION_DATE,SESSION_STATUS,DESCRIPTION,SOURCE,VERIFICATION_STATUS
+NSE,2026-01-15,HOLIDAY,"Municipal Corporation Elections in Maharashtra","NSE/CMTR/72260 https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf",VERIFIED
+BSE,2026-01-15,HOLIDAY,"Municipal Corporation Elections in Maharashtra","BSE Notice 20260112-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20260112-8",VERIFIED
+NSE,2026-01-26,HOLIDAY,"Republic Day","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-01-26,HOLIDAY,"Republic Day","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-03-03,HOLIDAY,"Holi","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-03-03,HOLIDAY,"Holi","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-03-26,HOLIDAY,"Shri Ram Navami","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-03-26,HOLIDAY,"Shri Ram Navami","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-03-31,HOLIDAY,"Shri Mahavir Jayanti","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-03-31,HOLIDAY,"Shri Mahavir Jayanti","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-04-03,HOLIDAY,"Good Friday","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-04-03,HOLIDAY,"Good Friday","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-04-14,HOLIDAY,"Dr. B. R. Ambedkar Jayanti","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-04-14,HOLIDAY,"Dr. B. R. Ambedkar Jayanti","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-05-01,HOLIDAY,"Maharashtra Day","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-05-01,HOLIDAY,"Maharashtra Day","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-05-28,HOLIDAY,"Bakri Id","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-05-28,HOLIDAY,"Bakri Id","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-06-26,HOLIDAY,"Muharram","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-06-26,HOLIDAY,"Muharram","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-09-14,HOLIDAY,"Ganesh Chaturthi","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-09-14,HOLIDAY,"Ganesh Chaturthi","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-10-02,HOLIDAY,"Mahatma Gandhi Jayanti","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-10-02,HOLIDAY,"Mahatma Gandhi Jayanti","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-10-20,HOLIDAY,"Dussehra","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-10-20,HOLIDAY,"Dussehra","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-11-10,HOLIDAY,"Diwali Balipratipada","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-11-10,HOLIDAY,"Diwali Balipratipada","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-11-24,HOLIDAY,"Prakash Gurpurb Sri Guru Nanak Dev","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-11-24,HOLIDAY,"Prakash Gurpurb Sri Guru Nanak Dev","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-12-25,HOLIDAY,"Christmas","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-12-25,HOLIDAY,"Christmas","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
+NSE,2026-11-08,SPECIAL_OPEN,"Muhurat Trading","NSE/CMTR/71775 https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",VERIFIED
+BSE,2026-11-08,SPECIAL_OPEN,"Muhurat Trading","BSE Notice 20251212-8 https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20251212-8",VERIFIED
