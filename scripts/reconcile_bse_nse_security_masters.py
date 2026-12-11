@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Build a read-only BSE Main Board candidate and NSE ISIN reconciliation report.
+
+Downloads exchange reference masters in memory and writes review CSVs only to
+the requested output directory. It never creates SECURITY_ID/LISTING_ID values,
+never marks a listing VERIFIED, and never imports prices.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import io
+import re
+import zipfile
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+BSE_URL = "https://www.bseindia.com/downloads/Help/file/scrip.zip"
+NSE_URL = "https://archives.nseindia.com/content/equities/NSE_CM_security_{DDMMYYYY}.csv.gz"
+SME_SERIES = {"M", "MT", "MS", "TS"}
+ISIN_RE = re.compile(r"INE[A-Z0-9]{9}$")
+ALIASES = {
+    "CODE": {"FININSTRMID", "SCRIPCODE", "SCRIP_CODE", "SECURITY_CODE"},
+    "SYMBOL": {"TCKRSYMB", "INSTRUMENTCODE", "SYMBOL"},
+    "NAME": {"FININSTRMNM", "SCRIPNAME", "SCRIP_NAME", "SECURITY_NAME", "INSTRMNM"},
+    "ISIN": {"ISIN", "ISINCODE", "ISIN_CODE"},
+    "SERIES": {"SCTYSRS", "SERIES", "SERIESCODE"},
+    "SECURITY_TYPE": {"SCTYTPFLG", "SECURITYTYPEFLAG", "SECURITY_TYPE"},
+    "STATUS": {"SCTYSTSNRMLMKT", "INSTRUMENTSTATUSFLAG", "STATUS"},
+    "LISTING_DATE": {"LISTGDT", "LISTINGDATE", "LISTING_DATE"},
+    "REMOVAL_DATE": {"RMVLDT", "REMOVALDATE", "REMOVAL_DATE"},
+    "SEGMENT": {"SGMT", "SEGMENT"},
+    "TRADABLE": {"PRTD TOTRAD", "PRTDTOTRAD", "TRADGPRTD", "PERMITTEDTOTRADE"},
+}
+REQUIRED_BSE = {"CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE"}
+REQUIRED_NSE = {"SYMBOL", "NAME", "ISIN", "SERIES"}
+
+
+def _key(value):
+    return re.sub(r"[^A-Z0-9]", "", str(value).strip().upper())
+
+
+def normalize(frame):
+    frame = frame.copy()
+    rename = {}
+    for col in frame.columns:
+        key = _key(col)
+        for target, aliases in ALIASES.items():
+            if key in {_key(x) for x in aliases}:
+                rename[col] = target
+                break
+    return frame.rename(columns=rename)
+
+
+def _csv(payload, label):
+    try:
+        return pd.read_csv(io.BytesIO(payload), dtype=str, keep_default_na=False)
+    except Exception as exc:
+        raise ValueError(f"Cannot parse {label} as CSV: {exc}") from exc
+
+
+def parse_bse_zip(payload):
+    if not zipfile.is_zipfile(io.BytesIO(payload)):
+        raise ValueError("BSE Scrip Master response is not a ZIP archive")
+    parsed = []
+    with zipfile.ZipFile(io.BytesIO(payload)) as zf:
+        for name in zf.namelist():
+            if name.endswith("/") or not name.lower().endswith(".csv"):
+                continue
+            raw = _csv(zf.read(name), name)
+            frame = normalize(raw)
+            if REQUIRED_BSE.issubset(frame.columns) and "BSE_EQ_SCRIP" in name.upper():
+                parsed.append((name, frame))
+    if len(parsed) != 1:
+        raise ValueError(f"Expected one BSE_EQ_SCRIP master, found {len(parsed)}")
+    return parsed[0]
+
+
+def parse_nse_gzip(payload):
+    try:
+        raw_bytes = gzip.decompress(payload)
+    except OSError as exc:
+        raise ValueError(f"NSE security master is not a valid gzip file: {exc}") from exc
+    raw = _csv(raw_bytes, "NSE CM MII Security File")
+    frame = normalize(raw)
+    missing = REQUIRED_NSE - set(frame.columns)
+    if missing:
+        raise ValueError(f"NSE MII file missing fields {sorted(missing)}; actual columns: {list(raw.columns)}")
+    return frame, list(raw.columns)
+
+
+def _clean(frame):
+    out = frame.copy()
+    for col in ("CODE", "SYMBOL", "NAME", "ISIN", "SERIES", "SECURITY_TYPE", "STATUS",
+                "LISTING_DATE", "REMOVAL_DATE", "SEGMENT", "TRADABLE"):
+        if col not in out:
+            out[col] = ""
+        out[col] = out[col].astype(str).str.strip()
+    out["ISIN"] = out["ISIN"].str.upper()
+    out["SERIES"] = out["SERIES"].str.upper()
+    out["SECURITY_TYPE"] = out["SECURITY_TYPE"].str.upper()
+    return out
+
+
+def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
+                         bse_source_date="LATEST_IN_ARCHIVE", nse_source_date="UNSPECIFIED"):
+    bse = _clean(normalize(bse_frame))
+    nse = _clean(normalize(nse_frame))
+    bse["VALID_CODE"] = bse["CODE"].str.fullmatch(r"\d+").fillna(False)
+    bse["VALID_ISIN"] = bse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)
+    bse["IS_EQ"] = bse["SECURITY_TYPE"].eq("EQ")
+    bse["SME_SERIES_CANDIDATE"] = bse["SERIES"].isin(SME_SERIES)
+    bse["MAIN_BOARD_CANDIDATE"] = (
+        bse["IS_EQ"] & bse["VALID_CODE"] & bse["VALID_ISIN"] &
+        ~bse["SME_SERIES_CANDIDATE"] & bse["SERIES"].ne("")
+    )
+    bse["QUARANTINE_REASON"] = ""
+    bse.loc[~bse["IS_EQ"], "QUARANTINE_REASON"] = "NON_EQUITY_INSTRUMENT"
+    bse.loc[bse["IS_EQ"] & bse["SME_SERIES_CANDIDATE"], "QUARANTINE_REASON"] = "SME_SERIES_HELD_OUT"
+    bse.loc[bse["IS_EQ"] & ~bse["SME_SERIES_CANDIDATE"] & ~bse["VALID_CODE"], "QUARANTINE_REASON"] = "INVALID_BSE_SCRIP_CODE"
+    bse.loc[bse["IS_EQ"] & ~bse["SME_SERIES_CANDIDATE"] & ~bse["VALID_ISIN"], "QUARANTINE_REASON"] = "MISSING_OR_INVALID_ISIN"
+    bse.loc[bse["IS_EQ"] & bse["SERIES"].eq(""), "QUARANTINE_REASON"] = "MISSING_SERIES"
+
+    nse = nse[nse["ISIN"].str.fullmatch(ISIN_RE).fillna(False)].copy()
+    nse_counts = nse.groupby("ISIN").size().to_dict()
+    nse_rows = {}
+    for isin, group in nse.groupby("ISIN", sort=False):
+        nse_rows[isin] = group.iloc[0]
+    bse_candidate_counts = bse.loc[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN").size().to_dict()
+
+    output = []
+    for row in bse[bse["MAIN_BOARD_CANDIDATE"]].itertuples(index=False):
+        ncount = int(nse_counts.get(row.ISIN, 0))
+        bcount = int(bse_candidate_counts.get(row.ISIN, 0))
+        if bcount > 1:
+            status = "AMBIGUOUS_DUPLICATE_BSE_ISIN"
+        elif ncount == 1:
+            status = "ISIN_MATCHED_TO_NSE_REFERENCE"
+        elif ncount > 1:
+            status = "AMBIGUOUS_DUPLICATE_NSE_ISIN"
+        else:
+            status = "BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE"
+        nr = nse_rows.get(row.ISIN)
+        output.append({
+            "BSE_SCRIP_CODE": row.CODE, "BSE_SYMBOL": row.SYMBOL, "BSE_COMPANY_NAME": row.NAME,
+            "ISIN": row.ISIN, "BSE_SERIES": row.SERIES, "BSE_SECURITY_STATUS": row.STATUS,
+            "BSE_LISTING_DATE": row.LISTING_DATE, "BSE_REMOVAL_DATE": row.REMOVAL_DATE,
+            "BSE_SEGMENT_FIELD": row.SEGMENT, "BSE_TRADABLE_FLAG": row.TRADABLE,
+            "BSE_SOURCE_MEMBER": bse_member, "BSE_SOURCE_DATE": bse_source_date,
+            "NSE_MATCH_COUNT": ncount, "NSE_SYMBOL": "" if nr is None else nr["SYMBOL"],
+            "NSE_COMPANY_NAME": "" if nr is None else nr["NAME"],
+            "NSE_SERIES": "" if nr is None else nr["SERIES"],
+            "NSE_SECURITY_STATUS": "" if nr is None else nr["STATUS"],
+            "NSE_SOURCE_DATE": nse_source_date, "RECONCILIATION_STATUS": status,
+            "VERIFICATION_STATUS": "PENDING_VERIFICATION",
+            "SECURITY_ID": "", "BSE_LISTING_ID": "", "NSE_LISTING_ID": "",
+        })
+    reconciled = pd.DataFrame(output)
+    quarantine = bse[~bse["MAIN_BOARD_CANDIDATE"]].copy()
+    quarantine["QUARANTINE_REASON"] = quarantine["QUARANTINE_REASON"].replace("", "NOT_MAIN_BOARD_CANDIDATE")
+    summary = {
+        "bse_source_member": bse_member, "bse_source_date": bse_source_date,
+        "nse_source_date": nse_source_date, "bse_rows": int(len(bse)),
+        "bse_equity_rows": int(bse["IS_EQ"].sum()),
+        "bse_main_board_candidate_rows": int(bse["MAIN_BOARD_CANDIDATE"].sum()),
+        "bse_sme_series_rows": int((bse["IS_EQ"] & bse["SME_SERIES_CANDIDATE"]).sum()),
+        "bse_equity_invalid_isin_rows": int((bse["IS_EQ"] & ~bse["VALID_ISIN"]).sum()),
+        "bse_candidate_duplicate_isin_groups": int(sum(v > 1 for v in bse_candidate_counts.values())),
+        "nse_rows": int(len(nse)), "nse_unique_isins": int(nse["ISIN"].nunique()),
+        "isin_matched_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("ISIN_MATCHED_TO_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
+        "bse_only_candidates": int(reconciled["RECONCILIATION_STATUS"].eq("BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE").sum()) if not reconciled.empty else 0,
+        "ambiguous_candidates": int(reconciled["RECONCILIATION_STATUS"].str.startswith("AMBIGUOUS").sum()) if not reconciled.empty else 0,
+        "nse_duplicate_isin_groups": int(sum(v > 1 for v in nse_counts.values())),
+        "classification_note": "Candidate/reconciliation only. No SECURITY_ID or LISTING_ID assigned; no listing marked VERIFIED.",
+    }
+    return reconciled, quarantine, summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--nse-date", default="04122026", help="NSE MII master date DDMMYYYY")
+    parser.add_argument("--bse-url", default=BSE_URL)
+    parser.add_argument("--nse-url", default="")
+    parser.add_argument("--output-dir", default="reports/security_master_reconciliation")
+    args = parser.parse_args()
+    nse_url = args.nse_url or NSE_URL.format(DDMMYYYY=args.nse_date)
+    headers = {"User-Agent": "Mozilla/5.0 Chrome/124 Safari/537.36", "Referer": "https://www.nseindia.com/"}
+    bse_response = requests.get(args.bse_url, headers=headers, timeout=60)
+    bse_response.raise_for_status()
+    bse_member, bse_frame = parse_bse_zip(bse_response.content)
+    nse_response = requests.get(nse_url, headers=headers, timeout=60)
+    nse_response.raise_for_status()
+    nse_frame, nse_columns = parse_nse_gzip(nse_response.content)
+    bse_date_match = re.search(r"(\d{8})", bse_member)
+    bse_date = bse_date_match.group(1) if bse_date_match else "UNKNOWN"
+    reconciled, quarantine, summary = build_reconciliation(
+        bse_frame, nse_frame, bse_member, nse_columns,
+        bse_source_date=bse_date, nse_source_date=args.nse_date,
+    )
+    output = Path(args.output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    reconciled.to_csv(output / "bse_main_board_candidates_nse_isin_reconciliation.csv", index=False)
+    quarantine.to_csv(output / "bse_security_master_quarantine.csv", index=False)
+    pd.Series(summary).to_json(output / "reconciliation_summary.json", indent=2)
+    print("BSE/NSE reference reconciliation completed (review outputs only):")
+    for key, value in summary.items():
+        print(f"{key}: {value}")
+    print(f"output_dir: {output}")
+    print("No exchange source files or normalized security/price master were modified.")
+    print("No SECURITY_ID/LISTING_ID assigned; no listing marked VERIFIED; no prices imported.")
+
+
+if __name__ == "__main__":
+    main()
