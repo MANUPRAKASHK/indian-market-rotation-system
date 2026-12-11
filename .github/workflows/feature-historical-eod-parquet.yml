@@ -8,6 +8,11 @@ on:
       - scripts/backfill_eod_parquet.py
       - scripts/normalize_eod.py
       - scripts/normalize_nse_eod.py
+      - scripts/build_verified_reference_data.py
+      - scripts/build_verified_security_price_store.py
+      - scripts/operational_readiness.py
+      - scripts/stock_discovery.py
+      - scripts/phase4_discovery_views.py
       - .github/workflows/feature-historical-eod-parquet.yml
   workflow_dispatch:
     inputs:
@@ -96,20 +101,70 @@ jobs:
                   raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}; minimum required is 200")
           PY
 
-      - name: Upload raw source files, Parquet and manifest
+      - name: Build verified NSE/BSE Main Board reference master and trading calendar
+        run: python scripts/build_verified_reference_data.py
+
+      - name: Reconcile raw exchange EOD to canonical verified price store
+        run: python scripts/build_verified_security_price_store.py
+
+      - name: Evaluate five-phase operational readiness
+        id: readiness
+        run: |
+          python scripts/operational_readiness.py --report reports/operational_readiness.json --github-output "$GITHUB_OUTPUT" || test $? -eq 2
+          cat reports/operational_readiness.json
+
+      - name: Build market overview and sector rotation history
+        run: |
+          python scripts/market_environment.py
+          python scripts/sector_rotation_history.py
+          python scripts/sector_participation.py
+          python scripts/sector_rotation_v2.py
+
+      - name: Build both Phase 4 discovery views
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
+        run: python scripts/stock_discovery.py
+
+      - name: Build Phase 5 fundamental analysis
+        if: ${{ steps.readiness.outputs.stage5_ready == 'true' }}
+        run: python scripts/fundamentals.py
+
+      - name: Upload complete five-phase data package
         uses: actions/upload-artifact@v4
         with:
-          name: nse-bse-historical-eod-parquet
+          name: five-phase-nse-bse-data-package
           path: |
             data/raw/eod/
             data/processed/eod_prices.parquet
             data/processed/eod_prices.manifest.json
-          if-no-files-found: error
-          retention-days: 30
+            data/normalized/security_prices.parquet
+            data/normalized/security_prices.manifest.json
+            data/quarantine/unmatched_eod_prices.csv
+            data/reference/security_master.csv
+            data/reference/trading_calendar.csv
+            data/reference/security_master_quarantine.csv
+            data/reference/security_master_source_manifest.json
+            data/reference/reference_data_build_report.json
+            data/market_environment_history.csv
+            data/sector_index_rotation_history.csv
+            data/sector_participation_history.csv
+            data/sector_rotation_scorecard_v2.csv
+            data/stock_rs_daily_history.csv
+            data/stock_rs_weekly_history.csv
+            data/stock_rs_monthly_history.csv
+            data/stock_discovery_history.csv
+            data/stock_discovery_weekly.csv
+            data/stock_discovery_monthly.csv
+            data/phase4_sector_led_stocks.csv
+            data/phase4_rs_zero_crossovers.csv
+            data/fundamental_quality_history.csv
+            reports/operational_readiness.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Scope note
         if: always()
         run: |
           echo "Feature branch only. No main merge, deployment or Google Sheets sync."
-          echo "Raw exchange files and the normalized Parquet output are retained as a workflow artifact, not committed to Git."
-          echo "No missing sessions are filled and no adjusted-price basis is assumed."
+          echo "The workflow builds an effective-dated exchange reference master and canonical price store before downstream calculations."
+          echo "Raw exchange EOD prices are explicitly unadjusted; no corporate-action adjustment is inferred."
+          echo "The complete data package is retained as a 90-day Actions artifact; no main merge, deployment or Sheets sync occurs."
