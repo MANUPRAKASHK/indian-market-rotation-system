@@ -233,3 +233,15 @@ def test_sme_prices_and_memberships_are_excluded_from_main_board_breadth():
     dates, prices, members, calendar = make_participation_inputs()
     result = calculate_participation(prices, members, calendar, [dates[-1]])
     assert set(result["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
+
+def test_unresolved_exchange_calendar_gap_blocks_later_breadth_values():
+    dates, prices, members, calendar = make_participation_inputs()
+    missing = dates[-10]
+    calendar.loc[calendar["SESSION_DATE"].eq(missing), "SESSION_STATUS"] = "UNKNOWN"
+    calendar.loc[calendar["SESSION_DATE"].eq(missing), "VERIFICATION_STATUS"] = "PENDING_VERIFICATION"
+    result = calculate_participation(prices, members, calendar, [dates[-1]])
+    main = result[result["LISTING_SEGMENT"].eq("MAIN_BOARD")].iloc[0]
+    assert pd.isna(main["ABOVE_20DMA_PCT"])
+    assert main["BREADTH_20DMA_STATUS"] == "NOT AVAILABLE"
+    assert main["LEADERSHIP_STATUS"] == "NOT AVAILABLE"
+    assert main["DATA_REASON"] == "UNRESOLVED EXCHANGE CALENDAR DATE"
