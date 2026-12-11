@@ -7,6 +7,7 @@ from scripts.research_alerts import build_alerts
 from scripts.sector_rotation_v2 import calculate_scorecard
 from scripts.stock_discovery import (_clean_prices, calculate_daily_rs, calculate_period_rs,
                                      calculate_technical_setups, resample_completed_prices)
+from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
 
 
 def market_fixture(days=270):
@@ -160,3 +161,43 @@ def test_weekly_and_monthly_price_resampling_excludes_incomplete_periods():
     assert monthly.iloc[-1]["CLOSE"] == last_month_daily.sort_values("TRADE_DATE").iloc[-1]["CLOSE"]
     assert weekly.iloc[-1]["HIGH"] >= weekly.iloc[-1]["CLOSE"]
     assert weekly.iloc[-1]["LOW"] <= weekly.iloc[-1]["CLOSE"]
+
+def test_phase4_sector_led_view_shows_all_stocks_and_rs_acceleration():
+    dates = pd.bdate_range("2026-01-01", periods=75)
+    rows = []
+    for i, day in enumerate(dates):
+        rows.append({"AS_OF_DATE": day, "SECURITY_ID": "S1", "LISTING_ID": "L1",
+                     "SYMBOL": "AAA", "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
+                     "SECTOR_ID": "IT", "RS_5S_PP": float(i), "RS_10S_PP": float(i+1),
+                     "RS_15S_PP": float(i+2), "RS_21S_PP": float(i+3),
+                     "RS_63S_PP": float(i+4)})
+    daily = pd.DataFrame(rows)
+    sector = pd.DataFrame([{"AS_OF_DATE": dates[-1], "INDEX": "Nifty IT", "CATEGORY": "Sector",
+                            "RS_1M_PP": 2.5, "RS_3M_PP": 4.0}])
+    mapping = pd.DataFrame([{"GROUP_TYPE": "SECTOR", "GROUP_ID": "IT", "BENCHMARK_INDEX": "Nifty IT",
+                             "EFFECTIVE_FROM": "2025-01-01", "EFFECTIVE_TO": pd.NA,
+                             "SOURCE": "verified mapping", "VERIFICATION_STATUS": "VERIFIED"}])
+    result = build_sector_led_view(daily, sector, mapping)
+    assert len(result) == 1
+    assert result.iloc[0]["SYMBOL"] == "AAA"
+    assert result.iloc[0]["RS_ACCEL_1W_PP"] == pytest.approx(5.0)
+    assert result.iloc[0]["RS_ACCEL_3M_PP"] == pytest.approx(63.0)
+    assert result.iloc[0]["STOCK_RANK_IN_SECTOR"] == 1
+
+
+def test_phase4_weekly_monthly_crossovers_are_independent_and_full_universe():
+    daily = pd.DataFrame([{"LISTING_ID": "L1", "AS_OF_DATE": "2026-12-01", "SECTOR_ID": "IT"}])
+    weekly = pd.DataFrame([{"AS_OF_DATE": "2026-11-27", "PERIOD_START": "2026-11-23",
+                            "PERIOD_END": "2026-11-29", "SECURITY_ID": "S1", "LISTING_ID": "L1",
+                            "SYMBOL": "AAA", "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
+                            "PREVIOUS_PERIOD_RS_PP": -1.0, "RS_CLOSE_PP": 1.2,
+                            "RS_SIDE": "ABOVE ZERO", "CROSSOVER_DIRECTION": "CROSSED ABOVE ZERO",
+                            "PERIOD_STATUS": "COMPLETE"}])
+    monthly = weekly.copy()
+    monthly["AS_OF_DATE"] = "2026-10-30"
+    monthly["PERIOD_START"] = "2026-10-01"
+    monthly["PERIOD_END"] = "2026-10-31"
+    result = build_zero_crossover_view(weekly, monthly, daily)
+    assert set(result["FREQUENCY"]) == {"WEEKLY", "MONTHLY"}
+    assert result["CURRENT_ABOVE_ZERO"].eq("YES").all()
+    assert result["SECTOR_ID"].eq("IT").all()
