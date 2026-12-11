@@ -52,7 +52,7 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
  if "instrument_code" in out: out["instrument_code"]=out["instrument_code"].astype("string").str.strip()
  if "isin" in out: out["isin"]=out["isin"].astype("string").str.strip().str.upper()
  out["exchange"]=exchange
- out["price_adjustment_status"]="UNKNOWN"
+ out["price_adjustment_status"]="UNADJUSTED"
  for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
   if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
  out["source_file"]=source_file; out["source_sha256"]=source_sha256
