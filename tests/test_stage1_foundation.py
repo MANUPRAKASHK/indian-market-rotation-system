@@ -476,7 +476,7 @@ def test_bse_nse_security_master_reconciliation_flags_duplicate_nse_isin():
                          "SctySrs": "A", "SctyTpFlg": "EQ"}])
     nse = pd.DataFrame([
         {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ", "SctyTp": "0"},
-        {"TckrSymb": "AAA2", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctySrs": "EQ", "SctyTp": "0"},
+        {"TckrSymb": "AAA2", "FinInstrmNm": "Different Issuer", "ISIN": "INE000A01000", "SctySrs": "BE", "SctyTp": "0"},
     ])
     matched, _, _ = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
     assert matched.iloc[0]["RECONCILIATION_STATUS"] == "AMBIGUOUS_DUPLICATE_NSE_ISIN"
@@ -489,3 +489,21 @@ def test_exchange_master_normalizer_deduplicates_equivalent_header_aliases():
     result = normalize(frame)
     assert result.columns.tolist().count("CODE") == 1
     assert result.iloc[0]["CODE"] == "500001"
+
+
+def test_nse_multiple_mainboard_series_for_same_security_collapse_to_one_isin_identity():
+    from scripts.reconcile_bse_nse_security_masters import build_reconciliation
+
+    bse = pd.DataFrame([{"FinInstrmId": "500001", "TckrSymb": "AAA",
+                         "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+                         "SctySrs": "A", "SctyTpFlg": "EQ"}])
+    nse = pd.DataFrame([
+        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+         "SctySrs": "EQ", "SctyTp": "0", "ElgbltyNrmlMkt": "1"},
+        {"TckrSymb": "AAA", "FinInstrmNm": "A Limited", "ISIN": "INE000A01000",
+         "SctySrs": "BE", "SctyTp": "0", "ElgbltyNrmlMkt": "0"},
+    ])
+    matched, _, summary = build_reconciliation(bse, nse, "BSE_EQ_SCRIP.csv", list(nse.columns))
+    assert matched.iloc[0]["RECONCILIATION_STATUS"] == "ISIN_MATCHED_TO_NSE_REFERENCE"
+    assert matched.iloc[0]["NSE_SYMBOL"] == "AAA"
+    assert summary["nse_unique_isins"] == 1
