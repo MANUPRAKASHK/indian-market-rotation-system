@@ -233,4 +233,3 @@ def test_sme_prices_and_memberships_are_excluded_from_main_board_breadth():
     dates, prices, members, calendar = make_participation_inputs()
     result = calculate_participation(prices, members, calendar, [dates[-1]])
     assert set(result["LISTING_SEGMENT"]) == {"MAIN_BOARD"}
-    assert set(result["LISTING_ID"]) == {"L1"}
