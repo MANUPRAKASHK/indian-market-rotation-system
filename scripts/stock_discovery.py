@@ -674,7 +674,7 @@ def main():
     security_master = pd.read_csv(DATA / "reference" / "security_master.csv") if (DATA / "reference" / "security_master.csv").exists() else pd.DataFrame()
     build_sector_led_view(daily, sector_history, benchmark_mapping, security_master).to_csv(
         DATA / "phase4_sector_led_stocks.csv", index=False)
-    build_zero_crossover_view(weekly, monthly, daily).to_csv(
+    build_zero_crossover_view(weekly, monthly, daily, security_master).to_csv(
         DATA / "phase4_rs_zero_crossovers.csv", index=False)
     print(f"Stock RS daily/weekly/monthly rows: {len(daily)}/{len(weekly)}/{len(monthly)}")
     print(f"Daily/weekly/monthly technical rows: {len(daily_technical)}/{len(weekly_technical)}/{len(monthly_technical)}")
