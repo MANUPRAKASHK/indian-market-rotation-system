@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Read-only validation of the official BSE equity Scrip Master ZIP/CSV.
 
-The source is inspected in memory. This validator checks identity/reference
-fields and reports settlement-group/security-type/status distributions. It
-does NOT infer Main Board membership from settlement group and never writes a
-security master or price data.
+The source is inspected in memory. The current UDiFF fields are normalised to
+exchange-code, symbol, name, ISIN, security type, series, status and segment.
+This validator does NOT infer Main Board membership from series/group.
 """
 from __future__ import annotations
 
@@ -12,24 +11,28 @@ import argparse
 import io
 import zipfile
 from collections import Counter
-from pathlib import Path
-from urllib.parse import urlparse
 
 import pandas as pd
 import requests
 
 DEFAULT_URL = "https://www.bseindia.com/downloads/Help/file/scrip.zip"
 ALIASES = {
-    "SCRIP_CODE": {"SCRIP_CODE", "SCRIPCODE", "SECURITY_CODE"},
-    "INSTRUMENT_CODE": {"INSTRUMENT_CODE", "INSTRUMENTCODE", "SYMBOL"},
+    "SCRIP_CODE": {"SCRIP_CODE", "SCRIPCODE", "SECURITY_CODE", "FININSTRMID"},
+    "INSTRUMENT_CODE": {"INSTRUMENT_CODE", "INSTRUMENTCODE", "SYMBOL", "TCKRSYMB"},
     "GROUP_NAME": {"GROUP_NAME", "GROUPNAME", "GROUP"},
-    "SCRIP_NAME": {"SCRIP_NAME", "SCRIPNAME", "SECURITY_NAME"},
+    "SERIES": {"SERIES", "SCTYSRS"},
+    "SCRIP_NAME": {"SCRIP_NAME", "SCRIPNAME", "SECURITY_NAME", "FININSTRMNM"},
     "ISIN_CODE": {"ISIN_CODE", "ISINCODE", "ISIN"},
-    "SECURITY_TYPE_FLAG": {"SECURITY_TYPE_FLAG", "SECURITYTYPEFLAG", "SECURITY_TYPE"},
-    "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRUMENTTYPE"},
-    "INSTRUMENT_STATUS_FLAG": {"INSTRUMENT_STATUS_FLAG", "INSTRUMENTSTATUSFLAG", "STATUS"},
+    "SECURITY_TYPE_FLAG": {"SECURITY_TYPE_FLAG", "SECURITYTYPEFLAG", "SECURITY_TYPE", "SCTYTPFLG"},
+    "INSTRUMENT_TYPE": {"INSTRUMENT_TYPE", "INSTRUMENTTYPE", "INSTRMTP"},
+    "FINANCIAL_INSTRUMENT_TYPE": {"FINANCIAL_INSTRUMENT_TYPE", "FININSTRMTP"},
+    "INSTRUMENT_STATUS_FLAG": {"INSTRUMENT_STATUS_FLAG", "INSTRUMENTSTATUSFLAG", "STATUS", "SCTYSTSNRMLMKT"},
+    "SEGMENT": {"SEGMENT", "SGMT"},
+    "LISTING_DATE": {"LISTING_DATE", "LISTINGDATE", "LISTGDT"},
+    "REMOVAL_DATE": {"REMOVAL_DATE", "REMOVALDATE", "RMVLDT"},
+    "EXCHANGE": {"EXCHANGE", "XCHG"},
 }
-REQUIRED = {"SCRIP_CODE", "INSTRUMENT_CODE", "GROUP_NAME", "SCRIP_NAME", "ISIN_CODE", "SECURITY_TYPE_FLAG"}
+REQUIRED = {"SCRIP_CODE", "INSTRUMENT_CODE", "SCRIP_NAME", "ISIN_CODE", "SECURITY_TYPE_FLAG"}
 
 
 def _key(value: str) -> str:
@@ -89,30 +92,38 @@ def validate_master_bytes(payload: bytes) -> dict:
     code = frame["SCRIP_CODE"].astype(str).str.strip()
     isin = frame["ISIN_CODE"].astype(str).str.strip().str.upper()
     security_type = frame["SECURITY_TYPE_FLAG"].astype(str).str.strip().str.upper()
-    group = frame["GROUP_NAME"].astype(str).str.strip().str.upper()
     valid_codes = code.ne("") & code.str.fullmatch(r"\d+").fillna(False)
-    valid_isin = isin.str.fullmatch(r"INE[A-Z0-9]{9,12}").fillna(False)
+    valid_isin = isin.str.fullmatch(r"INE[A-Z0-9]{9}").fillna(False)
     duplicate_codes = int(code[code.ne("")].duplicated(keep=False).sum())
+    def counts(column):
+        if column not in frame:
+            return {}
+        values = frame[column].astype(str).str.strip().str.upper()
+        return dict(Counter(values[values.ne("")]))
     summary = {
         "member": member,
         "rows": int(len(frame)),
         "columns": list(raw.columns),
         "rows_with_numeric_scrip_code": int(valid_codes.sum()),
-        "rows_with_isin_format": int(valid_isin.sum()),
+        "rows_with_valid_12_character_isin": int(valid_isin.sum()),
         "rows_missing_or_invalid_code": int((~valid_codes).sum()),
         "rows_missing_or_invalid_isin": int((~valid_isin).sum()),
         "duplicate_scrip_code_rows": duplicate_codes,
-        "security_type_counts": dict(Counter(security_type[security_type.ne("")])),
-        "settlement_group_counts": dict(Counter(group[group.ne("")])),
-        "instrument_type_counts": dict(Counter(frame.get("INSTRUMENT_TYPE", pd.Series(dtype=str)).astype(str).str.upper())),
-        "instrument_status_counts": dict(Counter(frame.get("INSTRUMENT_STATUS_FLAG", pd.Series(dtype=str)).astype(str).str.upper())),
+        "security_type_counts": counts("SECURITY_TYPE_FLAG"),
+        "settlement_group_counts_if_supplied": counts("GROUP_NAME"),
+        "series_counts": counts("SERIES"),
+        "instrument_type_counts": counts("INSTRUMENT_TYPE"),
+        "financial_instrument_type_counts": counts("FINANCIAL_INSTRUMENT_TYPE"),
+        "normal_market_status_counts": counts("INSTRUMENT_STATUS_FLAG"),
+        "segment_counts": counts("SEGMENT"),
+        "exchange_counts": counts("EXCHANGE"),
     }
     if not valid_codes.any():
         raise ValueError("No numeric BSE Scrip Codes found")
     if duplicate_codes:
         raise ValueError(f"Duplicate Scrip Code rows detected: {duplicate_codes}")
     if not valid_isin.any():
-        raise ValueError("No valid-looking ISIN values found")
+        raise ValueError("No valid 12-character ISIN values found")
     if not security_type.eq("EQ").any():
         raise ValueError("No EQ security type rows found")
     return summary
@@ -135,7 +146,7 @@ def main():
     print("BSE Scrip Master structural validation:")
     for key, value in summary.items():
         print(f"{key}: {value}")
-    print("CLASSIFICATION: NOT ASSIGNED. Group Name is a settlement group, not a Main Board/SME flag.")
+    print("CLASSIFICATION: NOT ASSIGNED. Series/settlement group is not a positive Main Board/SME classifier.")
     print("No SME exclusions, verified listings, security IDs, or price records were created.")
     print("No downloaded bytes were saved to disk.")
 
