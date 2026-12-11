@@ -377,3 +377,21 @@ def test_bse_current_udiff_scrip_master_field_names_are_recognised():
     assert report["series_counts"] == {"A": 1}
     assert report["normal_market_status_counts"] == {"A": 1}
     assert report["segment_counts"] == {"E": 1}
+
+
+def test_bse_scrip_master_uses_sme_series_only_as_conservative_exclusion_screen():
+    from scripts.validate_bse_scrip_master_source import validate_master_bytes
+
+    source = pd.DataFrame([
+        {"FinInstrmId": "500001", "TckrSymb": "AAA", "SctySrs": "A",
+         "FinInstrmNm": "A Limited", "ISIN": "INE000A01000", "SctyTpFlg": "EQ"},
+        {"FinInstrmId": "500002", "TckrSymb": "BBB", "SctySrs": "M",
+         "FinInstrmNm": "B Limited", "ISIN": "INE111A01011", "SctyTpFlg": "EQ"},
+        {"FinInstrmId": "500003", "TckrSymb": "BOND", "SctySrs": "M",
+         "FinInstrmNm": "Bond Issuer", "ISIN": "INE222A01022", "SctyTpFlg": "DB"},
+    ]).to_csv(index=False).encode()
+    report = validate_master_bytes(source)
+    assert report["equity_security_rows"] == 2
+    assert report["equity_rows_in_bse_sme_series_codes_m_mt_ms_ts"] == 1
+    assert report["equity_rows_outside_bse_sme_series_codes"] == 1
+    assert report["segment_screen_rule"].startswith("M/MT/MS/TS excluded")
