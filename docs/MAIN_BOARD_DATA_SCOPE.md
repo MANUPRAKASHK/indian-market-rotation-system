@@ -28,6 +28,11 @@ Official pages:
 
 SEBI's Equity Cash Market source directory identifies BSE's security-wise price/volume history page. BSE also describes daily EOD bhavcopy and historical market data as information products. This means we should separately validate what can be retrieved publicly per security and what requires a licensed bulk historical feed; do not assume a free, unrestricted multi-year bulk API.
 
+Candidate current CM UDiFF daily file pattern (must pass the controlled live check before use):
+`https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_YYYYMMDD_F_0000.CSV`
+
+The feature-branch workflow `.github/workflows/feature-bse-source-validation.yml` and script `scripts/validate_bse_bhavcopy_source.py` test one date in memory. They check HTTP access, required UDiFF fields, exact report date, code/ISIN/close coverage and duplicates. They do not save or import the report.
+
 Official pages:
 - https://www.sebi.gov.in/curation/equity_cash_market.html
 - https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
@@ -54,9 +59,9 @@ The uniqueness key is `(TRADE_DATE, LISTING_ID)`; no NSE/BSE price blending is p
 
 ## Current limitations / next implementation gates
 
-1. The parser has synthetic NSE UDiFF and legacy BSE header tests, but the BSE parser has not yet been validated against a real downloaded BSE cash-market bhavcopy.
+1. The parser and BSE source validator have synthetic UDiFF tests, but the candidate BSE daily endpoint has not yet passed a real download in GitHub Actions.
 2. The security-master template is a schema aid, not a verified populated master. Obtain and validate NSE Main Board and BSE Main Board listing reference files before importing historical prices.
-3. Confirm the BSE daily report's exact file format, code/ISIN fields, and accessible date range. Then build a read-only sample validator against an actual report.
+3. Run the one-day BSE source-validation workflow on a recent completed session. Confirm the actual BSE report format, code/ISIN fields, accessible date range and duplicate behaviour before historical ingestion.
 4. Establish the public-vs-licensed terms and practical coverage of BSE historical data before selecting an automated bulk backfill route.
 5. The 200-session NSE legacy backfill workflow is separate from this normalized NSE/BSE importer. It does not create BSE normalized prices and does not make Stage 4 ready.
 6. Do not deploy, sync Google Sheets, run a production schedule, or merge to `main` as part of this work.
