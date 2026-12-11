@@ -105,6 +105,18 @@ jobs:
                   raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}; minimum required is 200")
           PY
 
+      - name: Preserve verified raw EOD foundation artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-bse-eod-stage1
+          path: |
+            data/raw/eod/
+            data/processed/eod_prices.parquet
+            data/processed/eod_prices.manifest.json
+          retention-days: 90
+          if-no-files-found: error
+
       - name: Build verified NSE/BSE Main Board reference master and trading calendar
         run: python scripts/build_verified_reference_data.py
 
