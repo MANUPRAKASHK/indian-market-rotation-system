@@ -145,7 +145,7 @@ def run(start: date, end: date, raw_dir: Path, output: Path, max_sessions: int =
         "total_parquet_rows": int(len(combined)),
         "valid_rows": int(combined["validation_status"].eq("VALID").sum()),
         "review_rows": int(combined["validation_status"].eq("REVIEW").sum()),
-        "price_adjustment_status": "UNKNOWN",
+        "price_adjustment_status": "UNADJUSTED",
         "identity_status": "EXCHANGE IDENTIFIERS PRESERVED; NO UNVERIFIED SECURITY IDS ASSIGNED",
         "note": "Public EOD files are retained as raw inputs. Missing sessions are not filled. NSE/BSE exchange calendars can differ.",
     }
