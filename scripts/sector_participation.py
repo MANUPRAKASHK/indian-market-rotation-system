@@ -54,7 +54,8 @@ def calculate_participation(prices, memberships, calendar, dates=None):
     p = p[(p["CLOSE"].gt(0)) & p["VERIFICATION_STATUS"].eq("VERIFIED")]
     p["PRICE_ADJUSTMENT_STATUS"] = p["PRICE_ADJUSTMENT_STATUS"].replace({"": "UNKNOWN", "NAN": "UNKNOWN", "<NA>": "UNKNOWN"})
     p = p[p["EXCHANGE"].isin(["NSE", "BSE"])]
-    p = p[p["LISTING_SEGMENT"].isin(["MAIN_BOARD", "SME"])]
+    # V1 breadth is restricted to the Main Board universe.
+    p = p[p["LISTING_SEGMENT"].eq("MAIN_BOARD")]
     if p.duplicated(["DATE", "LISTING_ID"], keep=False).any():
         raise ValueError("Duplicate DATE/LISTING_ID price observations")
     for column in ("SECURITY_ID", "EXCHANGE", "LISTING_SEGMENT"):
@@ -63,7 +64,7 @@ def calculate_participation(prices, memberships, calendar, dates=None):
     m = m[m["VERIFICATION_STATUS"].eq("VERIFIED")]
     m = m[m["SOURCE"].notna() & m["SOURCE"].astype(str).str.strip().ne("")]
     m = m.dropna(subset=["EFFECTIVE_FROM", "SECURITY_ID", "LISTING_ID", "EXCHANGE", "LISTING_SEGMENT"])
-    m = m[m["LISTING_SEGMENT"].isin(["MAIN_BOARD", "SME"])]
+    m = m[m["LISTING_SEGMENT"].eq("MAIN_BOARD")]
     m = m[m["EXCHANGE"].isin(["NSE", "BSE"])]
     price_map = p[["LISTING_ID", "SECURITY_ID", "EXCHANGE", "LISTING_SEGMENT"]].drop_duplicates()
     mapped = m.merge(price_map, on="LISTING_ID", how="inner", suffixes=("_MEMBER", "_PRICE"))
