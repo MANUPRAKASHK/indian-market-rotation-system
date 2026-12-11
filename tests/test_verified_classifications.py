@@ -38,7 +38,7 @@ def test_classification_is_reused_only_for_exact_security_id_and_benchmark_mappe
         master, active, index_history, "2026-12-11", existing=existing, refresh=False
     )
     assert len(classifications) == 1
-    assert classifications.iloc[0]["SECTOR_ID"] == "CONSUMER_SERVICES"
+    assert classifications.iloc[0]["SECTOR_ID"] == "SERVICES"
     assert len(mapping) == 1
     assert mapping.iloc[0]["BENCHMARK_INDEX"] == "Nifty Serv Sector"
     assert quarantine.empty
