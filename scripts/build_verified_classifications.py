@@ -130,7 +130,7 @@ def fetch_bse_active_list():
     session = _session()
     response = session.get(
         BSE_LIST_URL,
-        params={"Group": "", "Scripcode": "", "industry": "", "segment": "Equity", "status": "Active"},
+        params={"Group": "", "scripcode": "", "industry": "", "segment": "Equity", "status": "Active"},
         timeout=60,
     )
     response.raise_for_status()
@@ -173,6 +173,7 @@ def classify_bse_listing(row):
     code, isin = row["EXCHANGE_SECURITY_CODE"], row["ISIN"]
     try:
         meta, digest = fetch_equity_meta(code)
+        time.sleep(0.35)
         meta_code = text_value(meta.get("SecurityCode") or meta.get("SCRIP_CD"))
         meta_isin = text_value(meta.get("ISIN") or meta.get("ISIN_NUMBER")).upper()
         if meta_code != code:
@@ -210,7 +211,8 @@ def classify_bse_listing(row):
                       "QUARANTINE_REASON": f"BSE_META_FETCH_OR_PARSE_ERROR: {type(exc).__name__}: {exc}"}
 
 
-def build_classification(master, active_list, index_history, as_of_date, existing=None, refresh=False, workers=4):
+def build_classification(master, active_list, index_history, as_of_date, existing=None,
+                         refresh=False, workers=4, max_records=0):
     required_master = {"SECURITY_ID", "LISTING_ID", "ISIN", "EXCHANGE", "LISTING_SEGMENT",
                        "EXCHANGE_SECURITY_CODE", "LISTING_STATUS", "VERIFICATION_STATUS", "EFFECTIVE_FROM"}
     if required_master - set(master.columns):
@@ -228,9 +230,16 @@ def build_classification(master, active_list, index_history, as_of_date, existin
     bse = bse.sort_values(["SECURITY_ID", "EFFECTIVE_FROM"]).drop_duplicates("SECURITY_ID", keep="last")
     bse["AS_OF_DATE"] = as_of_date
     existing = existing if existing is not None else pd.DataFrame()
+    current_security_ids = set(master.loc[
+        master["LISTING_SEGMENT"].astype(str).str.upper().eq("MAIN_BOARD") &
+        master["VERIFICATION_STATUS"].astype(str).str.upper().eq("VERIFIED"), "SECURITY_ID"
+    ].astype(str))
     cached = {}
     if not refresh and not existing.empty:
-        verified = existing[existing["VERIFICATION_STATUS"].astype(str).str.upper().eq("VERIFIED")]
+        verified = existing[
+            existing["VERIFICATION_STATUS"].astype(str).str.upper().eq("VERIFIED") &
+            existing["SECURITY_ID"].astype(str).isin(current_security_ids)
+        ]
         for _, row in verified.iterrows():
             if text_value(row.get("SOURCE")).startswith("BSE ComHeadernew API"):
                 cached[row["SECURITY_ID"]] = row.to_dict()
@@ -244,6 +253,8 @@ def build_classification(master, active_list, index_history, as_of_date, existin
                                "QUARANTINE_REASON": "BSE_LIST_SCRIP_API_DID_NOT_CONFIRM_ACTIVE_CODE_ISIN_PAIR"})
             continue
         to_fetch.append(row)
+    if max_records and max_records > 0:
+        to_fetch = to_fetch[:max_records]
     fetched = []
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
         futures = {pool.submit(classify_bse_listing, row): row for row in to_fetch}
@@ -310,6 +321,8 @@ def main():
     parser.add_argument("--report", default=str(REPORT_PATH))
     parser.add_argument("--source-manifest", default=str(SOURCE_MANIFEST_PATH))
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--max-records", type=int, default=0,
+                        help="Optional diagnostic cap; zero processes all eligible BSE securities")
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     master = pd.read_csv(args.master, dtype=str, keep_default_na=False)
@@ -318,7 +331,7 @@ def main():
     as_of = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
     active_list, active_hash = fetch_bse_active_list()
     classifications, mapping, quarantine, unmapped, report = build_classification(
-        master, active_list, index_history, as_of, existing, args.refresh, args.workers
+        master, active_list, index_history, as_of, existing, args.refresh, args.workers, args.max_records
     )
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     classifications.to_csv(args.output, index=False)
