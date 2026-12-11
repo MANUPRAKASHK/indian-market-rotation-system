@@ -324,7 +324,7 @@ def evaluate_readiness(root=ROOT):
         checks.append(_check("stage3_minimum_history", "FAIL",
                              f"Only {index_sessions} Nifty 500 sessions; at least 22 are required to calculate one 21-session RS window"))
     stage4_ready = stage3_ready and master_ok and calendar_ok and price_ok
-    stage5_ready = fundamental_ok and stage3_ready
+    stage5_ready = fundamental_ok and stage3_ready and bool(main_board_master_exchanges)
     alerts_ready = stage4_ready
     if not master_ok:
         checks.append(_check("stage4_dependencies", "WARNING", "Stage 4 is skipped until verified security master rows are supplied"))
