@@ -14,6 +14,8 @@ on:
       - scripts/operational_readiness.py
       - scripts/stock_discovery.py
       - scripts/phase4_discovery_views.py
+      - scripts/build_verified_classifications.py
+      - scripts/sector_rotation.py
       - .github/workflows/feature-historical-eod-parquet.yml
   workflow_dispatch:
     inputs:
@@ -29,11 +31,11 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: feature-historical-eod-parquet
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   historical-eod:
@@ -108,6 +110,9 @@ jobs:
       - name: Reconcile raw exchange EOD to canonical verified price store
         run: python scripts/build_verified_security_price_store.py
 
+      - name: Build verified BSE company classifications and sector benchmark mapping
+        run: python scripts/build_verified_classifications.py --workers 4
+
       - name: Evaluate five-phase operational readiness
         id: readiness
         run: |
@@ -117,6 +122,7 @@ jobs:
       - name: Build market overview and sector rotation history
         run: |
           python scripts/market_environment.py
+          python scripts/sector_rotation.py
           python scripts/sector_rotation_history.py
           python scripts/sector_participation.py
           python scripts/sector_rotation_v2.py
@@ -146,7 +152,16 @@ jobs:
             data/reference/security_master_quarantine.csv
             data/reference/security_master_source_manifest.json
             data/reference/reference_data_build_report.json
+            data/reference/verified_security_classification.csv
+            data/reference/group_benchmark_mapping.csv
+            data/reference/classification_quarantine.csv
+            data/reference/unmapped_sector_labels.csv
+            data/reference/sector_benchmark_crosswalk.csv
+            data/reference/classification_build_report.json
+            data/reference/classification_source_manifest.json
             data/market_environment_history.csv
+            data/sector_rotation.csv
+            data/sector_performance.csv
             data/sector_index_rotation_history.csv
             data/sector_participation_history.csv
             data/sector_rotation_scorecard_v2.csv
@@ -162,6 +177,41 @@ jobs:
             reports/operational_readiness.json
           if-no-files-found: warn
           retention-days: 90
+
+      - name: Commit dashboard-ready data snapshots to feature branch
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in \
+            data/reference/security_master.csv \
+            data/reference/trading_calendar.csv \
+            data/reference/security_master_quarantine.csv \
+            data/reference/verified_security_classification.csv \
+            data/reference/group_benchmark_mapping.csv \
+            data/reference/classification_quarantine.csv \
+            data/reference/unmapped_sector_labels.csv \
+            data/reference/sector_benchmark_crosswalk.csv \
+            data/reference/classification_build_report.json \
+            data/reference/classification_source_manifest.json \
+            data/reference/reference_data_build_report.json \
+            data/market_environment_history.csv \
+            data/sector_rotation.csv \
+            data/sector_performance.csv \
+            data/sector_index_rotation_history.csv \
+            data/sector_participation_history.csv \
+            data/sector_rotation_scorecard_v2.csv \
+            data/phase4_sector_led_stocks.csv \
+            data/phase4_rs_zero_crossovers.csv \
+            data/fundamental_quality_history.csv; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No dashboard-ready data changes to commit."
+          else
+            git commit -m "Refresh verified five-phase dashboard data"
+            git push origin HEAD:refs/heads/codex/five-stage-v1
+          fi
 
       - name: Scope note
         if: always()
