@@ -134,3 +134,27 @@ Synthetic cross-stage validation: https://github.com/MANUPRAKASHK/indian-market-
 #### Segment migration handling
 
 The security-master validator now permits a single exchange-specific `LISTING_ID` to move from SME to Main Board (or vice versa) only through adjacent, non-overlapping effective-date intervals. The underlying `SECURITY_ID` and `EXCHANGE` remain immutable for that `LISTING_ID`. This preserves the migration date without retroactively changing the earlier segment history. A dedicated test covers the SME-to-Main-Board transition.
+
+
+## BSE candidate extraction and NSE ISIN reconciliation (next gate)
+
+A read-only reconciliation script and workflow are now present:
+
+- Script: `scripts/reconcile_bse_nse_security_masters.py`
+- Workflow: `.github/workflows/feature-bse-nse-security-reconciliation.yml`
+- BSE source: BSE-hosted SCRIP.ZIP; select exactly one `BSE_EQ_SCRIP_*.csv` UDiFF equity master.
+- NSE source candidate: `NSE_CM_security_DDMMYYYY.csv.gz`, as published under NSE All Reports. The initial workflow default is 04-Dec-2026 (`04122026`), the latest NSE MII file date exposed by the source page at implementation time.
+
+The script normalizes the BSE and NSE reference fields and creates two short-lived review outputs: (1) BSE Main Board candidate rows with NSE ISIN reconciliation and (2) a BSE reference quarantine. BSE records are candidate rows only when security type is EQ, BSE scrip code and ISIN are valid, series is nonblank, and series is not M/MT/MS/TS. All other records are retained in the quarantine output with a reason. No name/symbol matching is used to link securities.
+
+Reconciliation statuses:
+- `ISIN_MATCHED_TO_NSE_REFERENCE`: exactly one NSE reference row has the ISIN.
+- `BSE_CANDIDATE_NOT_FOUND_IN_NSE_REFERENCE`: no NSE row has the ISIN.
+- `AMBIGUOUS_DUPLICATE_NSE_ISIN`: multiple NSE reference rows have the ISIN.
+- `AMBIGUOUS_DUPLICATE_BSE_ISIN`: multiple BSE candidate rows have the ISIN.
+
+A matched ISIN is a cross-reference candidate, not proof of identical underlying security/share class by itself. All output rows remain `PENDING_VERIFICATION`; SECURITY_ID, BSE_LISTING_ID and NSE_LISTING_ID are deliberately blank. The output also carries source dates and BSE listing/removal/status fields when supplied, so later effective-date checks can be performed. No generated reference data is committed to the repository; workflow artifacts expire after 14 days.
+
+The workflow uses NSE MII Security File date 04-Dec-2026 by default, while the BSE SCRIP.ZIP snapshot observed in the previous validation was dated 10-Dec-2026. This date difference is explicit in the output and must be considered during reconciliation; it is not a same-day snapshot. Do not infer a listing event or segment migration from a cross-date mismatch.
+
+This stage does not create the verified security master, does not import prices, and does not merge to main. It must pass the live NSE download/schema test and its generated reports must be reviewed before any IDs are assigned.
