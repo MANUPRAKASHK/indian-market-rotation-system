@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Reconcile raw NSE/BSE EOD observations to the verified security master.
 
-Identity matching is exact and exchange-specific: exchange security code first,
-then exact ISIN when present. Symbol-only matches are never accepted.
+Identity matching is exact and exchange-specific: when an exchange code is
+present it must match exactly, with ISIN as a conflict check. Exact ISIN fallback
+is used only when the source row has no exchange code. Symbol-only matches are
+never accepted.
 Unmatched or conflicting rows are quarantined rather than promoted.
 """
 import argparse
