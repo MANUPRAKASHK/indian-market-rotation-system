@@ -18,7 +18,7 @@ import pandas as pd
 import requests
 
 BSE_URL = "https://www.bseindia.com/downloads/Help/file/scrip.zip"
-NSE_URL = "https://archives.nseindia.com/content/equities/NSE_CM_security_{DDMMYYYY}.csv.gz"
+NSE_URL = "https://nsearchives.nseindia.com/content/cm/NSE_CM_security_{DDMMYYYY}.csv.gz"
 SME_SERIES = {"M", "MT", "MS", "TS"}
 ISIN_RE = re.compile(r"INE[A-Z0-9]{9}$")
 ALIASES = {
