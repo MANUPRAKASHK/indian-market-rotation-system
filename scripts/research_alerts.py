@@ -28,6 +28,9 @@ def build_alerts(daily=None, weekly=None, monthly=None, technical=None, fundamen
         if frame is None or frame.empty:
             return
         for row in frame.to_dict("records"):
+            segment = str(row.get("LISTING_SEGMENT", "")).strip().upper()
+            if segment and segment != "MAIN_BOARD":
+                continue
             if kind in {"WEEKLY_RS_CROSSOVER", "MONTHLY_RS_CROSSOVER"}:
                 direction = row.get("CROSSOVER_DIRECTION")
                 if direction not in {"CROSSED ABOVE ZERO", "CROSSED BELOW ZERO"}:
