@@ -195,3 +195,28 @@ All reconciliation rows remain `PENDING_VERIFICATION`; all `SECURITY_ID`, `BSE_L
 
 Successful workflow: https://github.com/MANUPRAKASHK/indian-market-rotation-system/actions/runs/48731088704
 Artifact expires after 14 days: 25-Dec-2026.
+
+
+### Focused BSE duplicate-code validation (11 Dec 2026)
+
+The duplicate BSE ISIN issue is now handled by a separate, narrow validation step rather than by changing the full data foundation:
+
+- Script: `scripts/validate_bse_candidate_codes.py`
+- Workflow: `.github/workflows/feature-bse-code-validation.yml`
+- Input: the existing BSE candidate reconciliation CSV plus one official BSE daily CM UDiFF Bhavcopy.
+- Output: `bse_candidate_bhavcopy_code_validation.csv` and `bhavcopy_code_validation_summary.json`.
+
+The validator joins each candidate on **both exact BSE exchange code and ISIN** to the daily Bhavcopy. Duplicate-ISIN groups receive one of these outcomes:
+
+- `ONE_CANDIDATE_CODE_CONFIRMED_IN_CURRENT_BHAVCOPY`
+- `MULTIPLE_CANDIDATE_CODES_PRESENT_IN_CURRENT_BHAVCOPY`
+- `BHAVCOPY_HAS_ISIN_BUT_NOT_CANDIDATE_CODE`
+- `NO_CANDIDATE_CODE_FOR_ISIN_IN_CURRENT_BHAVCOPY`
+
+This is evidence about the selected trading date only. A single code appearing in the Bhavcopy is a current-code candidate, **not proof of the full historical effective period** and not automatic permission to assign a LISTING_ID or mark a listing VERIFIED. Both codes remain visible in the output; no blanket 400,000 offset rule is used. If both or neither candidate codes appear, the group remains unresolved.
+
+BSE's published security-master format explicitly defines Scrip Code as the numeric security identifier and Instrument Code as the symbol; the settlement Group Name is a separate field. The official BSE trade-file format also says the Scrip Code is the identifier from the security master. Therefore parser logic must not infer a code from the symbol or settlement group, and must validate the code/ISIN pair against the daily exchange file. Official format references:
+- https://www.bseindia.com/markets/MarketInfo/DownloadAttach.aspx?attachedId=e99e2ca5-95d7-4173-83da-7774412bbb2d&id=20220531-44
+- https://www.bseindia.com/downloads1/Online_Trade_file_Equity.pdf
+
+The original full reconciliation workflow is now manual-dispatch only. The new focused workflow runs only the dedicated tests and the two reference-file steps needed to produce the BSE current-session check. It does not run the full five-stage pipeline or the full project test suite.
