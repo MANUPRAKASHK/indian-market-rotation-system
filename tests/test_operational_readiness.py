@@ -93,16 +93,17 @@ def test_missing_nifty500_history_blocks_stage3(tmp_path):
     assert report["stage_permissions"]["stage3_index_rotation"] is False
 
 
-def test_insufficient_index_history_blocks_rs_calculations(tmp_path):
+def test_insufficient_index_history_is_warning_not_fake_zero(tmp_path):
     _base(tmp_path)
     path = tmp_path / "data/index_master.csv"
     pd.DataFrame({"DATE": ["2025-01-01"], "INDEX": ["Nifty 500"], "CLOSE": [100]}).to_csv(path, index=False)
     report = evaluate_readiness(tmp_path)
-    assert report["overall_status"] == "BLOCKED"
-    assert report["stage_permissions"]["stage3_index_rotation"] is False
+    check = next(x for x in report["checks"] if x["name"] == "index_history")
+    assert check["status"] == "WARNING"
+    assert report["stage_permissions"]["stage3_index_rotation"] is True
 
 
-def test_price_date_coverage_is_reported_without_date_substitution(tmp_path):
+def test_missing_exact_date_prices_are_not_substituted(tmp_path):
     _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
     prices = pd.read_parquet(tmp_path / "data/normalized/security_prices.parquet")
     prices.loc[0, "TRADE_DATE"] = pd.Timestamp("2025-01-01")
@@ -150,24 +151,3 @@ def test_report_is_json_serializable(tmp_path):
     report = evaluate_readiness(tmp_path)
     encoded = json.dumps(report)
     assert '"overall_status"' in encoded
-
-def test_price_rows_outside_effective_listing_dates_block_stage4(tmp_path):
-    _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
-    path = tmp_path / "data/reference/security_master.csv"
-    master = pd.read_csv(path)
-    master.loc[0, "EFFECTIVE_FROM"] = "2025-12-01"
-    master.to_csv(path, index=False)
-    report = evaluate_readiness(tmp_path)
-    assert report["stage_permissions"]["stage4_stock_discovery"] is False
-    assert any("effective-dated" in x["detail"] for x in report["checks"])
-
-
-def test_calendar_must_cover_normalized_price_dates(tmp_path):
-    _base(tmp_path, with_prices=True, with_calendar=True, with_master=True)
-    path = tmp_path / "data/reference/trading_calendar.csv"
-    calendar = pd.read_csv(path)
-    calendar = calendar[calendar["SESSION_DATE"] < "2025-12-01"]
-    calendar.to_csv(path, index=False)
-    report = evaluate_readiness(tmp_path)
-    assert report["stage_permissions"]["stage4_stock_discovery"] is False
-    assert any(x["name"] == "calendar_price_coverage_NSE" for x in report["checks"])

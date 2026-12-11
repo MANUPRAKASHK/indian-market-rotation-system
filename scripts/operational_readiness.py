@@ -209,7 +209,9 @@ def evaluate_readiness(root=ROOT):
                 verified_master = master[master["VERIFICATION_STATUS"].eq("VERIFIED")][
                     ["LISTING_ID", "SECURITY_ID", "EXCHANGE", "LISTING_SEGMENT", "EFFECTIVE_FROM", "EFFECTIVE_TO"]
                 ].copy()
-                joined = prices[["TRADE_DATE", "SECURITY_ID", "LISTING_ID", "EXCHANGE", "LISTING_SEGMENT"]].merge(
+                price_keys = prices[["TRADE_DATE", "SECURITY_ID", "LISTING_ID", "EXCHANGE", "LISTING_SEGMENT"]].copy()
+                price_keys["_PRICE_ROW"] = range(len(price_keys))
+                joined = price_keys.merge(
                     verified_master, on="LISTING_ID", how="left", suffixes=("_PRICE", "_MASTER")
                 )
                 active = (
@@ -220,7 +222,7 @@ def evaluate_readiness(root=ROOT):
                     joined["EXCHANGE_PRICE"].eq(joined["EXCHANGE_MASTER"]) &
                     joined["LISTING_SEGMENT_PRICE"].eq(joined["LISTING_SEGMENT_MASTER"])
                 )
-                if not active.all():
+                if not active.groupby(joined["_PRICE_ROW"]).any().reindex(range(len(price_keys)), fill_value=False).all():
                     raise ValueError("price rows do not match a verified effective-dated listing identity")
             allowed_adjustment = {"ADJUSTED", "UNADJUSTED"}
             if not set(prices["PRICE_ADJUSTMENT_STATUS"]).issubset(allowed_adjustment):
