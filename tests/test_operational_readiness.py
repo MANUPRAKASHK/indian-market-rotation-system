@@ -14,14 +14,20 @@ def _base(root, *, with_prices=False, with_master=False, with_calendar=False, wi
         "DATE": dates, "INDEX": ["Nifty 500"] * len(dates), "CLOSE": [1000 + i for i in range(len(dates))]
     }).to_csv(data / "index_master.csv", index=False)
     if with_master:
-        pd.DataFrame([{
-            "SECURITY_ID": "S1", "LISTING_ID": "L1", "ISIN": "INE000A01000",
-            "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
-            "EXCHANGE_SECURITY_CODE": "100", "SYMBOL": "TEST", "SERIES": "EQ",
-            "COMPANY_NAME": "Test Ltd", "EFFECTIVE_FROM": "2020-01-01",
-            "EFFECTIVE_TO": "", "LISTING_STATUS": "ACTIVE",
-            "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "synthetic-test"
-        }]).to_csv(data / "reference" / "security_master.csv", index=False)
+        pd.DataFrame([
+            {"SECURITY_ID": "S1", "LISTING_ID": "L1", "ISIN": "INE000A01000",
+             "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
+             "EXCHANGE_SECURITY_CODE": "100", "SYMBOL": "TEST", "SERIES": "EQ",
+             "COMPANY_NAME": "Test Ltd", "EFFECTIVE_FROM": "2020-01-01",
+             "EFFECTIVE_TO": "", "LISTING_STATUS": "ACTIVE",
+             "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "synthetic-test"},
+            {"SECURITY_ID": "S1", "LISTING_ID": "B1", "ISIN": "INE000A01000",
+             "EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD",
+             "EXCHANGE_SECURITY_CODE": "500001", "SYMBOL": "TEST", "SERIES": "A",
+             "COMPANY_NAME": "Test Ltd", "EFFECTIVE_FROM": "2020-01-01",
+             "EFFECTIVE_TO": "", "LISTING_STATUS": "ACTIVE",
+             "VERIFICATION_STATUS": "VERIFIED", "SOURCE": "synthetic-test"}
+        ]).to_csv(data / "reference" / "security_master.csv", index=False)
     if with_calendar:
         rows = []
         for exchange in ("NSE", "BSE"):
@@ -31,13 +37,18 @@ def _base(root, *, with_prices=False, with_master=False, with_calendar=False, wi
                              "VERIFICATION_STATUS": "VERIFIED"})
         pd.DataFrame(rows).to_csv(data / "reference" / "trading_calendar.csv", index=False)
     if with_prices:
-        prices = pd.DataFrame([{
-            "TRADE_DATE": dates[-1], "SECURITY_ID": "S1", "LISTING_ID": "L1",
-            "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
-            "OPEN": 10, "HIGH": 11, "LOW": 9, "CLOSE": 10,
-            "VOLUME": 100, "PRICE_ADJUSTMENT_STATUS": "UNADJUSTED",
-            "PRICE_SOURCE": "synthetic-test", "VERIFICATION_STATUS": "VERIFIED"
-        }])
+        prices = pd.DataFrame([
+            {"TRADE_DATE": dates[-1], "SECURITY_ID": "S1", "LISTING_ID": "L1",
+             "EXCHANGE": "NSE", "LISTING_SEGMENT": "MAIN_BOARD",
+             "OPEN": 10, "HIGH": 11, "LOW": 9, "CLOSE": 10,
+             "VOLUME": 100, "PRICE_ADJUSTMENT_STATUS": "UNADJUSTED",
+             "PRICE_SOURCE": "synthetic-test", "VERIFICATION_STATUS": "VERIFIED"},
+            {"TRADE_DATE": dates[-1], "SECURITY_ID": "S1", "LISTING_ID": "B1",
+             "EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD",
+             "OPEN": 10, "HIGH": 11, "LOW": 9, "CLOSE": 10,
+             "VOLUME": 100, "PRICE_ADJUSTMENT_STATUS": "UNADJUSTED",
+             "PRICE_SOURCE": "synthetic-test", "VERIFICATION_STATUS": "VERIFIED"}
+        ])
         prices.to_parquet(data / "normalized" / "security_prices.parquet", index=False)
     if with_fundamentals:
         pd.DataFrame([{
@@ -109,7 +120,7 @@ def test_price_date_coverage_is_reported_without_date_substitution(tmp_path):
     prices.to_parquet(tmp_path / "data/normalized/security_prices.parquet", index=False)
     report = evaluate_readiness(tmp_path)
     assert report["stage_permissions"]["stage4_stock_discovery"] is True
-    assert report["coverage"]["normalized_price_end"] == "2025-01-01"
+    assert report["coverage"]["normalized_price_start"] == "2025-01-01"
 
 
 def test_conflicting_duplicate_price_observations_block_stage4(tmp_path):
@@ -216,3 +227,15 @@ def test_legacy_nse_history_is_reported_without_marking_normalized_prices_ready(
     assert report["coverage"]["legacy_nse_start"] == "2026-11-02"
     assert report["coverage"]["legacy_nse_end"] == "2026-11-03"
     assert report["stage_permissions"]["stage4_stock_discovery"] is False
+
+
+def test_phase1_requires_both_nse_and_bse_main_board_history(tmp_path):
+    _base(tmp_path, with_prices=True, with_master=True, with_calendar=True)
+    path = tmp_path / "data/normalized/security_prices.parquet"
+    prices = pd.read_parquet(path)
+    prices = prices[prices["EXCHANGE"].eq("NSE")]
+    prices.to_parquet(path, index=False)
+    report = evaluate_readiness(tmp_path)
+    assert report["stage_permissions"]["stage4_stock_discovery"] is True
+    assert report["stage_permissions"]["stage1_data_foundation"] is False
+    assert report["project_phases"]["phase1_data_foundation"] == "INCOMPLETE"
