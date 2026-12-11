@@ -29,6 +29,10 @@ bse_main_board:
   historical_per_security_page: https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
   regulatory_source_directory: https://www.sebi.gov.in/curation/equity_cash_market.html
   security_identity: BSE security code with ISIN cross-check
+  security_reference: BSE Scrip Master File (BSE_EQ_SCRIP_DDMMYYYY.csv)
+  security_reference_fields: [Scrip Code, Instrument Code, Group Name, Scrip Name, ISIN CODE, Security Type Flag, Instrument status flag, Instrument Type]
+  security_reference_status: format_documented_main_board_classification_not_provided_by_group_name
+  segment_classification: requires_verified_BSE_main_board_vs_SME_platform_reference
   automated_download: disabled_pending_endpoint_terms_and_schema_validation
   historical_bulk_access: access_and_licence_review_required
   importer: scripts/data_foundation.py
