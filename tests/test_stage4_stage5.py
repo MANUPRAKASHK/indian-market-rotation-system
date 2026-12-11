@@ -206,3 +206,8 @@ def test_phase4_weekly_monthly_crossovers_are_independent_and_full_universe():
     assert result["CURRENT_ABOVE_ZERO"].eq("YES").all()
     assert result["SECTOR_ID"].eq("IT").all()
     assert result["COMPANY_NAME"].eq("Synthetic Alpha Ltd").all()
+
+
+def test_zero_net_profit_does_not_receive_positive_profit_score():
+    components, _, _ = score_record({"NET_PROFIT": 0, "OPERATING_MARGIN_PCT": 5})
+    assert components["PROFITABILITY"] == pytest.approx(25.0)
