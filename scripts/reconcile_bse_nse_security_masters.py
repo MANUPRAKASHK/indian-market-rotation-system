@@ -174,6 +174,14 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
     reconciled = pd.DataFrame(output)
     quarantine = bse[~bse["MAIN_BOARD_CANDIDATE"]].copy()
     quarantine["QUARANTINE_REASON"] = quarantine["QUARANTINE_REASON"].replace("", "NOT_MAIN_BOARD_CANDIDATE")
+    bse_duplicate_samples = []
+    for isin, group in bse[bse["MAIN_BOARD_CANDIDATE"]].groupby("ISIN"):
+        if len(group) > 1 and len(bse_duplicate_samples) < 5:
+            bse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "LISTING_DATE", "REMOVAL_DATE"]].head(8).to_dict("records")})
+    nse_duplicate_samples = []
+    for isin, group in nse.groupby("ISIN"):
+        if len(group) > 1 and len(nse_duplicate_samples) < 8:
+            nse_duplicate_samples.append({"isin": isin, "rows": group[["CODE", "SYMBOL", "SERIES", "STATUS", "TRADABLE", "SEGMENT"]].head(10).to_dict("records")})
     summary = {
         "bse_source_member": bse_member, "bse_source_date": bse_source_date,
         "nse_source_date": nse_source_date, "bse_rows": int(len(bse)),
@@ -187,6 +195,11 @@ def build_reconciliation(bse_frame, nse_frame, bse_member, nse_columns,
         "nse_financial_instrument_type_counts": nse_all["FINANCIAL_INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_instrument_type_counts": nse_all["INSTRUMENT_TYPE"].value_counts().head(20).to_dict(),
         "nse_series_counts": nse_all["SERIES"].value_counts().head(30).to_dict(),
+        "nse_mainboard_status_counts": nse_mainboard["STATUS"].value_counts().head(20).to_dict(),
+        "nse_mainboard_tradable_counts": nse_mainboard["TRADABLE"].value_counts().head(20).to_dict(),
+        "nse_mainboard_segment_counts": nse_mainboard["SEGMENT"].value_counts().head(20).to_dict(),
+        "nse_duplicate_isin_samples": nse_duplicate_samples,
+        "bse_duplicate_isin_samples": bse_duplicate_samples,
         "nse_all_reference_rows": int(len(nse_all)),
         "nse_equity_instrument_rows_sctytp_0": int(nse_equity.sum()),
         "nse_sme_series_rows_sm_st_sz_so": int((nse_equity & nse_sme_series).sum()),
