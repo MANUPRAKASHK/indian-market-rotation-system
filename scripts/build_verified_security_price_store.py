@@ -54,14 +54,16 @@ def reconcile_prices(raw, master):
           m["SOURCE"].astype(str).str.strip().ne("")]
     if m.duplicated(["LISTING_ID", "EFFECTIVE_FROM"]).any():
         raise ValueError("Duplicate verified security-master listing/effective-from rows")
+    def clean_text(value):
+        return "" if pd.isna(value) else str(value).strip()
     prices, quarantine = [], []
     for row in r.itertuples(index=False):
         trade_date = pd.to_datetime(getattr(row, "trade_date"), errors="coerce")
-        exchange = str(getattr(row, "exchange")).upper().strip()
-        code = str(getattr(row, "instrument_code", "") or "").strip()
-        isin = str(getattr(row, "isin", "") or "").strip().upper()
-        source_file = getattr(row, "source_file", "")
-        source_hash = getattr(row, "source_sha256", "")
+        exchange = clean_text(getattr(row, "exchange")).upper()
+        code = clean_text(getattr(row, "instrument_code"))
+        isin = clean_text(getattr(row, "isin")).upper()
+        source_file = clean_text(getattr(row, "source_file", ""))
+        source_hash = clean_text(getattr(row, "source_sha256", ""))
         reason = None
         if pd.isna(trade_date):
             reason = "INVALID_TRADE_DATE"
