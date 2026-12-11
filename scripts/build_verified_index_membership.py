@@ -42,6 +42,7 @@ INDEX_CSV_CANDIDATES = {
     "Nifty Auto": ["ind_niftyauto_list.csv"],
     "Nifty Bank": ["ind_niftybank_list.csv"],
     "Nifty Capital Mkt": ["ind_niftycapitalmarket_list.csv"],
+    "Nifty Commodities": ["ind_niftycommodities_list.csv"],
     "Nifty Chemicals": ["ind_niftychemicals_list.csv"],
     "Nifty Cement": ["ind_niftycement_list.csv"],
     "Nifty Consumption": ["ind_niftyconsumption_list.csv"],
@@ -52,6 +53,7 @@ INDEX_CSV_CANDIDATES = {
     "Nifty FinSrv25 50": ["ind_niftyfinserv25-50_list.csv", "ind_niftyfinancialservices25-50_list.csv"],
     "Nifty FMCG": ["ind_niftyfmcg_list.csv"],
     "NIFTY HEALTHCARE": ["ind_niftyhealthcare_list.csv"],
+    "Nifty500 Health": ["ind_nifty500healthcare_list.csv", "ind_nifty500health_list.csv"],
     "Nifty Infra": ["ind_niftyinfra_list.csv", "ind_niftyinfrastructure_list.csv"],
     "Nifty IT": ["ind_niftyit_list.csv"],
     "Nifty Media": ["ind_niftymedia_list.csv"],
@@ -163,9 +165,9 @@ def build_membership(master, index_history, downloads, as_of_date):
     active = active[(active["EFFECTIVE_FROM"] <= pd.Timestamp(as_of_date)) &
                     (active["EFFECTIVE_TO"].isna() | (active["EFFECTIVE_TO"] >= pd.Timestamp(as_of_date)))]
     rows, quarantine, index_reports = [], [], []
-    index_names = index_history.loc[
-        index_history["CATEGORY"].astype(str).str.lower().eq("sector"), "INDEX"
-    ].astype(str).tolist()
+    index_names = sorted(index_history.loc[
+        index_history["CATEGORY"].astype(str).str.strip().str.lower().eq("sector"), "INDEX"
+    ].dropna().astype(str).unique().tolist())
     for index_name in index_names:
         downloaded = downloads.get(index_name)
         if not downloaded or downloaded[0] is None:
@@ -243,9 +245,9 @@ def main():
         as_of = pd.to_datetime(price_dates, errors="coerce").dropna().max().date().isoformat()
     else:
         as_of = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
-    names = index_history.loc[
-        index_history["CATEGORY"].astype(str).str.lower().eq("sector"), "INDEX"
-    ].astype(str).tolist()
+    names = sorted(index_history.loc[
+        index_history["CATEGORY"].astype(str).str.strip().str.lower().eq("sector"), "INDEX"
+    ].dropna().astype(str).unique().tolist())
     if args.max_indexes and args.max_indexes > 0:
         names = names[:args.max_indexes]
     downloads = {}
