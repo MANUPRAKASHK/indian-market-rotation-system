@@ -111,11 +111,6 @@ def slug(value):
 def normalize_sector_label(value):
     return re.sub(r"\s+", " ", text_value(value)).strip().upper()
 
-
-def benchmark_for_sector(sector_label):
-    return BENCHMARK_CROSSWALK.get(normalize_sector_label(sector_label), "")
-
-
 def _session():
     session = requests.Session()
     retry = Retry(total=3, connect=3, read=3, backoff_factor=0.5,
