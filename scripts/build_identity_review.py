@@ -18,6 +18,19 @@ def _read(path: str) -> pd.DataFrame:
         raise ValueError(f"Input report is empty: {path}")
     return frame
 
+def _format_exchange_date(value: object) -> str:
+    """Convert source epoch seconds or explicit dates; blank/zero remains unknown."""
+    text = str(value or "").strip()
+    if not text or text.lower() in {"nan", "none", "nat", "0", "0.0"}:
+        return ""
+    if text.isdigit() and len(text) == 8:
+        parsed = pd.to_datetime(text, format="%Y%m%d", errors="coerce")
+    elif text.isdigit() and len(text) >= 9:
+        parsed = pd.to_datetime(int(text), unit="s", utc=True, errors="coerce")
+    else:
+        parsed = pd.to_datetime(text, errors="coerce", utc=True)
+    return "" if pd.isna(parsed) else parsed.date().isoformat()
+
 def _json_list(value: str, isin: str) -> list[dict]:
     try:
         items = json.loads(value or "[]")
@@ -143,7 +156,9 @@ def build_ledgers(bse_validation: pd.DataFrame, nse_lookback: pd.DataFrame, nse_
                 "EXCHANGE": "NSE", "ISIN": isin, "LISTING_ID": "", "LISTING_SEGMENT": "MAIN_BOARD_CANDIDATE",
                 "CANDIDATE_IDENTIFIER_COUNT": len(codes), "OBSERVED_IDENTIFIER_COUNT": 0,
                 "IDENTIFIER_EVIDENCE_STATUS": "REFERENCE_ONLY_NOT_YET_OBSERVED_IN_DAILY_BHAVCOPY",
-                "LISTING_DATE": "", "REMOVAL_DATE": "", "VERIFICATION_STATUS": "PENDING_VERIFICATION",
+                "LISTING_DATE": "|".join(sorted({_format_exchange_date(x) for x in group.get("LISTING_DATE", pd.Series(dtype=str)) if _format_exchange_date(x)})),
+                "REMOVAL_DATE": "|".join(sorted({_format_exchange_date(x) for x in group.get("REMOVAL_DATE", pd.Series(dtype=str)) if _format_exchange_date(x)})),
+                "VERIFICATION_STATUS": "PENDING_VERIFICATION",
             })
             nse_listing_count += 1
             for _, item in group.iterrows():
