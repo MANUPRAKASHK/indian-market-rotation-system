@@ -98,3 +98,14 @@ The validator workflow is a source/schema test only. A successful run does not c
 The first live read-only download from the BSE-hosted SCRIP.ZIP candidate returned HTTP 200. The ZIP contained `SCRIP/BSE_EQ_SCRIP_10122026.csv` and other reference members. The current equity master uses BSE UDiFF column names, including `FinInstrmId`, `TckrSymb`, `FinInstrmNm`, `ISIN`, `SctyTpFlg`, `SctySrs`, `SctyStsNrmlMkt`, `InstrmTp`, `FinInstrmTp`, `ListgDt`, `RmvlDt`, `Xchg` and `Sgmt`. The validator was updated to recognise these fields instead of assuming the older `Group Name`-based layout.
 
 The live run initially exposed this schema mismatch; the validator has since been updated and synthetic tests now cover the current UDiFF field names. The current live source-validation workflow is being re-run against the revised parser. No row count, Main Board classification, or security-master population should be treated as verified until that revised run completes successfully.
+
+
+#### Conservative SME-series screen
+
+The current UDiFF master exposes `SctySrs` (series). BSE's Equity Segment Master Circular states that all SME-platform securities belong to series/groups M, MT, MS or TS. The validator therefore reports a one-sided screening split for `SctyTpFlg=EQ` rows:
+
+- M / MT / MS / TS: `SME_SERIES_CANDIDATE_EXCLUDED` from the Main Board candidate universe.
+- Other nonblank series: `MAIN_BOARD_CANDIDATE`, not yet a verified listing.
+- Blank series or missing/invalid ISIN: `UNCLASSIFIED` / quarantine for review.
+
+This is intentionally not a positive identification of every security in the M/MT/MS/TS series as SME, nor does it make a listing VERIFIED. A candidate still needs a unique BSE scrip code, valid ISIN, appropriate equity instrument/security type, trading status, and effective-dated identity evidence. Segment migration must be represented by dated listing-segment intervals. The validator reports counts only; it does not write this classification into the security master.
