@@ -168,7 +168,7 @@ def active_pairs_from_verified_master(master):
     ).reset_index(drop=True)
     if rows.empty:
         raise ValueError("Official verified BSE SCRIP master contains no active Main Board code+ISIN pairs")
-    digest = hashlib.sha256(rows.to_csv(index=False, lineterminator="\\n").encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(rows.to_csv(index=False, lineterminator="\n").encode("utf-8")).hexdigest()
     return rows, digest
 
 
