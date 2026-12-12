@@ -1,0 +1,306 @@
+name: Feature Branch - NSE and BSE Historical EOD Parquet Backfill
+
+on:
+  push:
+    branches:
+      - codex/five-stage-v1
+    paths:
+      - scripts/backfill_eod_parquet.py
+      - scripts/normalize_eod.py
+      - scripts/normalize_nse_eod.py
+      - data/reference/exchange_holidays.csv
+      - scripts/build_verified_reference_data.py
+      - scripts/build_verified_security_price_store.py
+      - scripts/operational_readiness.py
+      - scripts/stock_discovery.py
+      - scripts/phase4_discovery_views.py
+      - scripts/build_verified_classifications.py
+      - scripts/backfill_index_history.py
+      - scripts/build_verified_index_membership.py
+      - scripts/sector_participation.py
+      - tests/test_verified_classifications.py
+      - tests/test_backfill_index_history.py
+      - scripts/sector_rotation.py
+      - .github/workflows/feature-historical-eod-parquet.yml
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First historical date YYYY-MM-DD"
+        required: true
+        default: "2026-01-01"
+        type: string
+      end_date:
+        description: "Last completed trading date YYYY-MM-DD"
+        required: true
+        default: "2026-12-10"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feature-historical-eod-parquet
+  cancel-in-progress: true
+
+jobs:
+  historical-eod:
+    if: github.ref == 'refs/heads/codex/five-stage-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run project tests
+        run: python -m pytest -q
+
+      - name: Reuse previously downloaded 200-day NSE/BSE EOD dataset
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: nse-bse-eod-stage1
+          run-id: 48813903209
+          github-token: ${{ github.token }}
+          path: data
+
+      - name: Download NSE and BSE historical EOD only when no reusable dataset exists
+        env:
+          START_DATE: ${{ inputs.start_date || '2026-01-01' }}
+          END_DATE: ${{ inputs.end_date || '2026-12-10' }}
+        run: |
+          if [ -s data/processed/eod_prices.parquet ] && [ -s data/processed/eod_prices.manifest.json ] && [ -d data/raw/eod ]; then
+            echo "Reusing the previously downloaded NSE/BSE EOD dataset."
+          else
+            echo "Reusable dataset unavailable; downloading the requested history once."
+            python scripts/backfill_eod_parquet.py \
+              --start "$START_DATE" \
+              --end "$END_DATE" \
+              --raw-dir data/raw/eod \
+              --out data/processed/eod_prices.parquet
+          fi
+
+      - name: Verify both exchanges and usable history
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          p = Path("data/processed/eod_prices.parquet")
+          m = p.with_suffix(".manifest.json")
+          if not p.exists() or not m.exists():
+              raise SystemExit("Parquet output or source manifest missing")
+          df = pd.read_parquet(p)
+          report = json.loads(m.read_text())
+          exchanges = set(df["exchange"].dropna().astype(str))
+          if not {"NSE", "BSE"}.issubset(exchanges):
+              raise SystemExit(f"Both exchanges are required; found {sorted(exchanges)}")
+          dates = df.groupby("exchange")["trade_date"].nunique().to_dict()
+          coverage = df.groupby("exchange")["trade_date"].agg(["min", "max"]).to_dict("index")
+          print(json.dumps({
+              "rows": len(df),
+              "exchange_sessions": dates,
+              "exchange_date_coverage": coverage,
+              "nse_source_files": report["nse_files"],
+              "bse_source_files": report["bse_files"],
+              "missing_exchange_dates": len(report["missing_exchange_dates"]),
+              "valid_rows": int(df["validation_status"].eq("VALID").sum()),
+              "review_rows": int(df["validation_status"].eq("REVIEW").sum()),
+              "adjustment_basis": report["price_adjustment_status"],
+          }, indent=2, default=str))
+          for exchange in ("NSE", "BSE"):
+              if dates.get(exchange, 0) < 200:
+                  raise SystemExit(f"Insufficient {exchange} historical sessions: {dates.get(exchange, 0)}; minimum required is 200")
+          PY
+
+      - name: Preserve verified raw EOD foundation artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-bse-eod-stage1
+          path: |
+            data/raw/eod/
+            data/processed/eod_prices.parquet
+            data/processed/eod_prices.manifest.json
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Build verified NSE/BSE Main Board reference master and trading calendar
+        run: python scripts/build_verified_reference_data.py
+
+      - name: Reconcile raw exchange EOD to canonical verified price store
+        run: python scripts/build_verified_security_price_store.py
+
+      - name: Build verified BSE company classifications and sector benchmark mapping
+        run: python scripts/build_verified_classifications.py --workers 16
+
+      - name: Backfill official NSE index PR history
+        run: python scripts/backfill_index_history.py --start 2025-11-01 --end 2026-12-10 --min-sessions 253
+
+      - name: Build verified current sector index membership snapshot
+        run: python scripts/build_verified_index_membership.py --workers 4
+
+      - name: Evaluate five-phase operational readiness
+        id: readiness
+        run: |
+          python scripts/operational_readiness.py --report reports/operational_readiness.json --github-output "$GITHUB_OUTPUT" || test $? -eq 2
+          cat reports/operational_readiness.json
+
+      - name: Build market overview and sector rotation history
+        run: |
+          python scripts/market_environment.py
+          python scripts/sector_rotation.py
+          python scripts/sector_rotation_history.py
+          python scripts/sector_participation.py
+          python scripts/sector_rotation_v2.py
+
+      - name: Build both Phase 4 discovery views
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
+        run: python scripts/stock_discovery.py
+
+      - name: Validate Phase 4 discovery outputs
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          checks = {
+              "data/phase4_sector_led_stocks.csv": {"SECURITY_ID", "LISTING_ID", "SECTOR_ID", "STOCK_RANK_IN_SECTOR"},
+              "data/phase4_rs_zero_crossovers.csv": {"FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID", "RS_CLOSE_PP", "CROSSOVER_DIRECTION"},
+          }
+          for filename, required in checks.items():
+              path = Path(filename)
+              if not path.is_file():
+                  raise SystemExit(f"Missing Phase 4 output: {filename}")
+              frame = pd.read_csv(path)
+              missing = required - set(frame.columns)
+              if missing:
+                  raise SystemExit(f"{filename} missing required columns: {sorted(missing)}")
+              print(f"{filename}: rows={len(frame)}, columns={len(frame.columns)}")
+          PY
+
+      - name: Build Phase 5 fundamental analysis
+        run: |
+          if [ "${{ steps.readiness.outputs.stage5_ready }}" = "true" ]; then
+            python scripts/fundamentals.py
+          else
+            python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          from scripts.fundamentals import OUTPUT_COLUMNS, OUTPUT
+          OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+          pd.DataFrame(columns=OUTPUT_COLUMNS).to_csv(OUTPUT, index=False)
+          print("Phase 5 output created with explicit NOT AVAILABLE status: verified point-in-time fundamental observations are not ready.")
+          PY
+          fi
+
+      - name: Upload complete five-phase data package
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-phase-nse-bse-data-package
+          path: |
+            data/raw/eod/
+            data/processed/eod_prices.parquet
+            data/processed/eod_prices.manifest.json
+            data/raw/index_pr/
+            data/index_master.csv
+            data/normalized/index_source_manifest.csv
+            data/normalized/index_backfill_report.json
+            data/normalized/security_prices.parquet
+            data/normalized/security_prices.manifest.json
+            data/quarantine/unmatched_eod_prices.csv
+            data/reference/security_master.csv
+            data/reference/trading_calendar.csv
+            data/reference/exchange_holidays.csv
+            data/reference/security_master_quarantine.csv
+            data/reference/security_master_source_manifest.json
+            data/reference/reference_data_build_report.json
+            data/reference/verified_security_classification.csv
+            data/reference/group_benchmark_mapping.csv
+            data/reference/classification_quarantine.csv
+            data/reference/unmapped_sector_labels.csv
+            data/reference/sector_benchmark_crosswalk.csv
+            data/reference/classification_build_report.json
+            data/reference/classification_source_manifest.json
+            data/reference/verified_index_membership.csv
+            data/reference/index_membership_quarantine.csv
+            data/reference/index_membership_build_report.json
+            data/reference/index_membership_source_manifest.json
+            data/market_environment_history.csv
+            data/sector_rotation.csv
+            data/sector_performance.csv
+            data/sector_index_rotation_history.csv
+            data/sector_participation_history.csv
+            data/sector_rotation_scorecard_v2.csv
+            data/stock_rs_daily_history.csv
+            data/stock_rs_weekly_history.csv
+            data/stock_rs_monthly_history.csv
+            data/stock_discovery_history.csv
+            data/stock_discovery_weekly.csv
+            data/stock_discovery_monthly.csv
+            data/phase4_sector_led_stocks.csv
+            data/phase4_rs_zero_crossovers.csv
+            data/fundamental_quality_history.csv
+            reports/operational_readiness.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Commit dashboard-ready data snapshots to feature branch
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in \
+            data/reference/security_master.csv \
+            data/reference/trading_calendar.csv \
+            data/reference/security_master_quarantine.csv \
+            data/reference/verified_security_classification.csv \
+            data/reference/group_benchmark_mapping.csv \
+            data/reference/classification_quarantine.csv \
+            data/reference/unmapped_sector_labels.csv \
+            data/reference/sector_benchmark_crosswalk.csv \
+            data/reference/classification_build_report.json \
+            data/reference/classification_source_manifest.json \
+            data/reference/reference_data_build_report.json \
+            data/index_master.csv \
+            data/normalized/index_source_manifest.csv \
+            data/normalized/index_backfill_report.json \
+            data/reference/verified_index_membership.csv \
+            data/reference/index_membership_quarantine.csv \
+            data/reference/index_membership_build_report.json \
+            data/reference/index_membership_source_manifest.json \
+            data/market_environment_history.csv \
+            data/sector_rotation.csv \
+            data/sector_performance.csv \
+            data/sector_index_rotation_history.csv \
+            data/sector_participation_history.csv \
+            data/sector_rotation_scorecard_v2.csv \
+            data/phase4_sector_led_stocks.csv \
+            data/phase4_rs_zero_crossovers.csv \
+            data/fundamental_quality_history.csv; do
+            if [ -f "$file" ]; then git add -f "$file"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No dashboard-ready data changes to commit."
+          else
+            git commit -m "Refresh verified five-phase dashboard data"
+            git push origin HEAD:refs/heads/codex/five-stage-v1
+          fi
+
+      - name: Scope note
+        if: always()
+        run: |
+          echo "Feature branch only. No main merge, deployment or Google Sheets sync."
+          echo "The workflow builds an effective-dated exchange reference master and canonical price store before downstream calculations."
+          echo "Raw exchange EOD prices are explicitly unadjusted; no corporate-action adjustment is inferred."
+          echo "The complete data package is retained as a 90-day Actions artifact; no main merge, deployment or Sheets sync occurs."

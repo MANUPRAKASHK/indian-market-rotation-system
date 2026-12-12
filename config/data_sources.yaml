@@ -1,37 +1,58 @@
-# Free V1 Data Sources
-
-phase: free_data_validation
+# V1 price-data scope: NSE + BSE Main Board only.
+# SME ingestion and calculations are deliberately deferred.
+phase: main_board_data_validation
 paid_subscription: false
+scope:
+  exchanges: [NSE, BSE]
+  listing_segments: [MAIN_BOARD]
+  exclude_sme: true
+  preserve_exchange_listings_separately: true
+  identity_rule: verified_exchange_code_with_isin_cross_check_when_available
+  no_symbol_only_matching: true
 
-nse_cash:
-  preferred_report: CM-UDiFF Common Bhavcopy Final
+nse_main_board:
+  preferred_eod_report: CM-UDiFF Common Bhavcopy Final
   format: zip_csv
-  source_page: https://www.nseindia.com/all-reports
-  automated_download: disabled_pending_terms_review
-  normalizer: scripts/normalize_nse_eod.py
+  report_page: https://www.nseindia.in/all-reports
+  security_reference: CM-MII Security File (NSE Listed securities)
+  security_reference_format: gz_csv
+  historical_archive_page: https://www.nseindia.in/static/resources/historical-reports-capital-market-daily-monthly-archives
+  automated_download: pending_terms_and_endpoint_validation
+  importer: scripts/data_foundation.py
+  status: official_daily_mii_security_file_download_and_schema_validated_reconciliation_run_success
 
-nse_full_bhavcopy:
-  report: Full Bhavcopy and Security Deliverable data
-  format: csv
-  source_page: https://www.nseindia.com/all-reports
-  status: supplementary_pending_validation
+bse_main_board:
+  daily_eod_report: Equity CM UDiFF Bhavcopy
+  candidate_daily_bhavcopy_url_template: https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{YYYYMMDD}_F_0000.CSV
+  report_page: https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
+  live_endpoint_validation: pending_feature_branch_workflow
+  historical_per_security_page: https://www.bseindia.com/markets/equity/EQReports/StockPrcHistori.aspx?flag=0
+  regulatory_source_directory: https://www.sebi.gov.in/curation/equity_cash_market.html
+  security_identity: BSE security code with ISIN cross-check
+  security_reference: BSE Scrip Master File (BSE_EQ_SCRIP_DDMMYYYY.csv)
+  security_reference_fields: [Scrip Code, Instrument Code, Group Name, Scrip Name, ISIN CODE, Security Type Flag, Instrument status flag, Instrument Type]
+  security_reference_status: live_udiff_schema_validated_candidate_extraction_pending
+  segment_classification: conservative_sme_series_screen_only_candidate_rows_pending_effective_dated_verification
+  automated_download: disabled_pending_endpoint_terms_and_schema_validation
+  historical_bulk_access: access_and_licence_review_required
+  importer: scripts/data_foundation.py
+  status: bhavcopy_and_scrip_master_validated_candidate_reconciliation_completed_identity_review_pending
 
-nse_security_master:
-  report: CM-MII Security File
-  format: gz_csv
-  source_page: https://www.nseindia.com/all-reports
-  status: pending_schema_validation
+normalization:
+  output: data/normalized/security_prices.parquet
+  source_manifest: data/normalized/source_manifest.csv
+  quarantine: data/normalized/price_quarantine.csv
+  coverage: data/normalized/data_coverage.csv
+  uniqueness: [TRADE_DATE, LISTING_ID]
+  effective_date_interval: "[EFFECTIVE_FROM, EFFECTIVE_TO)"
+  adjustment_basis: never_mix_adjusted_and_unadjusted
+  missing_data: never_fill_with_zero_or_stale_prices
 
-nse_sme:
-  report: SME Bhavcopy
-  format: csv
-  source_page: https://www.nseindia.com/all-reports
-  status: separate_parser_required
-
-nse_indices:
-  report: Index reports
-  source_page: https://www.nseindia.com/all-reports
-  status: pending_identification_and_schema_validation
+deferred:
+  - NSE SME prices and security reference data
+  - BSE SME prices and security reference data
+  - automated exchange downloads until source access, terms, and real report schemas are verified
+  - production persistence and scheduled ingestion until storage policy is approved
 
 missing_data_policy:
   do_not_fill_with_zero: true

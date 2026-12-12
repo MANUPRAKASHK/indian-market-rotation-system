@@ -1,0 +1,60 @@
+name: Feature Branch - BSE Main Board Candidate and NSE ISIN Reconciliation
+
+on:
+  workflow_dispatch:
+    inputs:
+      nse_report_date:
+        description: "NSE CM-MII Security File date (DDMMYYYY)"
+        required: true
+        default: "04122026"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-bse-nse-security-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile-security-masters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Download, screen and reconcile reference masters
+        run: |
+          python scripts/reconcile_bse_nse_security_masters.py \
+            --nse-date "${{ inputs.nse_report_date || '04122026' }}" \
+            --output-dir reports/security_master_reconciliation
+
+      - name: Upload review-only reconciliation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: bse-nse-security-master-reconciliation-${{ inputs.nse_report_date || '04122026' }}
+          path: reports/security_master_reconciliation/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Safety note
+        if: always()
+        run: |
+          echo "Outputs are review-only reports uploaded as a short-lived workflow artifact."
+          echo "No reference master was committed to the repository."
+          echo "No SECURITY_ID or LISTING_ID was assigned and no listing was marked VERIFIED."
+          echo "No normalized price data, backfill, deployment, Sheets sync, or main merge was performed."

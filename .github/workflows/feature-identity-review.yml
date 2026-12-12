@@ -1,0 +1,77 @@
+name: Feature Branch - Build Identity Review Ledgers
+
+on:
+  push:
+    branches: [codex/five-stage-v1]
+    paths:
+      - "scripts/build_identity_review.py"
+      - "scripts/reconcile_bse_nse_security_masters.py"
+      - "tests/test_identity_review.py"
+      - ".github/workflows/feature-identity-review.yml"
+  workflow_dispatch:
+    inputs:
+      bse_source_run_id:
+        description: "Successful BSE/NSE validation run ID"
+        required: true
+        default: "48749307420"
+      nse_lookback_run_id:
+        description: "Successful NSE identity lookback run ID"
+        required: true
+        default: "48749810120"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-review-ledgers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Run focused identity-ledger tests
+        run: python -m pytest -q tests/test_identity_review.py tests/test_security_master_reconciliation.py
+      - name: Download existing BSE/NSE validation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: bse-code-validation-20261210
+          run-id: ${{ inputs.bse_source_run_id || '48749307420' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: reports/input/bse
+      - name: Download existing NSE multi-session lookback artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nse-identity-lookback-48749307420
+          run-id: ${{ inputs.nse_lookback_run_id || '48749810120' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: reports/input/nse
+      - name: Build NSE Main Board reference candidates
+        run: python scripts/reconcile_bse_nse_security_masters.py --nse-date 04122026 --output-dir reports/security_master_reconciliation
+      - name: Build review ledgers with full NSE Main Board candidate universe
+        run: python scripts/build_identity_review.py --bse-validation reports/input/bse/bse_candidate_bhavcopy_code_validation.csv --nse-lookback reports/input/nse/nse_ambiguous_identity_multiday_validation.csv --nse-reference reports/security_master_reconciliation/nse_main_board_reference_candidates.csv --output-dir reports/identity_ledgers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: identity-review-ledgers
+          path: reports/identity_ledgers/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nse-main-board-reference-candidates
+          path: reports/security_master_reconciliation/nse_main_board_reference_candidates.csv
+          if-no-files-found: error
+          retention-days: 14
+      - name: Safety note
+        if: always()
+        run: |
+          echo "Reused existing validation artifacts for code lookback; refreshed BSE/NSE reference masters for full NSE universe."
+          echo "No IDs assigned, price import, production run, main merge, deployment, or Sheets sync."

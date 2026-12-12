@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -42,11 +43,20 @@ def main():
     log = []
     latest_bhav = None
     captured = 0
+    # Reuse one NSE session for the full date range. Creating a fresh session
+    # and warming cookies twice for every historical day needlessly slows a
+    # 200-session backfill and increases the chance of rate limiting.
+    session = requests.Session()
+    session.headers.update(ub.HEADERS)
+    try:
+        session.get("https://www.nseindia.com", timeout=20)
+    except Exception:
+        pass
     for day in dates_between(start, end):
         day_text = day.isoformat()
         print(f"\n=== Historical session candidate: {day_text} ===")
         try:
-            bhav_raw = ub.download(day)
+            bhav_raw = ub.download(day, session=session)
             if bhav_raw is None:
                 print(f"SKIP {day_text}: no equity bhav copy (holiday or archive unavailable)")
                 log.append((day_text, "SKIPPED", "equity bhav copy unavailable"))
@@ -64,7 +74,7 @@ def main():
                     continue
                 raise ValueError("Equity validation failed: " + message)
 
-            pr_raw = ix.download_pr(day)
+            pr_raw = ix.download_pr(day, session=session)
             if pr_raw is None:
                 print(f"SKIP {day_text}: index PR archive unavailable")
                 log.append((day_text, "SKIPPED", "index PR archive unavailable"))

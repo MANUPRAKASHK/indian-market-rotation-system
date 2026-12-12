@@ -61,14 +61,15 @@ for _cat, _names in {
 ICOLS = ["DATE", "INDEX", "PREV_CLOSE", "OPEN", "HIGH", "LOW", "CLOSE", "HI_52_WK", "LO_52_WK"]
 
 
-def download_pr(d: date, retries=3):
+def download_pr(d: date, retries=3, session=None):
     import requests
-    s = requests.Session()
+    s = session or requests.Session()
     s.headers.update(ub.HEADERS)
-    try:
-        s.get("https://www.nseindia.com", timeout=20)
-    except Exception:
-        pass
+    if session is None:
+        try:
+            s.get("https://www.nseindia.com", timeout=20)
+        except Exception:
+            pass
     url = PR_URL.format(dmy2=d.strftime("%d%m%y"))
     for i in range(retries):
         try:

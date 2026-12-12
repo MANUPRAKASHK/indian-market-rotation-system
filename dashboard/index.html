@@ -45,10 +45,10 @@
 <div class="card"><div class="section-title">Market context</div><div class="section-note">Broad-market and market-cap indices</div><div id="contextBars" class="bars"></div></div>
 <div class="card"><div class="section-title">Data readiness & methodology</div><div class="bars" id="dataStatus"></div><div class="notice">Scores are percentile rankings within each category, not absolute strength or buy/sell signals. 60-session measures remain unavailable until enough history exists.</div></div>
 </section>
-<div class="footer"><span id="updated">Latest session: —</span><span>Source: NSE EOD index data · Calculated by this project's V1 engine</span><span><a style="color:#8fb9ee" href="https://github.com/MANUPRAKASHK/indian-market-rotation-system" target="_blank" rel="noopener">Project repository ↗</a></span></div>
+<div class="footer"><span id="updated">Latest session: —</span><span><a style="color:#8fb9ee" href="market-overview.html">Market overview ↗</a> · <a style="color:#8fb9ee" href="sector-rotation-stage3.html">Stage 3 historical rotation ↗</a> · <a style="color:#8fb9ee" href="stock-discovery.html">Stock discovery ↗</a> · <a style="color:#8fb9ee" href="fundamentals.html">Fundamentals ↗</a></span><span>Source: NSE EOD index data · Calculated by this project's V1 engine</span><span><a style="color:#8fb9ee" href="https://github.com/MANUPRAKASHK/indian-market-rotation-system" target="_blank" rel="noopener">Project repository ↗</a></span></div>
 </div></main>
 <script>
-const BASE="https://raw.githubusercontent.com/MANUPRAKASHK/indian-market-rotation-system/main/data/";
+const BASE="https://raw.githubusercontent.com/MANUPRAKASHK/indian-market-rotation-system/codex/five-stage-v1/data/";
 const ROTATION_URL=BASE+"sector_rotation.csv", HISTORY_URL=BASE+"index_master.csv";
 let allRows=[],historyRows=[],activeCat="All",sortDir=-1;
 function parseCSV(s){const out=[];let row=[],cell="",quoted=false;for(let i=0;i<s.length;i++){const c=s[i];if(quoted){if(c==='"'&&s[i+1]==='"'){cell+='"';i++}else if(c==='"')quoted=false;else cell+=c}else if(c==='"')quoted=true;else if(c===','){row.push(cell);cell=""}else if(c==='\n'){row.push(cell.replace(/\r$/,""));out.push(row);row=[];cell=""}else cell+=c}if(cell.length||row.length){row.push(cell);out.push(row)}const h=out.shift()||[];return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])));}

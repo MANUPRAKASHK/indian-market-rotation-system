@@ -1,0 +1,43 @@
+name: Feature Branch - Validate BSE Scrip Master Source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-bse-scrip-master-validation
+  cancel-in-progress: false
+
+jobs:
+  validate-bse-scrip-master:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/five-stage-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run synthetic tests
+        run: python -m pytest -q
+
+      - name: Validate BSE Scrip Master source in memory
+        run: python scripts/validate_bse_scrip_master_source.py
+
+      - name: Safety note
+        if: always()
+        run: |
+          echo "This workflow validates BSE Scrip Master structure only."
+          echo "It does not classify securities as Main Board or SME."
+          echo "It does not save reference data, create security IDs, import prices, backfill, deploy, sync Sheets, or merge main."

@@ -7,12 +7,12 @@ from pathlib import Path
 import pandas as pd
 
 ALIASES = {
- "trade_date":["TradDt","TRADE_DATE","DATE1","Date"], "symbol":["TckrSymb","SYMBOL","Symbol"],
+ "trade_date":["TradDt","TRADE_DATE","DATE1","Date","TRADING_DATE","TRD_DATE"], "instrument_code":["FinInstrmId","FININSTRMID","INSTRUMENT_CODE","EXCHANGE_SECURITY_CODE","SCRIPCODE","SCRIP_CODE"], "symbol":["TckrSymb","SYMBOL","Symbol","TRADING_SYMBOL"],
  "series":["SctySrs","SERIES","Series"], "isin":["ISIN","ISINCode","ISIN_CODE"],
  "open":["OpnPric","OPEN_PRICE","Open Price","OPEN"], "high":["HghPric","HIGH_PRICE","High Price","HIGH"],
  "low":["LwPric","LOW_PRICE","Low Price","LOW"], "close":["ClsPric","CLOSE_PRICE","Close Price","CLOSE"],
  "prev_close":["PrvsClsgPric","PREV_CLOSE","Prev Close"],
- "volume":["TtlTradgVol","TTL_TRDQNTY","TOTTRDQTY","Total Traded Quantity"],
+ "volume":["TtlTradgVol","TTL_TRDQNTY","TTL_TRD_QNTY","TOTTRDQTY","Total Traded Quantity"],
  "turnover":["TtlTrfVal","TURNOVER_LACS","TOTTRDVAL","Turnover"],
  "trades":["TtlNbOfTxsExctd","NO_OF_TRADES","TOTALTRADES","No. of Trades"],
  "vwap":["VWAP","AvgPric","AVG_PRICE","Average Price"]}
@@ -28,7 +28,9 @@ def read_source(path: Path):
    with z.open(member) as f: return pd.read_csv(f),member
  return pd.read_csv(path),path.name
 
-def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha256="NOT AVAILABLE"):
+def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha256="NOT AVAILABLE", exchange="NSE"):
+ exchange=str(exchange).strip().upper()
+ if exchange not in {"NSE","BSE"}: raise ValueError("exchange must be NSE or BSE")
  lookup={str(c).strip().lower():c for c in raw.columns}; selected={}
  for target,aliases in ALIASES.items():
   for alias in aliases:
@@ -47,6 +49,10 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
   parsed_dates.loc[~iso_mask]=pd.to_datetime(date_text.loc[~iso_mask],errors="coerce",dayfirst=True,format="mixed")
  out["trade_date"]=parsed_dates.dt.date
  for c in ["symbol","series"]: out[c]=out[c].astype("string").str.strip().str.upper()
+ if "instrument_code" in out: out["instrument_code"]=out["instrument_code"].astype("string").str.strip()
+ if "isin" in out: out["isin"]=out["isin"].astype("string").str.strip().str.upper()
+ out["exchange"]=exchange
+ out["price_adjustment_status"]="UNADJUSTED"
  for c in ["open","high","low","close","prev_close","volume","turnover","trades","vwap"]:
   if c in out: out[c]=pd.to_numeric(out[c].astype("string").str.replace(",","",regex=False),errors="coerce")
  out["source_file"]=source_file; out["source_sha256"]=source_sha256
@@ -61,19 +67,23 @@ def normalize_frame(raw: pd.DataFrame, source_file="NOT AVAILABLE", source_sha25
   out["data_status"]="AVAILABLE"
   out.loc[out["isin"].isna()|out["isin"].astype("string").str.strip().eq(""),"data_status"]="PENDING VERIFICATION"
  else: out["data_status"]="NOT AVAILABLE"
- dup=out.duplicated(["trade_date","symbol","series"],keep=False)
+ if "instrument_code" in out and out["instrument_code"].notna().any():
+  duplicate_key=out["instrument_code"].where(out["instrument_code"].notna() & out["instrument_code"].ne(""), out["symbol"]+"|"+out["series"])
+  dup=pd.DataFrame({"trade_date":out["trade_date"],"identity":duplicate_key}).duplicated(["trade_date","identity"],keep=False)
+ else:
+  dup=out.duplicated(["trade_date","symbol","series"],keep=False)
  out.loc[dup,"validation_status"]="REVIEW"
- out=out.drop_duplicates(["trade_date","symbol","series"],keep="last")
  return out.sort_values(["trade_date","symbol","series"],na_position="last").reset_index(drop=True)
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument("source",type=Path,help="Downloaded NSE UDiFF CSV or ZIP")
  p.add_argument("--out",type=Path,default=Path("data/processed/nse_cm_eod.parquet"))
+ p.add_argument("--exchange",choices=["NSE","BSE"],default="NSE",help="Exchange represented by the source file")
  a=p.parse_args()
  if not a.source.exists(): p.error(f"Source file not found: {a.source}")
  digest=hashlib.sha256(a.source.read_bytes()).hexdigest()
- raw,member=read_source(a.source); out=normalize_frame(raw,member,digest)
+ raw,member=read_source(a.source); out=normalize_frame(raw,member,digest,a.exchange)
  a.out.parent.mkdir(parents=True,exist_ok=True); out.to_parquet(a.out,index=False)
  print(f"Source SHA-256: {digest}\nInput rows: {len(raw)}\nOutput rows: {len(out)}")
  print(f"Valid rows: {(out.validation_status=='VALID').sum()}\nReview rows: {(out.validation_status=='REVIEW').sum()}\nOutput: {a.out}")

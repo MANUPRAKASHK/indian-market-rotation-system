@@ -65,14 +65,15 @@ def default_date():
     return d
 
 
-def download(d: date, retries=3):
+def download(d: date, retries=3, session=None):
     import requests
-    s = requests.Session()
+    s = session or requests.Session()
     s.headers.update(HEADERS)
-    try:
-        s.get("https://www.nseindia.com", timeout=20)  # pick up cookies
-    except Exception:
-        pass
+    if session is None:
+        try:
+            s.get("https://www.nseindia.com", timeout=20)  # pick up cookies
+        except Exception:
+            pass
     for tmpl in URLS:
         url = tmpl.format(dmy=d.strftime("%d%m%Y"), ymd=d.strftime("%Y%m%d"))
         for i in range(retries):
