@@ -241,7 +241,7 @@ def main():
     master = pd.read_csv(args.master, dtype=str, keep_default_na=False)
     index_history = pd.read_csv(args.index_history, dtype=str, keep_default_na=False)
     if Path(args.prices).exists():
-        price_dates = pd.to_parquet(args.prices, columns=["TRADE_DATE"])["TRADE_DATE"]
+        price_dates = pd.read_parquet(args.prices, columns=["TRADE_DATE"])["TRADE_DATE"]
         as_of = pd.to_datetime(price_dates, errors="coerce").dropna().max().date().isoformat()
     else:
         as_of = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
