@@ -225,9 +225,24 @@ def build_bse_listings(bse_frame, raw, source, source_date):
     b["IS_SME"] = b["SERIES"].isin(BSE_SME_SERIES)
     eligible = b[b["VALID_CODE"] & b["VALID_ISIN"] & b["IS_ACTIVE"] & b["IS_EQ"] & ~b["IS_SME"]].copy()
     rows, quarantine = [], []
+    # Index BSE EOD evidence once. Re-scanning the complete multi-year raw
+    # price file once per ISIN made this reference build scale as
+    # securities × EOD rows and stalled the workflow.
+    bse_observations = {}
+    if raw is not None and not raw.empty:
+        evidence = raw[
+            raw["exchange"].eq("BSE") & raw["isin"].ne("") &
+            raw["instrument_code"].ne("") & raw["trade_date"].notna()
+        ]
+        grouped = evidence.groupby(["isin", "instrument_code"], sort=False)["trade_date"].agg(["min", "max"])
+        for (isin_key, code_key), dates in grouped.iterrows():
+            bse_observations.setdefault(str(isin_key), {})[str(code_key)] = {
+                "min_date": dates["min"], "max_date": dates["max"]
+            }
     for isin, group in eligible.groupby("ISIN", sort=True):
         codes = sorted(set(group["CODE"]))
-        observations = _observed_codes(raw, "BSE", isin, set(codes))
+        observations = {code: bse_observations.get(str(isin), {})[code]
+                        for code in codes if code in bse_observations.get(str(isin), {})}
         selected = []
         if len(codes) == 1:
             code = codes[0]
