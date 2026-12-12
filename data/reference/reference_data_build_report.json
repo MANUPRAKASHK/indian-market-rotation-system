@@ -1,0 +1,37 @@
+{
+  "nse_source_date": "11122026",
+  "bse_source_date": "2026-12-11",
+  "security_master_rows": 7783,
+  "verified_listing_rows": 7783,
+  "pending_listing_rows": 0,
+  "nse_main_board_rows": 2646,
+  "bse_main_board_rows": 5137,
+  "nse_verified_rows": 2646,
+  "bse_verified_rows": 5137,
+  "security_ids": 5143,
+  "dual_listed_security_ids": 2640,
+  "quarantined_rows": 2,
+  "calendar_rows": 494,
+  "calendar_sessions": {
+    "BSE": 247,
+    "NSE": 247
+  },
+  "price_adjustment_basis": "UNADJUSTED RAW EXCHANGE EOD; CORPORATE ACTION ADJUSTMENTS NOT APPLIED",
+  "limitations": [
+    "BSE listing effective dates use first exact EOD observation when the Scrip Master does not provide a listing date; source-snapshot date is used only when no price observation exists.",
+    "BSE duplicate ISIN codes require exact EOD code evidence; unresolved duplicates remain quarantined.",
+    "Only NSE EQ/BE/BZ and BSE non-SME EQ securities are included in the V1 Main Board master."
+  ],
+  "source_metadata": {
+    "nse_equity_url": "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+    "nse_equity_sha256": "1e07ecc2cae21b51191cbe6f5ac1faafeac9e3989a0c551bae80bceeb67b1ee0",
+    "nse_equity_retrieved_at_utc": "2026-12-12T10:49:40.453530+00:00",
+    "nse_mii_url": "https://nsearchives.nseindia.com/content/cm/NSE_CM_security_11122026.csv.gz",
+    "nse_mii_sha256": "55f6f2e2388fd310b26d84482f724037f57d51ee34a5f97b4819b589d94832c2",
+    "nse_mii_source_date": "11122026",
+    "bse_url": "https://www.bseindia.com/downloads/Help/file/scrip.zip",
+    "bse_sha256": "fc6a0ef46d59f10e9ef5ad4fc2355dd3cbedffae4dd06cad2066eb0b5656f07e",
+    "bse_member": "SCRIP/BSE_EQ_SCRIP_11122026.csv",
+    "bse_source_date": "2026-12-11"
+  }
+}

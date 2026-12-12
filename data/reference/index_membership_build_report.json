@@ -1,0 +1,225 @@
+{
+  "as_of_date": "2026-12-10",
+  "sector_indexes_in_master": 25,
+  "indexes_downloaded": 4,
+  "indexes_unavailable": 21,
+  "verified_membership_rows": 106,
+  "unique_verified_securities": 106,
+  "quarantined_rows": 0,
+  "indexes": [
+    {
+      "INDEX": "NIFTY CONSR DURBL",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyconsumerdurables_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyconsumerdurables_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "NIFTY HEALTHCARE",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyhealthcare_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyhealthcare_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "NIFTY OIL AND GAS",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyoilgas_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyoilgas_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyoilgas_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyoilgas_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Auto",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyauto_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyauto_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Bank",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftybank_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftybank_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Capital Mkt",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftycapitalmarket_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftycapitalmarket_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Cement",
+      "STATUS": "DOWNLOADED",
+      "SOURCE_URL": "https://www.niftyindices.com/IndexConstituent/ind_niftycement_list.csv",
+      "SOURCE_SHA256": "316acb534d400d00439fb04663dafdf4f0937c6fbc1e9dd7fdb95a60506ca981",
+      "SOURCE_CONSTITUENTS": 12,
+      "VERIFIED_MATCHES": 12
+    },
+    {
+      "INDEX": "Nifty Chemicals",
+      "STATUS": "DOWNLOADED",
+      "SOURCE_URL": "https://www.niftyindices.com/IndexConstituent/ind_niftychemicals_list.csv",
+      "SOURCE_SHA256": "64a7465bd0d5f024719eaff1aba69028d030900221e08f82926ddfaa68ef9dab",
+      "SOURCE_CONSTITUENTS": 20,
+      "VERIFIED_MATCHES": 20
+    },
+    {
+      "INDEX": "Nifty Commodities",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftycommodities_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftycommodities_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Consumption",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyconsumption_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyconsumption_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Energy",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyenergy_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyenergy_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty FMCG",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyfmcg_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyfmcg_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Fin Service",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyfinservice_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyfinservice_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservices_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyfinancialservices_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty FinSerExBnk",
+      "STATUS": "DOWNLOADED",
+      "SOURCE_URL": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
+      "SOURCE_SHA256": "e73f93c32c412f38d28375d41bb95029e530c69b6b5d692820efc9bbd7b177a6",
+      "SOURCE_CONSTITUENTS": 30,
+      "VERIFIED_MATCHES": 30
+    },
+    {
+      "INDEX": "Nifty FinSrv25 50",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyfinserv25-50_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyfinserv25-50_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservices25-50_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyfinancialservices25-50_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty IT",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyit_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyit_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Infra",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyinfra_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyinfra_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyinfrastructure_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyinfrastructure_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Media",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftymedia_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftymedia_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Metal",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftymetal_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftymetal_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty PSU Bank",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftypsubank_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftypsubank_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftypsubank_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftypsubank_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Pharma",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftypharma_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftypharma_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Pvt Bank",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftypvtbank_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftypvtbank_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyprivatebank_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyprivatebank_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Realty",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyrealty_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyrealty_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty Serv Sector",
+      "STATUS": "UNAVAILABLE",
+      "ERRORS": [
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyservicesector_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyservicesector_list.csv: HTTP 404",
+        "https://www.niftyindices.com/IndexConstituent/ind_niftyservsector_list.csv: CSV parse ParserError",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftyservsector_list.csv: HTTP 404"
+      ]
+    },
+    {
+      "INDEX": "Nifty500 Health",
+      "STATUS": "DOWNLOADED",
+      "SOURCE_URL": "https://www.niftyindices.com/IndexConstituent/ind_nifty500healthcare_list.csv",
+      "SOURCE_SHA256": "a30d399de0a1a125362bdeea412507ae5b05766a67e2738eb3d4a198338e24e4",
+      "SOURCE_CONSTITUENTS": 44,
+      "VERIFIED_MATCHES": 44
+    }
+  ]
+}

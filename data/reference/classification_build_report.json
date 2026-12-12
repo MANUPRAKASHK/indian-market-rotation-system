@@ -1,0 +1,23 @@
+{
+  "bse_active_list_rows": 5149,
+  "bse_mainboard_verified_master_rows": 5137,
+  "mainboard_security_ids": 5143,
+  "classified_security_ids": 0,
+  "classification_coverage_pct": 0.0,
+  "unclassified_security_ids": 5143,
+  "cached_classifications": 0,
+  "new_classifications_requested": 0,
+  "verified_classifications": 0,
+  "quarantined_classifications": 5137,
+  "mapped_sector_labels": 0,
+  "unmapped_sector_labels": 0,
+  "verified_benchmark_mappings": 0,
+  "provisional_or_unmapped_labels": 0,
+  "sector_labels": [],
+  "industry_labels": [],
+  "as_of_date": "2026-12-10",
+  "bse_active_list_sha256": "8d24d98bbe2af72be9e2a0a4d171a06ef6788ee9c21ef62a0533d19802a19c05",
+  "bse_active_list_source": "BSE official ListofScripData active equity API",
+  "bse_active_list_url": "https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w",
+  "bse_metadata_url": "https://api.bseindia.com/BseIndiaAPI/api/ComHeadernew/w"
+}
