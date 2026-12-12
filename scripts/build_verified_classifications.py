@@ -346,19 +346,12 @@ def build_classification(master, active_list, index_history, as_of_date, existin
                 "CLASSIFICATION_LEVEL": "BSE OFFICIAL INDUSTRY CLASSIFICATION (ACTIVE LIST)",
             })
         else:
-            # Do not issue one BSE web request per company when the bulk
-            # industry field is unavailable (notably the official SCRIP.ZIP
-            # fallback after ListofScripData HTTP 403). Preserve the missing
-            # classification explicitly and let the five-stage pipeline run.
-            quarantine.append({
-                "SECURITY_ID": isin,
-                "EXCHANGE_SECURITY_CODE": code,
-                "QUARANTINE_REASON": "BSE_BULK_INDUSTRY_NOT_AVAILABLE; PER_SCRIP_LOOKUP_SKIPPED",
-            })
-    # The official bulk industry field is the only automatic classification
-    # source in this workflow. Never turn an exchange-wide API restriction
-    # into thousands of serial/concurrent requests.
-    to_fetch = []
+            # The active-list endpoint does not consistently expose its
+            # industry field. Fall back to BSE's official per-scrip company
+            # header, but only after the exact active code+ISIN pair is
+            # confirmed above. The lookup itself verifies both identifiers
+            # again before accepting any classification fields.
+            to_fetch.append(row)
     if max_records and max_records > 0:
         to_fetch = to_fetch[:max_records]
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
