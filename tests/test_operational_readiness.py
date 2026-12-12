@@ -1,6 +1,7 @@
 import json
 
 import pandas as pd
+import pytest
 
 from scripts.operational_readiness import evaluate_readiness
 
@@ -240,3 +241,29 @@ def test_phase1_requires_both_nse_and_bse_main_board_history(tmp_path):
     assert report["stage_permissions"]["stage4_stock_discovery"] is False
     assert report["stage_permissions"]["stage1_data_foundation"] is False
     assert report["project_phases"]["phase1_data_foundation"] == "INCOMPLETE"
+
+
+def test_empty_legacy_result_preserves_last_known_good_output(tmp_path):
+    from scripts.output_safety import write_csv_atomic
+
+    target = tmp_path / "legacy.csv"
+    target.write_text("AS_OF_DATE,SYMBOL\n2026-01-02,AAA\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="empty data"):
+        write_csv_atomic(pd.DataFrame(columns=["AS_OF_DATE", "SYMBOL"]), target,
+                         required_columns=["AS_OF_DATE", "SYMBOL"])
+    assert target.read_text(encoding="utf-8") == "AS_OF_DATE,SYMBOL\n2026-01-02,AAA\n"
+
+
+def test_atomic_csv_rejects_duplicate_output_keys_without_replacement(tmp_path):
+    from scripts.output_safety import write_csv_atomic
+
+    target = tmp_path / "legacy.csv"
+    target.write_text("AS_OF_DATE,SYMBOL\n2026-01-02,AAA\n", encoding="utf-8")
+    duplicate = pd.DataFrame([
+        {"AS_OF_DATE": "2026-01-03", "SYMBOL": "AAA"},
+        {"AS_OF_DATE": "2026-01-03", "SYMBOL": "AAA"},
+    ])
+    with pytest.raises(ValueError, match="duplicate keys"):
+        write_csv_atomic(duplicate, target, required_columns=duplicate.columns,
+                         key_columns=["AS_OF_DATE", "SYMBOL"])
+    assert "2026-01-02,AAA" in target.read_text(encoding="utf-8")

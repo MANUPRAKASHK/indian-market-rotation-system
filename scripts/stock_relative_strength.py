@@ -12,6 +12,11 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
+try:
+    from .output_safety import write_csv_atomic
+except ImportError:
+    from output_safety import write_csv_atomic
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 BHAV = DATA / "bhav_master.csv"
@@ -150,11 +155,12 @@ def main():
     members, stocks, indices = load_inputs(args.mapping, args.bhav, args.indices)
     result = calculate(members, stocks, indices)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    result.to_csv(args.out, index=False)
+    write_csv_atomic(result, args.out, required_columns=result.columns,
+                     key_columns=["INDEX", "SYMBOL"])
     print(f"Constituent RS rows: {len(result)}")
     print(f"Output: {args.out}")
     if result.empty:
-        print("No constituent data available; no stock/index mapping was fabricated.")
+        print("No constituent data available; preserving the previous output.")
     return 0
 
 

@@ -13,6 +13,11 @@ from pathlib import Path
 
 import pandas as pd
 
+try:
+    from .output_safety import write_csv_atomic
+except ImportError:
+    from output_safety import write_csv_atomic
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 MASTER = DATA / "index_master.csv"
@@ -196,7 +201,8 @@ def main():
     status = data_status(master, rotation)
 
     Path(args.out_csv).parent.mkdir(parents=True, exist_ok=True)
-    rotation.to_csv(args.out_csv, index=False)
+    write_csv_atomic(rotation, args.out_csv, required_columns=rotation.columns,
+                     key_columns=["AS_OF_DATE", "INDEX"])
     with pd.ExcelWriter(args.out_xlsx, engine="openpyxl") as writer:
         rotation.to_excel(writer, sheet_name="All_Indices", index=False)
         rotation[rotation["CATEGORY"] == "Sector"].to_excel(writer, sheet_name="Sector_Rotation", index=False)
