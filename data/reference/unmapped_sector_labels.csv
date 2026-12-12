@@ -1,1 +1,14 @@
 SECTOR_LABEL,SECTOR_ID,PROPOSED_BENCHMARK,REASON
+Textiles,TEXTILES,,No direct sector-index crosswalk defined
+Capital Goods,CAPITAL_GOODS,,No direct sector-index crosswalk defined
+"Oil, Gas & Consumable Fuels",OIL_GAS_CONSUMABLE_FUELS,,No direct sector-index crosswalk defined
+Services,SERVICES,,No direct sector-index crosswalk defined
+Power,ENERGY,Nifty Energy,Broader energy index; not a pure power basket
+Consumer Services,SERVICES,Nifty Serv Sector,Broad services index; not a pure consumer-services basket
+Construction,INFRASTRUCTURE,Nifty Infra,Infrastructure index includes a wider industry basket
+Construction Materials,CONSTRUCTION_MATERIALS,,No direct sector-index crosswalk defined
+Telecommunication,SERVICES,Nifty Serv Sector,Broad services index; not a pure telecommunications basket
+"Media, Entertainment & Publication",MEDIA_ENTERTAINMENT_PUBLICATION,,No direct sector-index crosswalk defined
+Utilities,UTILITIES,,No direct sector-index crosswalk defined
+Forest Materials,FOREST_MATERIALS,,No direct sector-index crosswalk defined
+Diversified,DIVERSIFIED,,No direct sector-index crosswalk defined

@@ -1,1 +1,10 @@
 GROUP_TYPE,GROUP_ID,BENCHMARK_INDEX,EFFECTIVE_FROM,EFFECTIVE_TO,SOURCE,VERIFICATION_STATUS
+SECTOR,AUTO,Nifty Auto,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,CHEMICALS,Nifty Chemicals,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,CONSUMER_DURABLES,NIFTY CONSR DURBL,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,FINANCIAL_SERVICES,Nifty Fin Service,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,FMCG,Nifty FMCG,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,HEALTHCARE,NIFTY HEALTHCARE,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,IT,Nifty IT,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,METALS,Nifty Metal,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
+SECTOR,REALTY,Nifty Realty,2026-12-10,,BSE ComHeadernew four-level classification + reviewed direct NSE sector-index crosswalk,VERIFIED
