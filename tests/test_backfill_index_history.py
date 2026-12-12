@@ -19,6 +19,10 @@ def test_pr_archive_member_date_must_match_requested_date():
     assert verify_pr_archive(_archive("pd111226.csv"), date(2026, 12, 11)) == "pd111226.csv"
 
 
+def test_pr_archive_accepts_full_year_nse_filename():
+    assert verify_pr_archive(_archive("pd03112025.csv"), date(2025, 11, 3)) == "pd03112025.csv"
+
+
 def test_pr_archive_rejects_stale_previous_session():
     with pytest.raises(ValueError, match="mismatched"):
         verify_pr_archive(_archive("pd101226.csv"), date(2026, 12, 11))
