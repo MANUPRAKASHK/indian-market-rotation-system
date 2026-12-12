@@ -273,8 +273,23 @@ def build_classification(master, active_list, index_history, as_of_date, existin
                        "EXCHANGE_SECURITY_CODE", "LISTING_STATUS", "VERIFICATION_STATUS", "EFFECTIVE_FROM"}
     if required_master - set(master.columns):
         raise ValueError(f"Security master missing {sorted(required_master - set(master.columns))}")
-    active = active_list[["SCRIP_CD", "ISIN_NUMBER"]].drop_duplicates()
+    active = active_list.copy()
+    active["SCRIP_CD"] = active["SCRIP_CD"].map(text_value)
+    active["ISIN_NUMBER"] = active["ISIN_NUMBER"].map(text_value).str.upper()
     active_pairs = set(zip(active["SCRIP_CD"], active["ISIN_NUMBER"]))
+    # BSE's official active-scrip list already publishes an INDUSTRY field.
+    # Prefer this exchange-supplied bulk classification over thousands of
+    # per-security ComHeadernew requests. The exact code+ISIN pair remains
+    # mandatory; labels without a reviewed sector crosswalk stay UNMAPPED.
+    industry_column = next((name for name in ("INDUSTRY", "Industry", "Industry_Name")
+                            if name in active.columns), None)
+    active_industry = {}
+    if industry_column:
+        for item in active.to_dict(orient="records"):
+            pair = (text_value(item.get("SCRIP_CD")), text_value(item.get("ISIN_NUMBER")).upper())
+            label = text_value(item.get(industry_column))
+            if pair in active_pairs and label and label not in {"-", "NA", "N/A"}:
+                active_industry[pair] = label
     bse = master[
         master["EXCHANGE"].astype(str).str.upper().eq("BSE") &
         master["LISTING_SEGMENT"].astype(str).str.upper().eq("MAIN_BOARD") &
@@ -301,19 +316,39 @@ def build_classification(master, active_list, index_history, as_of_date, existin
                 cached_row = row.to_dict()
                 cached_row["SECTOR_ID"] = sector_mapping_for_label(cached_row.get("SECTOR_LABEL", ""))[0]
                 cached[row["SECURITY_ID"]] = cached_row
-    to_fetch, quarantine = [], []
+    to_fetch, quarantine, fetched = [], [], []
     for row in bse.to_dict(orient="records"):
         isin, code = row["ISIN"], row["EXCHANGE_SECURITY_CODE"]
+        pair = (code, isin)
         if isin in cached:
             continue
-        if (code, isin) not in active_pairs:
+        if pair not in active_pairs:
             quarantine.append({"SECURITY_ID": isin, "EXCHANGE_SECURITY_CODE": code,
                                "QUARANTINE_REASON": "BSE_LIST_SCRIP_API_DID_NOT_CONFIRM_ACTIVE_CODE_ISIN_PAIR"})
             continue
-        to_fetch.append(row)
+        industry_label = active_industry.get(pair, "")
+        if industry_label:
+            fetched.append({
+                "SECURITY_ID": isin,
+                "SECTOR_ID": sector_mapping_for_label(industry_label)[0],
+                "INDUSTRY_ID": slug(industry_label),
+                "BASIC_INDUSTRY_ID": "",
+                "MACRO_ECONOMIC_SECTOR": "",
+                "SECTOR_LABEL": industry_label,
+                "INDUSTRY_LABEL": industry_label,
+                "BASIC_INDUSTRY_LABEL": "",
+                "THEME_IDS": "",
+                "MARKET_CAP_GROUP": "",
+                "EFFECTIVE_FROM": row["AS_OF_DATE"],
+                "EFFECTIVE_TO": "",
+                "VERIFICATION_STATUS": "VERIFIED",
+                "SOURCE": "BSE official ListofScripData active equity API; INDUSTRY field; exact code+ISIN",
+                "CLASSIFICATION_LEVEL": "BSE OFFICIAL INDUSTRY CLASSIFICATION (ACTIVE LIST)",
+            })
+        else:
+            to_fetch.append(row)
     if max_records and max_records > 0:
         to_fetch = to_fetch[:max_records]
-    fetched = []
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
         futures = {pool.submit(classify_bse_listing, row): row for row in to_fetch}
         for future in as_completed(futures):
