@@ -84,13 +84,7 @@ def _clean_prices(prices):
 
 
 def apply_verified_classification(output, mappings=None):
-    """Attach only verified effective-dated taxonomy mappings.
-
-    Index mappings by security first. The previous implementation scanned the
-    entire mapping table for every output row, making this step O(rows*mappings).
-    Per-security lookup keeps the same effective-date and verification rules
-    while avoiding repeated full-table scans.
-    """
+    """Attach verified effective-dated mappings with vectorized interval lookup."""
     result = output.copy()
     columns = ("SECTOR_ID", "INDUSTRY_ID", "THEME_IDS", "MARKET_CAP_GROUP")
     for column in columns:
@@ -98,8 +92,8 @@ def apply_verified_classification(output, mappings=None):
     result["CLASSIFICATION_STATUS"] = "NOT AVAILABLE"
     if mappings is None or mappings.empty or result.empty:
         return result
-    required = {"SECURITY_ID", "SECTOR_ID", "INDUSTRY_ID", "THEME_IDS", "MARKET_CAP_GROUP", "EFFECTIVE_FROM",
-                "EFFECTIVE_TO", "VERIFICATION_STATUS", "SOURCE"}
+    required = {"SECURITY_ID", "SECTOR_ID", "INDUSTRY_ID", "THEME_IDS", "MARKET_CAP_GROUP",
+                "EFFECTIVE_FROM", "EFFECTIVE_TO", "VERIFICATION_STATUS", "SOURCE"}
     if required - set(mappings.columns):
         raise ValueError(f"verified classification mapping missing: {sorted(required - set(mappings.columns))}")
     mapping = mappings.copy()
@@ -111,35 +105,45 @@ def apply_verified_classification(output, mappings=None):
                       mapping["SOURCE"].notna() & mapping["SOURCE"].astype(str).str.strip().ne("")]
     if mapping["EFFECTIVE_FROM"].isna().any():
         raise ValueError("Verified classification mapping has invalid EFFECTIVE_FROM")
-    for security, group in mapping.sort_values("EFFECTIVE_FROM").groupby("SECURITY_ID", sort=False):
-        previous_end = None
-        for i, row in enumerate(group.itertuples(index=False)):
-            if i and (pd.isna(previous_end) or row.EFFECTIVE_FROM <= previous_end):
+    mapping = mapping.sort_values(["SECURITY_ID", "EFFECTIVE_FROM"])
+    for security, group in mapping.groupby("SECURITY_ID", sort=False):
+        starts = group["EFFECTIVE_FROM"].to_numpy(dtype="datetime64[ns]")
+        ends = group["EFFECTIVE_TO"].to_numpy(dtype="datetime64[ns]")
+        if len(starts) > 1:
+            overlap = np.isnat(ends[:-1]) | (starts[1:] <= ends[:-1])
+            if overlap.any():
                 raise ValueError(f"Overlapping verified classification mapping for {security}")
-            previous_end = row.EFFECTIVE_TO
 
-    by_security = {security: group for security, group in mapping.groupby("SECURITY_ID", sort=False)}
-    assigned = {column: [NA] * len(result) for column in columns}
-    statuses = ["NOT AVAILABLE"] * len(result)
-    security_values = result["SECURITY_ID"].astype(str).tolist()
-    date_values = pd.to_datetime(result["AS_OF_DATE"], errors="coerce").tolist()
-    for position, (security, date) in enumerate(zip(security_values, date_values)):
-        candidates = by_security.get(security)
+    # Resolve the effective interval for all rows of a security in one NumPy
+    # search instead of constructing a pandas DataFrame mask for every row.
+    dates = pd.to_datetime(result["AS_OF_DATE"], errors="coerce").to_numpy(dtype="datetime64[ns]")
+    securities = result["SECURITY_ID"].astype(str)
+    assigned = {column: np.full(len(result), NA, dtype=object) for column in columns}
+    statuses = np.full(len(result), "PENDING VERIFICATION", dtype=object)
+    row_groups = result.groupby(securities, sort=False).indices
+    mapping_groups = {security: group for security, group in mapping.groupby("SECURITY_ID", sort=False)}
+    for security, positions in row_groups.items():
+        candidates = mapping_groups.get(str(security))
         if candidates is None:
             continue
-        active = candidates[
-            candidates["EFFECTIVE_FROM"].le(date) &
-            (candidates["EFFECTIVE_TO"].isna() | candidates["EFFECTIVE_TO"].ge(date))
-        ]
-        if len(active) == 1:
-            selected = active.iloc[0]
-            for column in columns:
-                assigned[column][position] = selected[column]
-            statuses[position] = "VERIFIED"
-        elif len(active) > 1:
-            statuses[position] = "DATA QUALITY ERROR"
-        else:
-            statuses[position] = "PENDING VERIFICATION"
+        starts = candidates["EFFECTIVE_FROM"].to_numpy(dtype="datetime64[ns]")
+        ends = candidates["EFFECTIVE_TO"].to_numpy(dtype="datetime64[ns]")
+        row_dates = dates[positions]
+        interval_indices = np.searchsorted(starts, row_dates, side="right") - 1
+        has_candidate = interval_indices >= 0
+        active = np.zeros(len(positions), dtype=bool)
+        candidate_positions = np.flatnonzero(has_candidate)
+        if len(candidate_positions):
+            selected = interval_indices[candidate_positions]
+            selected_ends = ends[selected]
+            active[candidate_positions] = np.isnat(selected_ends) | (selected_ends >= row_dates[candidate_positions])
+        if not active.any():
+            continue
+        target_positions = positions[active]
+        selected = interval_indices[active]
+        for column in columns:
+            assigned[column][target_positions] = candidates[column].to_numpy()[selected]
+        statuses[target_positions] = "VERIFIED"
     for column in columns:
         result[column] = assigned[column]
     result["CLASSIFICATION_STATUS"] = statuses
