@@ -163,76 +163,133 @@ def _benchmark_sessions(index_history):
 
 
 def calculate_daily_rs(prices, index_history):
+    """Calculate daily RS using NumPy lookups; preserve exact-date and basis checks."""
     p = _clean_prices(prices)
     bench = _benchmark_sessions(index_history)
     dates = bench.index
+    date_values = dates.to_numpy(dtype="datetime64[ns]")
+    bench_values = bench.to_numpy(dtype=float)
     rows = []
-    for listing, g in p.groupby("LISTING_ID", sort=True):
-        by_date = g.set_index("TRADE_DATE").sort_index()
-        lookup = by_date["CLOSE"]
-        for i, date in enumerate(dates):
-            if date < by_date.index.min():
+    listing_groups = list(p.groupby("LISTING_ID", sort=True))
+    total_listings = len(listing_groups)
+    identity_columns = ["SECURITY_ID", "LISTING_ID", "ISIN", "EXCHANGE",
+                        "LISTING_SEGMENT", "SYMBOL", "SERIES"]
+
+    for listing_number, (listing, group) in enumerate(listing_groups, start=1):
+        by_date = group.set_index("TRADE_DATE").sort_index()
+        stock_dates = by_date.index.to_numpy(dtype="datetime64[ns]")
+        closes = by_date["CLOSE"].to_numpy(dtype=float)
+        volumes = by_date["VOLUME"].to_numpy()
+        adjustments = by_date["PRICE_ADJUSTMENT_STATUS"].to_numpy(dtype=object)
+        identities = {column: by_date[column].to_numpy(dtype=object)
+                      for column in identity_columns}
+
+        # Prefix counts make adjustment-basis validation O(number of distinct
+        # basis labels), avoiding repeated DataFrame interval filters.
+        basis_labels = pd.Series(adjustments).dropna().unique().tolist()
+        basis_prefix = {}
+        for label in basis_labels:
+            matches = pd.Series(adjustments).eq(label).fillna(False).to_numpy(dtype=np.int64)
+            basis_prefix[label] = np.concatenate(([0], np.cumsum(matches)))
+
+        def interval_basis(start_date, end_date):
+            left = int(np.searchsorted(stock_dates, start_date, side="left"))
+            right = int(np.searchsorted(stock_dates, end_date, side="right"))
+            if right <= left:
+                return None, 0
+            found = []
+            for label, prefix in basis_prefix.items():
+                if prefix[right] - prefix[left] > 0:
+                    found.append(label)
+                    if len(found) > 1:
+                        return None, 2
+            return (found[0], 1) if found else (None, 0)
+
+        for i, date_value in enumerate(date_values):
+            identity_pos = int(np.searchsorted(stock_dates, date_value, side="right")) - 1
+            if identity_pos < 0:
                 continue
-            stock_close = lookup.get(date, pd.NA)
-            identity = by_date.loc[:date].iloc[-1]
-            record = {c: identity.get(c, pd.NA) for c in ["SECURITY_ID", "LISTING_ID", "ISIN", "EXCHANGE", "LISTING_SEGMENT", "SYMBOL", "SERIES"]}
-            record.update({"AS_OF_DATE": date.date().isoformat(), "STOCK_CLOSE": stock_close,
-                           "VOLUME": by_date.loc[date, "VOLUME"] if date in by_date.index else pd.NA,
-                           "NIFTY500_CLOSE": bench.loc[date],
-                           "PRICE_ADJUSTMENT_STATUS": by_date.loc[date, "PRICE_ADJUSTMENT_STATUS"] if date in by_date.index else NA})
-            for h in HORIZONS:
-                status = "INSUFFICIENT HISTORY" if i < h else NA
-                stock_ret = bench_ret = rs = pd.NA
-                if i >= h:
-                    base_date = dates[i-h]
-                    if pd.isna(bench.loc[date]) or pd.isna(bench.loc[base_date]):
+            exact_pos = identity_pos if stock_dates[identity_pos] == date_value else -1
+            date = dates[i]
+            record = {column: identities[column][identity_pos] for column in identity_columns}
+            record.update({
+                "AS_OF_DATE": date.date().isoformat(),
+                "STOCK_CLOSE": closes[exact_pos] if exact_pos >= 0 else pd.NA,
+                "VOLUME": volumes[exact_pos] if exact_pos >= 0 else pd.NA,
+                "NIFTY500_CLOSE": bench_values[i],
+                "PRICE_ADJUSTMENT_STATUS": adjustments[exact_pos] if exact_pos >= 0 else NA,
+            })
+
+            for horizon in HORIZONS:
+                status = "INSUFFICIENT HISTORY" if i < horizon else NA
+                stock_return = benchmark_return = relative_strength = pd.NA
+                if i >= horizon:
+                    base_date = date_values[i - horizon]
+                    if pd.isna(bench_values[i]) or pd.isna(bench_values[i - horizon]):
                         status = "BENCHMARK MISSING"
-                    elif date not in lookup.index or base_date not in lookup.index:
-                        status = "MISSING EXACT-DATE PRICE"
                     else:
-                        interval = by_date[(by_date.index >= base_date) & (by_date.index <= date)]
-                        adjustments = interval["PRICE_ADJUSTMENT_STATUS"].dropna().unique()
-                        if len(adjustments) != 1:
-                            status = "MIXED ADJUSTMENT BASIS" if len(adjustments) > 1 else "NOT AVAILABLE"
+                        base_pos = int(np.searchsorted(stock_dates, base_date, side="left"))
+                        if (exact_pos < 0 or base_pos >= len(stock_dates) or
+                                stock_dates[base_pos] != base_date):
+                            status = "MISSING EXACT-DATE PRICE"
                         else:
-                            stock_ret = (lookup.loc[date] / lookup.loc[base_date] - 1) * 100
-                            bench_ret = (bench.loc[date] / bench.loc[base_date] - 1) * 100
-                            rs = stock_ret - bench_ret
-                            status = "AVAILABLE"
-                record[f"STOCK_RETURN_{h}S_PCT"] = stock_ret
-                record[f"NIFTY500_RETURN_{h}S_PCT"] = bench_ret
-                record[f"RS_{h}S_PP"] = rs
-                record[f"RS_STATUS_{h}S"] = status
+                            _, basis_count = interval_basis(base_date, date_value)
+                            if basis_count != 1:
+                                status = "MIXED ADJUSTMENT BASIS" if basis_count > 1 else "NOT AVAILABLE"
+                            else:
+                                stock_return = (closes[exact_pos] / closes[base_pos] - 1) * 100
+                                benchmark_return = (bench_values[i] / bench_values[i - horizon] - 1) * 100
+                                relative_strength = stock_return - benchmark_return
+                                status = "AVAILABLE"
+                record[f"STOCK_RETURN_{horizon}S_PCT"] = stock_return
+                record[f"NIFTY500_RETURN_{horizon}S_PCT"] = benchmark_return
+                record[f"RS_{horizon}S_PP"] = relative_strength
+                record[f"RS_STATUS_{horizon}S"] = status
+
             rs30 = record["RS_30S_PP"]
             prior = None
-            if i >= 30 + 30:
+            if i >= 60:
                 prior_i = i - 30
-                prior_base = dates[prior_i - 30]
-                if date in lookup.index and dates[prior_i] in lookup.index and prior_base in lookup.index:
-                    prior_interval = by_date[(by_date.index >= prior_base) & (by_date.index <= dates[prior_i])]
-                    prior_basis = prior_interval["PRICE_ADJUSTMENT_STATUS"].dropna().unique()
-                    if len(prior_basis) == 1:
-                        prior_stock = (lookup.loc[dates[prior_i]] / lookup.loc[prior_base] - 1) * 100
-                        prior_bench = (bench.loc[dates[prior_i]] / bench.loc[prior_base] - 1) * 100
-                        prior = prior_stock - prior_bench
+                prior_base = date_values[prior_i - 30]
+                prior_end = date_values[prior_i]
+                prior_end_pos = int(np.searchsorted(stock_dates, prior_end, side="left"))
+                prior_base_pos = int(np.searchsorted(stock_dates, prior_base, side="left"))
+                if (prior_end_pos < len(stock_dates) and prior_base_pos < len(stock_dates) and
+                        stock_dates[prior_end_pos] == prior_end and
+                        stock_dates[prior_base_pos] == prior_base):
+                    _, basis_count = interval_basis(prior_base, prior_end)
+                    if basis_count == 1:
+                        prior_stock = (closes[prior_end_pos] / closes[prior_base_pos] - 1) * 100
+                        prior_benchmark = (bench_values[prior_i] / bench_values[prior_i - 30] - 1) * 100
+                        prior = prior_stock - prior_benchmark
             change = rs30 - prior if pd.notna(rs30) and prior is not None else pd.NA
             record["RS_IMPROVEMENT_30S_PP"] = change
-            record["RS_IMPROVEMENT_STATUS"] = "AVAILABLE" if pd.notna(change) else "INSUFFICIENT HISTORY OR PRICE"
+            record["RS_IMPROVEMENT_STATUS"] = (
+                "AVAILABLE" if pd.notna(change) else "INSUFFICIENT HISTORY OR PRICE"
+            )
+
             previous_rs = pd.NA
-            if i > 0:
-                prior_date = dates[i-1]
-                if prior_date in lookup.index and date in lookup.index:
-                    prior_index = i - 1
-                    if prior_index >= 30:
-                        prior_base = dates[prior_index-30]
-                        if prior_base in lookup.index:
-                            prior_interval = by_date[(by_date.index >= prior_base) & (by_date.index <= prior_date)]
-                            prior_basis = prior_interval["PRICE_ADJUSTMENT_STATUS"].dropna().unique()
-                            if len(prior_basis) == 1:
-                                previous_rs = ((lookup.loc[prior_date] / lookup.loc[prior_base] - 1) * 100 -
-                                               (bench.loc[prior_date] / bench.loc[prior_base] - 1) * 100)
+            if i > 0 and i - 1 >= 30:
+                prior_i = i - 1
+                prior_date = date_values[prior_i]
+                prior_base = date_values[prior_i - 30]
+                prior_date_pos = int(np.searchsorted(stock_dates, prior_date, side="left"))
+                prior_base_pos = int(np.searchsorted(stock_dates, prior_base, side="left"))
+                if (prior_date_pos < len(stock_dates) and prior_base_pos < len(stock_dates) and
+                        stock_dates[prior_date_pos] == prior_date and
+                        stock_dates[prior_base_pos] == prior_base):
+                    _, basis_count = interval_basis(prior_base, prior_date)
+                    if basis_count == 1:
+                        previous_rs = (
+                            (closes[prior_date_pos] / closes[prior_base_pos] - 1) * 100 -
+                            (bench_values[prior_i] / bench_values[prior_i - 30] - 1) * 100
+                        )
             record["PREVIOUS_RS_30S_PP"] = previous_rs
-            record["RS_SIDE_30S"] = "ABOVE ZERO" if pd.notna(rs30) and rs30 > 0 else "BELOW ZERO" if pd.notna(rs30) and rs30 < 0 else "ON ZERO" if pd.notna(rs30) else NA
+            record["RS_SIDE_30S"] = (
+                "ABOVE ZERO" if pd.notna(rs30) and rs30 > 0 else
+                "BELOW ZERO" if pd.notna(rs30) and rs30 < 0 else
+                "ON ZERO" if pd.notna(rs30) else NA
+            )
             if pd.isna(rs30) or pd.isna(previous_rs):
                 record["RS_CROSSOVER_30S_DIRECTION"] = NA
             elif rs30 > 0 >= previous_rs:
@@ -241,17 +298,28 @@ def calculate_daily_rs(prices, index_history):
                 record["RS_CROSSOVER_30S_DIRECTION"] = "CROSSED BELOW ZERO"
             else:
                 record["RS_CROSSOVER_30S_DIRECTION"] = "NO CROSSOVER"
+
             basis = str(record["PRICE_ADJUSTMENT_STATUS"]).upper()
-            record["ADJUSTMENT_RISK"] = ("MIXED ADJUSTMENT BASIS: RS UNAVAILABLE" if any(
-                                         record[f"RS_STATUS_{h}S"] == "MIXED ADJUSTMENT BASIS" for h in HORIZONS)
-                                         else "POTENTIALLY DISTORTED: UNADJUSTED HISTORY" if basis == "UNADJUSTED"
-                                         else "ADJUSTMENT BASIS UNKNOWN" if basis in {"UNKNOWN", "<NA>", "NAN"}
-                                         else "REVIEW BASIS")
+            record["ADJUSTMENT_RISK"] = (
+                "MIXED ADJUSTMENT BASIS: RS UNAVAILABLE"
+                if any(record[f"RS_STATUS_{horizon}S"] == "MIXED ADJUSTMENT BASIS"
+                       for horizon in HORIZONS)
+                else "POTENTIALLY DISTORTED: UNADJUSTED HISTORY" if basis == "UNADJUSTED"
+                else "ADJUSTMENT BASIS UNKNOWN" if basis in {"UNKNOWN", "<NA>", "NAN"}
+                else "REVIEW BASIS"
+            )
             rows.append(record)
+
+        if listing_number % 250 == 0 or listing_number == total_listings:
+            print(f"Daily RS progress: {listing_number}/{total_listings} listings; "
+                  f"{len(rows)} output rows.", flush=True)
+
     result = pd.DataFrame(rows, columns=DAILY_COLUMNS)
     if not result.empty:
-        for h in HORIZONS:
-            result[f"RS_RANK_{h}S"] = result.groupby("AS_OF_DATE")[f"RS_{h}S_PP"].rank(ascending=False, method="min")
+        for horizon in HORIZONS:
+            result[f"RS_RANK_{horizon}S"] = result.groupby("AS_OF_DATE")[
+                f"RS_{horizon}S_PP"
+            ].rank(ascending=False, method="min")
     return result
 
 
