@@ -1,0 +1,169 @@
+# Upload as: .github/workflows/rotation-dashboard.yml   then Actions > Rotation dashboard > Run workflow
+name: Rotation dashboard
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Update NSE bhav copy"]
+    types: [completed]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.event.repository.default_branch }}"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas requests
+      - name: Build five-phase report
+        run: |
+          python - <<'PY'
+          import io, html, os
+          import pandas as pd, numpy as np, requests
+          os.makedirs("reports", exist_ok=True)
+          NA = "NOT AVAILABLE"
+          s = pd.read_csv("data/bhav_master.csv", parse_dates=["DATE"], low_memory=False)
+          x = pd.read_csv("data/index_master.csv", parse_dates=["DATE"])
+          s = s[s.SERIES.isin(["EQ","BE","BZ"])].drop_duplicates(["DATE","SYMBOL"], keep="last")
+          ix = x.drop_duplicates(["DATE","INDEX"], keep="last").pivot(index="DATE", columns="INDEX", values="CLOSE").sort_index()
+          names = {c.upper(): c for c in ix.columns}
+          bench = ix[names["NIFTY 500"]].dropna()
+          days = bench.index          # sessions = dates on which Nifty 500 exists
+          ix = ix.reindex(days)
+          px = s.pivot(index="DATE", columns="SYMBOL", values="CLOSE").reindex(days)
+          prev = s.pivot(index="DATE", columns="SYMBOL", values="PREV_CLOSE").reindex(days)
+          # Possible split/bonus: a >35% jump, or PREV_CLOSE disagreeing with the prior close by >20%
+          bad = (((px/px.shift()-1).abs() > .35) | ((prev/px.shift()-1).abs() > .20))
+
+          def rs(frame, h):
+              if len(days) <= h: return pd.Series(np.nan, index=frame.columns)
+              b = bench.reindex(frame.index)
+              return ((frame.iloc[-1]/frame.iloc[-1-h]-1) - (b.iloc[-1]/b.iloc[-1-h]-1))*100
+          def stock_rs(h):   # no forward fill; flagged price jumps are excluded
+              r = rs(px, h)
+              return r.mask(bad.iloc[-h:].any())
+
+          # Phase 1
+          quality = pd.DataFrame({"Check":["Latest session","Sessions held","Stocks on latest day","Possible corporate-action flags (21 sessions)","Coverage"],
+              "Value":[days[-1].date(), len(days), int(px.iloc[-1].notna().sum()), int(bad.iloc[-21:].any().sum()), "NSE only; BSE not included; prices unadjusted"]})
+          # Phase 2
+          rows=[]
+          for h in (5,21,63):
+              ok=len(days)>h
+              rows.append([f"Nifty 500 return, {h} sessions %", round((bench.iloc[-1]/bench.iloc[-1-h]-1)*100,2) if ok else NA])
+          for n in (20,50,200):
+              rows.append([f"Nifty 500 vs {n}-session average", ("Above" if bench.iloc[-1]>bench.tail(n).mean() else "Below") if len(days)>=n else NA])
+          for n in (20,50,200):
+              if len(days)>=n:
+                  w=px.tail(n); full=w.notna().all() & ~bad.tail(n).any()
+                  rows.append([f"All NSE stocks above {n}DMA % (not Nifty 500 breadth)", round((w.iloc[-1][full]>w.mean()[full]).mean()*100,1)])
+          if len(days)>200:
+              score=sum([bench.iloc[-1]>bench.iloc[-22], bench.iloc[-1]>bench.iloc[-64], bench.iloc[-1]>bench.tail(50).mean(), bench.iloc[-1]>bench.tail(200).mean()])
+              label="SUPPORTIVE" if score>=3 else "WEAK" if score<=1 else "NEUTRAL"
+          else: label=f"{NA} (needs 201 sessions)"
+          market=pd.DataFrame([["Market environment",label]]+rows, columns=["Measure","Value"])
+          # Phase 3
+          sec = pd.DataFrame({f"RS {h}": rs(ix,h) for h in (5,10,21,63,126,252)})
+          prior = rs(ix.iloc[:-5], 5) if len(days)>10 else pd.Series(np.nan,index=ix.columns)
+          sec["5-session RS change"] = sec["RS 5"]-prior.reindex(sec.index)
+          cat = x.drop_duplicates("INDEX", keep="last").set_index("INDEX").CATEGORY
+          sec.insert(0,"Category",cat.reindex(sec.index))
+          def state(r):
+              if pd.isna(r["RS 21"]) or pd.isna(r["5-session RS change"]): return NA
+              up=r["5-session RS change"]>0
+              return ("LEADING" if up else "WEAKENING") if r["RS 21"]>0 else ("IMPROVING" if up else "LAGGING")
+          sec["State"]=sec.apply(state,axis=1)
+          sec=sec[sec.Category.isin(["Sector","Thematic"])].sort_values("RS 21",ascending=False).round(2)
+
+          # Phase 4, view 1: stocks inside sectors with positive 1M RS (and 3M once available)
+          lists={"Nifty Auto":"auto","Nifty Bank":"bank","Nifty IT":"it","Nifty FMCG":"fmcg","Nifty Metal":"metal","Nifty Pharma":"pharma",
+                 "Nifty Realty":"realty","Nifty Energy":"energy","Nifty Media":"media","Nifty PSU Bank":"psubank",
+                 "NIFTY HEALTHCARE":"healthcare","NIFTY CONSR DURBL":"consumerdurables","NIFTY OIL AND GAS":"oilgas"}
+          members, failed = {}, []
+          for name,key in lists.items():
+              col=names.get(name.upper())
+              if col is None or col not in sec.index: continue
+              r=sec.loc[col]
+              if not (r["RS 21"]>0 and (pd.isna(r["RS 63"]) or r["RS 63"]>0)): continue
+              try:
+                  q=requests.get(f"https://niftyindices.com/IndexConstituent/ind_nifty{key}list.csv",headers={"User-Agent":"Mozilla/5.0"},timeout=30)
+                  q.raise_for_status()
+                  members[col]=pd.read_csv(io.StringIO(q.text))["Symbol"].str.strip().tolist()
+              except Exception as e: failed.append(f"{col}: {type(e).__name__}")
+          H={"1W":5,"2W":10,"3W":15,"1M":21,"3M":63}
+          now={k:stock_rs(h) for k,h in H.items()}
+          old=rs(px.iloc[:-5],5) if len(days)>10 else pd.Series(np.nan,index=px.columns)
+          out=[]
+          for sector,syms in members.items():
+              for m in syms:
+                  row={"Sector":sector,"Symbol":m,**{f"RS {k}":now[k].get(m,np.nan) for k in H}}
+                  d=row["RS 1W"]-old.get(m,np.nan)
+                  row["1W RS vs previous week"]=NA if pd.isna(d) or bad.iloc[-11:].get(m,pd.Series(dtype=bool)).any() else "accelerating" if d>1 else "deteriorating" if d<-1 else "flat"
+                  out.append(row)
+          cols=["Sector","Symbol"]+[f"RS {k}" for k in H]+["1W RS vs previous week"]
+          led=pd.DataFrame(out,columns=cols)
+          led=led.sort_values(["Sector","RS 1M"],ascending=[True,False]).round(2)
+          # Phase 4, view 2: completed week/month zero-line crossovers of 123-session RS
+          spread=((px/px.shift(123)-1).sub(bench/bench.shift(123)-1,axis=0))*100
+          spread=spread.mask(bad.rolling(123,min_periods=1).max().astype(bool))
+          def cross(freq,label):
+              per=days.to_period(freq)
+              ends=spread.groupby(per).tail(1)
+              today=pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
+              if len(ends) and ends.index[-1].to_period(freq).end_time.normalize()>=today: ends=ends.iloc[:-1]
+              if len(days)<=123 or len(ends.dropna(how="all"))<2: return pd.DataFrame(columns=["Period","Symbol","Previous RS","Current RS"])
+              a,b=ends.iloc[-2],ends.iloc[-1]; hit=(a<0)&(b>0)
+              return pd.DataFrame({"Period":label,"Symbol":b[hit].index,"Previous RS":a[hit].round(2).values,"Current RS":b[hit].round(2).values})
+          weekly,monthly=cross("W-FRI","Weekly"),cross("M","Monthly")
+          # Phase 5: optional data/fundamentals.csv (scored only on figures already published)
+          def tier(v): return np.nan if pd.isna(v) else 0 if v<0 else 50 if v<10 else 100
+          def ret(v): return np.nan if pd.isna(v) else 0 if v<0 else 50 if v<10 else 75 if v<15 else 100
+          def mean(*v):
+              v=[i for i in v if not pd.isna(i)]; return sum(v)/len(v) if v else np.nan
+          def score(r):
+              g=r.get; yes=lambda v,t: np.nan if pd.isna(v) else 100 if t(v) else 0
+              de=g("debt_equity",np.nan)
+              parts=[(20,mean(tier(g("revenue_growth",np.nan)),tier(g("profit_growth",np.nan)))),
+                (20,mean(tier(g("operating_margin",np.nan)),yes(g("net_profit",np.nan),lambda v:v>0))),
+                (15,mean(yes(g("cfo",np.nan),lambda v:v>0),yes(g("fcf",np.nan),lambda v:v>=0))),
+                (15,np.nan if pd.isna(de) else 100 if de<=0 else 75 if de<=.5 else 50 if de<=1 else 0),
+                (10,mean(ret(g("roe",np.nan)),ret(g("roce",np.nan)))),
+                (10,tier(g("capex_growth",np.nan))),(10,tier(g("order_book_growth",np.nan)))]
+              cov=sum(w for w,v in parts if not pd.isna(v))
+              sc=round(sum(w*v for w,v in parts if not pd.isna(v))/cov,1) if cov else np.nan
+              return pd.Series({"Score":sc,"Coverage %":cov,"Status":NA if not cov else "PENDING VERIFICATION" if str(g("verification_status","")).upper()!="VERIFIED" else "ACTIVE" if cov==100 else "PROVISIONAL"})
+          fund=pd.DataFrame(columns=["symbol","Score","Coverage %","Status"])
+          if os.path.exists("data/fundamentals.csv"):
+              f=pd.read_csv("data/fundamentals.csv")
+              f=f[pd.to_datetime(f.publication_date)<=days[-1]].sort_values(["period_end","publication_date"]).drop_duplicates("symbol",keep="last")
+              if len(f): fund=pd.concat([f[["symbol","period_end","publication_date","source"]],f.apply(score,axis=1)],axis=1)
+
+          tabs=[("1 Data",quality,""),("2 Market",market,""),("3 Sectors",sec.reset_index(),"RS = index return minus Nifty 500, in percentage points. State uses 21-session RS and its 5-session change. Blank = not enough history."),
+            ("4A Sector stocks",led,"Uses today's index members (not historical). Acceleration threshold: 1 point. "+("Download failed: "+", ".join(failed) if failed else "")),
+            ("4B Weekly",weekly,"Needs more than 123 sessions. An empty table with less history means NOT AVAILABLE, not 'no crossovers'. Sector not shown for this view."),
+            ("4B Monthly",monthly,"Needs more than 123 sessions and two completed month-ends with 123-session history."),
+            ("5 Fundamentals",fund,"Add data/fundamentals.csv to populate. Piotroski is not calculated in this file.")]
+          nav="".join(f'<button onclick="show({i})">{t}</button>' for i,(t,_,_) in enumerate(tabs))
+          body=""
+          for i,(t,df,note) in enumerate(tabs):
+              df.to_csv(f"reports/{t.lower().replace(' ','_')}.csv",index=False)
+              body+=f'<section {"hidden" if i else ""}><h2>{t}</h2><p>{html.escape(note)}</p><div>{df.to_html(index=False,na_rep="",border=0) if len(df) else "<p>No rows.</p>"}</div></section>'
+          page=('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market rotation</title>'
+            '<style>:root{color-scheme:light dark}body{font-family:system-ui;margin:12px}button{padding:8px;margin:2px}section div{overflow:auto}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #8886;padding:5px;white-space:nowrap}th{cursor:pointer}</style>'
+            f'<h1>Indian market rotation, {days[-1].date()}</h1><p>Research only, not investment advice.</p>{nav}<input placeholder="Filter rows" oninput="find(this.value)">{body}'
+            '<script>const S=[...document.querySelectorAll("section")];function show(n){S.forEach((s,i)=>s.hidden=i!==n)}'
+            'function find(q){document.querySelectorAll("tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q.toLowerCase()))}'
+            'document.querySelectorAll("th").forEach(h=>h.onclick=()=>{const b=h.closest("table").tBodies[0],i=h.cellIndex;h.d=-(h.d||1);[...b.rows].sort((x,y)=>h.d*x.cells[i].textContent.localeCompare(y.cells[i].textContent,undefined,{numeric:true})).forEach(r=>b.append(r))})</script>')
+          open("reports/dashboard.html","w").write(page)
+          print(quality.to_string(index=False)); print(label, len(led), len(weekly), len(monthly), failed)
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: rotation-dashboard, path: reports}
+      - name: Save reports to the repository
+        run: |
+          git config user.name "report-bot"
+          git config user.email "report-bot@users.noreply.github.com"
+          git add -f reports
+          git diff --cached --quiet || { git commit -m "Update rotation reports"; git pull --rebase; git push; }
