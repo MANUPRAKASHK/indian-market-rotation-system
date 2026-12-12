@@ -118,13 +118,24 @@ def test_bulk_bse_active_list_industry_avoids_per_scrip_metadata_requests():
     assert quarantine.empty
     assert len(unmapped) == 1
 
-def test_missing_bulk_industry_does_not_trigger_per_scrip_api_fanout(monkeypatch):
+def test_missing_bulk_industry_uses_exact_pair_verified_per_scrip_lookup(monkeypatch):
     import scripts.build_verified_classifications as module
 
-    def unexpected_lookup(_row):
-        raise AssertionError("per-scrip BSE API must not be called when bulk industry is unavailable")
+    def verified_lookup(row):
+        assert row["EXCHANGE_SECURITY_CODE"] == "500001"
+        assert row["ISIN"] == "INE000A01000"
+        return ({
+            "SECURITY_ID": "INE000A01000", "SECTOR_ID": "BANKS",
+            "INDUSTRY_ID": "BANKS", "BASIC_INDUSTRY_ID": "COMMERCIAL_BANKS",
+            "MACRO_ECONOMIC_SECTOR": "Financial Services", "SECTOR_LABEL": "Banking",
+            "INDUSTRY_LABEL": "Banks", "BASIC_INDUSTRY_LABEL": "Commercial Banks",
+            "THEME_IDS": "", "MARKET_CAP_GROUP": "", "EFFECTIVE_FROM": "2026-12-11",
+            "EFFECTIVE_TO": "", "VERIFICATION_STATUS": "VERIFIED",
+            "SOURCE": "BSE ComHeadernew API; code=500001; response_sha256=test",
+            "CLASSIFICATION_LEVEL": "BSE FOUR-LEVEL COMPANY CLASSIFICATION",
+        }, None)
 
-    monkeypatch.setattr(module, "classify_bse_listing", unexpected_lookup)
+    monkeypatch.setattr(module, "classify_bse_listing", verified_lookup)
     master = pd.DataFrame([{
         "SECURITY_ID": "INE000A01000", "LISTING_ID": "BSE:500001:INE000A01000",
         "ISIN": "INE000A01000", "EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD",
@@ -136,8 +147,9 @@ def test_missing_bulk_industry_does_not_trigger_per_scrip_api_fanout(monkeypatch
     classifications, mapping, quarantine, unmapped, crosswalk, report = module.build_classification(
         master, active, index_history, "2026-12-11"
     )
-    assert classifications.empty
-    assert quarantine.iloc[0]["QUARANTINE_REASON"] == (
-        "BSE_BULK_INDUSTRY_NOT_AVAILABLE; PER_SCRIP_LOOKUP_SKIPPED"
-    )
-    assert report["new_classifications_requested"] == 0
+    assert len(classifications) == 1
+    assert classifications.iloc[0]["SECTOR_ID"] == "BANKS"
+    assert len(mapping) == 1
+    assert mapping.iloc[0]["BENCHMARK_INDEX"] == "Nifty Bank"
+    assert quarantine.empty
+    assert report["new_classifications_requested"] == 1
