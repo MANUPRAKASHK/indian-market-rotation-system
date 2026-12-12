@@ -142,7 +142,7 @@ jobs:
         run: python scripts/build_verified_security_price_store.py
 
       - name: Build verified BSE company classifications and sector benchmark mapping
-        run: python scripts/build_verified_classifications.py --workers 8
+        run: python scripts/build_verified_classifications.py --workers 16
 
       - name: Backfill official NSE index PR history
         run: python scripts/backfill_index_history.py --start 2025-11-01 --end 2026-12-10 --min-sessions 253
@@ -169,8 +169,19 @@ jobs:
         run: python scripts/stock_discovery.py
 
       - name: Build Phase 5 fundamental analysis
-        if: ${{ steps.readiness.outputs.stage5_ready == 'true' }}
-        run: python scripts/fundamentals.py
+        run: |
+          if [ "${{ steps.readiness.outputs.stage5_ready }}" = "true" ]; then
+            python scripts/fundamentals.py
+          else
+            python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          from scripts.fundamentals import OUTPUT_COLUMNS, OUTPUT
+          OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+          pd.DataFrame(columns=OUTPUT_COLUMNS).to_csv(OUTPUT, index=False)
+          print("Phase 5 output created with explicit NOT AVAILABLE status: verified point-in-time fundamental observations are not ready.")
+          PY
+          fi
 
       - name: Upload complete five-phase data package
         uses: actions/upload-artifact@v4
