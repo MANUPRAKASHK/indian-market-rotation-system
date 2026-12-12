@@ -113,7 +113,7 @@ def normalize_sector_label(value):
 
 def _session():
     session = requests.Session()
-    retry = Retry(total=1, connect=1, read=1, backoff_factor=0.25,
+    retry = Retry(total=0, connect=0, read=0, backoff_factor=0,
                   status_forcelist=[429, 500, 502, 503, 504],
                   allowed_methods=frozenset(["GET"]))
     adapter = HTTPAdapter(max_retries=retry, pool_connections=8, pool_maxsize=8)
@@ -213,7 +213,7 @@ def fetch_equity_meta(code):
     response = session.get(
         BSE_META_URL,
         params={"quotetype": "EQ", "scripcode": code, "seriesid": ""},
-        timeout=15,
+        timeout=8,
     )
     response.raise_for_status()
     payload = response.json()
@@ -454,7 +454,7 @@ def main():
     parser.add_argument("--crosswalk", default=str(ROOT / "data/reference/sector_benchmark_crosswalk.csv"))
     parser.add_argument("--report", default=str(REPORT_PATH))
     parser.add_argument("--source-manifest", default=str(SOURCE_MANIFEST_PATH))
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--max-records", type=int, default=0,
                         help="Optional diagnostic cap; zero processes all eligible BSE securities")
     parser.add_argument("--refresh", action="store_true")
