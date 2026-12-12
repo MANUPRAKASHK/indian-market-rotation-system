@@ -113,7 +113,7 @@ def normalize_sector_label(value):
 
 def _session():
     session = requests.Session()
-    retry = Retry(total=3, connect=3, read=3, backoff_factor=0.5,
+    retry = Retry(total=1, connect=1, read=1, backoff_factor=0.25,
                   status_forcelist=[429, 500, 502, 503, 504],
                   allowed_methods=frozenset(["GET"]))
     adapter = HTTPAdapter(max_retries=retry, pool_connections=8, pool_maxsize=8)
@@ -213,7 +213,7 @@ def fetch_equity_meta(code):
     response = session.get(
         BSE_META_URL,
         params={"quotetype": "EQ", "scripcode": code, "seriesid": ""},
-        timeout=30,
+        timeout=15,
     )
     response.raise_for_status()
     payload = response.json()
@@ -230,7 +230,6 @@ def classify_bse_listing(row):
     code, isin = row["EXCHANGE_SECURITY_CODE"], row["ISIN"]
     try:
         meta, digest = fetch_equity_meta(code)
-        time.sleep(0.5)
         meta_code = text_value(meta.get("SecurityCode") or meta.get("SCRIP_CD"))
         meta_isin = text_value(meta.get("ISIN") or meta.get("ISIN_NUMBER")).upper()
         if meta_code != code:
