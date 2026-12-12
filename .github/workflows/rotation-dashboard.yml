@@ -1,0 +1,184 @@
+# Replaces .github/workflows/rotation-dashboard.yml  (runs daily at 8:00 PM IST)
+name: Rotation dashboard
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 14 * * *"
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: rotation-dashboard, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with: {path: cache, key: "eod-${{ github.run_id }}", restore-keys: "eod-"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas requests
+      - name: Download data and build dashboard
+        run: |
+          cat > build.py <<'PY'
+          import io, os, json, zipfile, datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+          import pandas as pd, numpy as np, requests
+          os.makedirs("cache", exist_ok=True); os.makedirs("site", exist_ok=True)
+          now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30); today = now.date()
+          URL = {
+           "nse": lambda d: f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip",
+           "bse": lambda d: f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{d:%Y%m%d}_F_0000.CSV",
+           "idx": lambda d: f"https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv"}
+          HEAD = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.bseindia.com/"}
+          errors = []
+          def fetch(job):
+              kind, d = job; p = f"cache/{kind}_{d}.csv"; miss = p + ".none"
+              if os.path.exists(p) or os.path.exists(miss): return
+              for attempt in range(3):
+                  try:
+                      r = requests.get(URL[kind](d), headers=HEAD, timeout=30)
+                      if r.status_code == 404:
+                          if (today - d).days > 7: open(miss, "w").close()
+                          return
+                      r.raise_for_status(); b = r.content
+                      if b[:2] == b"PK":
+                          z = zipfile.ZipFile(io.BytesIO(b)); b = z.read(z.namelist()[0])
+                      head = b[:600].decode("utf-8", "ignore")
+                      if ("Index Name" if kind == "idx" else "ISIN") not in head: raise ValueError("not a data file")
+                      open(p, "wb").write(b); return
+                  except Exception as e: err = f"{kind} {d}: {e}"
+              errors.append(err)
+          days = [today - dt.timedelta(i) for i in range(460)]
+          with ThreadPoolExecutor(5) as ex: list(ex.map(fetch, [(k, d) for d in days for k in URL]))
+          print(len(errors), "download errors", errors[:8])
+
+          ix = {}; eq = []
+          for d in sorted(days):
+              p = f"cache/idx_{d}.csv"
+              if not os.path.exists(p): continue
+              t = pd.read_csv(p); t.columns = t.columns.str.strip()
+              if pd.to_datetime(t["Index Date"].iloc[0], dayfirst=True).date() != d: continue
+              ix[str(d)] = dict(zip(t["Index Name"].str.strip().str.upper(), pd.to_numeric(t["Closing Index Value"], errors="coerce")))
+          I = pd.DataFrame(ix).T.sort_index()
+          I = I[I["NIFTY 500"].notna()].tail(300); S = list(I.index)
+          if len(S) < 200: raise SystemExit(f"Only {len(S)} index sessions downloaded. Not publishing. See errors above.")
+          have = {"nse": 0, "bse": 0}
+          for d in S:
+              for ex_ in ("nse", "bse"):
+                  p = f"cache/{ex_}_{d}.csv"
+                  if not os.path.exists(p): continue
+                  t = pd.read_csv(p, low_memory=False); t.columns = t.columns.str.strip()
+                  if str(pd.to_datetime(t.TradDt.iloc[0]).date()) != d: continue
+                  series = t.SctySrs.astype(str).str.strip()
+                  ok = series.isin(["EQ", "BE", "BZ"] if ex_ == "nse" else ["A", "B", "T", "X", "XT", "Z"])
+                  isin = t.ISIN.astype(str).str.strip()
+                  t = t[ok & isin.str.startswith("INE") & (isin.str[7:9] == "01")]
+                  eq.append(pd.DataFrame({"d": d, "ex": ex_, "isin": t.ISIN.str.strip(),
+                      "code": (t.TckrSymb if ex_ == "nse" else t.FinInstrmId).astype(str).str.strip(),
+                      "sym": t.TckrSymb.astype(str).str.strip(), "name": t.FinInstrmNm.astype(str).str.strip(),
+                      "c": t.ClsPric, "pc": t.PrvsClsgPric}))
+                  have[ex_] += 1
+          E = pd.concat(eq, ignore_index=True)
+          # ISIN changes (splits): same exchange code -> newest ISIN, so one company stays one row
+          new = E.groupby(["ex", "code"])["isin"].transform("last")
+          change = {a: b for a, b in zip(E["isin"], new) if a != b}
+          E["isin"] = E["isin"].replace(change)
+          E = E.drop_duplicates(["d", "ex", "isin"], keep="last")
+          P = {x: g.pivot(index="d", columns="isin", values="c").reindex(S) for x, g in E.groupby("ex")}
+          PC = {x: g.pivot(index="d", columns="isin", values="pc").reindex(S) for x, g in E.groupby("ex")}
+          info = {x: g.groupby("isin")[["sym", "name"]].last() for x, g in E.groupby("ex")}
+
+          industry, sectors, failed = {}, {}, []
+          def members(key):
+              try:
+                  r = requests.get(f"https://niftyindices.com/IndexConstituent/ind_{key}list.csv", headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+                  r.raise_for_status(); t = pd.read_csv(io.StringIO(r.text)); t.columns = t.columns.str.strip()
+                  assert "ISIN Code" in t; return t
+              except Exception: failed.append(key)
+          t = members("niftytotalmarket_")
+          if t is not None: industry = dict(zip(t["ISIN Code"], t["Industry"]))
+          for name, key in {"Nifty Auto":"auto","Nifty Bank":"bank","Nifty IT":"it","Nifty FMCG":"fmcg","Nifty Metal":"metal",
+              "Nifty Pharma":"pharma","Nifty Realty":"realty","Nifty Energy":"energy","Nifty Media":"media","Nifty PSU Bank":"psubank",
+              "Nifty Healthcare Index":"healthcare","Nifty Consumer Durables":"consumerdurables","Nifty Oil & Gas":"oilgas"}.items():
+              t = members("nifty" + key)
+              if t is not None and name.upper() in I: sectors[name.upper()] = t["ISIN Code"].tolist()
+
+          def nums(s): return [None if pd.isna(v) else round(float(v), 2) for v in s]
+          stocks = []
+          every = sorted(set().union(*[set(f.columns) for f in P.values()]))
+          for k in every:
+              # One price series per company: NSE if it traded on the latest session, otherwise BSE
+              use = next((x for x in ("nse", "bse") if x in P and k in P[x] and pd.notna(P[x][k].iloc[-1])), None)
+              if not use: continue
+              c = P[use][k]; last = c.ffill().shift()
+              jump = ((c / last - 1).abs() > .35) | ((PC[use][k] / last - 1).abs() > .20)
+              hit = np.flatnonzero(jump.values)
+              stocks.append({"s": info[use].sym[k], "n": info[use]["name"][k], "i": k,
+                  "e": "+".join(x.upper() for x in ("nse", "bse") if x in info and k in info[x].index),
+                  "g": industry.get(k, "Unclassified"), "j": int(hit[-1]) if len(hit) else -1, "p": nums(c)})
+          keep = [c for c in I.columns if c.startswith("NIFTY")]
+          status = f"Latest session {S[-1]}. Sessions {len(S)}; NSE files {have['nse']}, BSE files {have['bse']}. Companies {len(stocks)}."
+          if S[-1] != str(today): status += " Today's data was not available (holiday or late publication)."
+          if have["bse"] < .95 * len(S) or not os.path.exists(f"cache/bse_{S[-1]}.csv"): status += " WARNING: BSE data is incomplete."
+          if failed: status += " WARNING: member lists failed: " + ", ".join(failed)
+          data = {"d": S, "status": status, "today": str(today), "hour": now.hour, "ix": {c: nums(I[c]) for c in keep}, "st": stocks, "sec": sectors}
+          page = open("page.html").read().replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
+          open("site/index.html", "w").write(page); print(status)
+          PY
+          cat > page.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market rotation</title>
+          <style>:root{color-scheme:light dark}body{font-family:system-ui;margin:12px}button,input,select{padding:8px;margin:3px;font-size:14px}.on{font-weight:bold;border-width:3px}#out{overflow:auto}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #8886;padding:5px;white-space:nowrap}th{cursor:pointer}.u{color:#198a45}.n{color:#d0342c}</style>
+          <h2>Indian market rotation</h2><p id="st"></p><div id="tabs"></div>
+          <div>RS days <input id="days" value="5,21,63" size="18"><span id="pre"></span></div>
+          <div><select id="sec"></select><select id="ex"><option value="">NSE + BSE</option><option>NSE</option><option>BSE</option></select>
+          <select id="freq"><option value="w">Weekly crossover</option><option value="m">Monthly crossover</option></select>
+          <input id="q" placeholder="Search name / symbol / industry"><button id="csv">Download CSV</button></div>
+          <p id="note"></p><div id="out"></div>
+          <script>
+          const D=__DATA__,$=id=>document.getElementById(id),L=D.d.length-1,B=D.ix["NIFTY 500"];
+          let tab="Sectors",sort=null,dir=-1,cols=[],rows=[];
+          const rs=(p,n,i=L,j=-1)=>i-n<0||p[i]==null||p[i-n]==null||j>i-n&&j<=i?null:+(((p[i]/p[i-n])-(B[i]/B[i-n]))*100).toFixed(2);
+          const Ns=()=>{const a=[...new Set($("days").value.split(/[ ,]+/).map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<=L))];return a.length?a:[21]};
+          function periodEnds(f){const key=s=>{const t=new Date(s+"T00:00:00Z");return f=="m"?s.slice(0,7):Math.floor((t/864e5+3)/7)};
+           const e=D.d.map((s,i)=>i).filter(i=>i==L||key(D.d[i])!=key(D.d[i+1]));
+           const t=new Date(D.today+"T00:00:00Z"),next=new Date(t);do next.setUTCDate(next.getUTCDate()+1);while(next.getUTCDay()%6==0);
+           const done=key(D.d[L])!=key(D.today)||t.getUTCDay()%6==0||D.d[L]==D.today&&D.hour>=18&&key(next.toISOString().slice(0,10))!=key(D.today);
+           if(!done)e.pop();return e}
+          function build(){const N=Ns(),q=$("q").value.toLowerCase(),ex=$("ex").value,sc=$("sec").value;let note="RS = return minus Nifty 500 return, in percentage points. Click a heading to sort. Blank = not enough data or a suspected split/bonus.";
+           const R=(p,j)=>N.map(n=>rs(p,n,L,j)),acc=(p,j)=>{const a=rs(p,N[0],L,j),b=rs(p,N[0],L-5,j);return a==null||b==null?null:+(a-b).toFixed(2)};
+           const H=[...N.map(n=>"RS "+n+"D"),"Change in RS "+N[0]+"D (vs 5 days ago)"];
+           let st=D.st.filter(x=>(!ex||x.e.includes(ex))&&(x.s+" "+x.n+" "+x.g).toLowerCase().includes(q));
+           if(tab=="Sectors"){cols=["Index",...H];rows=Object.entries(D.ix).filter(([k])=>k!="NIFTY 500"&&k.toLowerCase().includes(q)).map(([k,p])=>[k,...R(p),acc(p)]);note+=" Click an index that has a member list to see its stocks."}
+           else if(tab=="Stocks"){if(sc)st=st.filter(x=>D.sec[sc].includes(x.i));cols=["Symbol","Company","Listed","Industry","Close",...H];rows=st.map(x=>[x.s,x.n,x.e,x.g,x.p[L],...R(x.p,x.j),acc(x.p,x.j)]);if(sc)note+=" Uses today's index members."}
+           else if(tab=="Crossovers"){const e=periodEnds($("freq").value),n=N[0];cols=["Symbol","Company","Listed","Industry","Period ending","Previous RS","Current RS"];rows=[];
+            const a=e[e.length-2],b=e[e.length-1];if(a>=n)for(const x of st){const u=rs(x.p,n,a,x.j),v=rs(x.p,n,b,x.j);if(u!=null&&v!=null&&u<0&&v>0)rows.push([x.s,x.n,x.e,x.g,D.d[b],u,v])}
+            note="Stocks whose "+n+"-day RS crossed from below zero to above, on completed periods. Uses the first number in the RS days box."+(a>=n?"":" NOT AVAILABLE: not enough history for this number.")}
+           else{cols=["Measure","Value"];rows=N.map(n=>["Nifty 500 return "+n+"D %",+((B[L]/B[L-n]-1)*100).toFixed(2)]);
+            for(const n of [50,200]){const a=B.slice(-n).reduce((s,v)=>s+v,0)/n;rows.push(["Nifty 500 vs "+n+"DMA",B[L]>a?"Above":"Below"]);
+             let up=0,all=0;for(const x of D.st){const w=x.p.slice(-n);if(w.length<n||w.includes(null)||x.j>L-n)continue;all++;if(x.p[L]>w.reduce((s,v)=>s+v,0)/n)up++}rows.push(["Stocks above "+n+"DMA %",all?+(up/all*100).toFixed(1):null])}}
+           if(sort==null&&(tab=="Sectors"||tab=="Stocks")){sort=cols.indexOf("RS "+N[0]+"D");dir=-1}
+           if(sort!=null&&sort>=0)rows.sort((a,b)=>a[sort]==null?1:b[sort]==null?-1:(a[sort]>b[sort]?1:a[sort]<b[sort]?-1:0)*dir);
+           $("note").textContent=note+" Rows: "+rows.length+(rows.length>500?" (first 500 shown; CSV has all)":"");
+           const esc=v=>String(v).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+           $("out").innerHTML="<table><tr>"+cols.map((c,i)=>`<th data-i="${i}">${esc(c)}</th>`).join("")+"</tr>"+rows.slice(0,500).map(r=>"<tr>"+r.map((v,i)=>`<td class="${/RS/.test(cols[i])&&v!=null?v>0?"u":"n":""}">${v==null?"":esc(v)}</td>`).join("")+"</tr>").join("")+"</table>"}
+          function go(t){tab=t;sort=null;for(const b of $("tabs").children)b.className=b.textContent==t?"on":"";build()}
+          for(const t of ["Market","Sectors","Stocks","Crossovers"]){const b=document.createElement("button");b.textContent=t;b.onclick=()=>go(t);$("tabs").append(b)}
+          for(const [t,v] of [["Weekly","5,10,15"],["Monthly","21,63,126"],["Yearly","252"],["Stock","5,30,60,123"]]){const b=document.createElement("button");b.textContent=t;b.onclick=()=>{$("days").value=v;sort=null;build()};$("pre").append(b)}
+          $("sec").add(new Option("All stocks",""));Object.keys(D.sec).forEach(k=>$("sec").add(new Option(k,k)));
+          $("out").onclick=e=>{const c=e.target;if(c.tagName=="TH"){const i=+c.dataset.i;dir=sort==i?-dir:-1;sort=i;build()}else if(tab=="Sectors"&&c.cellIndex==0&&D.sec[c.textContent]){$("sec").value=c.textContent;go("Stocks")}};
+          for(const id of ["days","q","ex","sec","freq"])$(id).onchange=()=>{if(id=="days")sort=null;build()};
+          $("csv").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([[cols,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n")]));a.download=tab+".csv";a.click()};
+          $("st").textContent=D.status;go("Sectors");
+          </script>
+          HTML
+          python build.py
+      - uses: actions/upload-artifact@v4
+        with: {name: rotation-dashboard, path: site}
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
+
