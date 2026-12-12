@@ -142,7 +142,7 @@ jobs:
         run: python scripts/build_verified_security_price_store.py
 
       - name: Build verified BSE company classifications and sector benchmark mapping
-        run: python scripts/build_verified_classifications.py --workers 4
+        run: python scripts/build_verified_classifications.py --workers 8
 
       - name: Backfill official NSE index PR history
         run: python scripts/backfill_index_history.py --start 2025-11-01 --end 2026-12-10 --min-sessions 253
