@@ -363,7 +363,7 @@ def download_reference_sources(nse_date=""):
     errors = []
     for url in NSE_EQUITY_URLS:
         try:
-            response = session.get(url, timeout=60)
+            response = session.get(url, timeout=(8, 20))
             response.raise_for_status()
             if response.content and b"SYMBOL" in response.content[:2000].upper():
                 equity_payload, equity_url = response.content, url
@@ -377,7 +377,7 @@ def download_reference_sources(nse_date=""):
         dates = [datetime.strptime(nse_date, "%d%m%Y").date()]
     else:
         today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
-        dates = [today - timedelta(days=i) for i in range(8) if (today - timedelta(days=i)).weekday() < 5]
+        dates = [today - timedelta(days=i) for i in range(6) if (today - timedelta(days=i)).weekday() < 5]
     mii_payload = None
     mii_date = None
     for day in dates:
@@ -396,7 +396,7 @@ def download_reference_sources(nse_date=""):
 
     bse_session = requests.Session()
     bse_session.headers.update(_headers("https://www.bseindia.com/"))
-    response = bse_session.get(BSE_URL, timeout=90)
+    response = bse_session.get(BSE_URL, timeout=(8, 30))
     response.raise_for_status()
     bse_payload = response.content
     bse_member, bse_frame = parse_bse_zip(bse_payload)
