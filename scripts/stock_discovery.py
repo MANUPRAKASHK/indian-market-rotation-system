@@ -753,7 +753,7 @@ def main():
         pd.DataFrame(columns=PERIOD_COLUMNS).to_csv(args.weekly_out, index=False)
         pd.DataFrame(columns=PERIOD_COLUMNS).to_csv(args.monthly_out, index=False)
         pd.DataFrame(columns=TECH_COLUMNS).to_csv(args.technical_out, index=False)
-        from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
+        from phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
         build_sector_led_view(pd.DataFrame(), pd.DataFrame(), pd.DataFrame()).to_csv(
             DATA / "phase4_sector_led_stocks.csv", index=False)
         build_zero_crossover_view(pd.DataFrame(), pd.DataFrame(), pd.DataFrame()).to_csv(
@@ -785,7 +785,7 @@ def main():
     technical = pd.concat([daily_technical, weekly_technical, monthly_technical], ignore_index=True)
     daily.to_csv(args.daily_out, index=False); weekly.to_csv(args.weekly_out, index=False)
     monthly.to_csv(args.monthly_out, index=False); technical.to_csv(args.technical_out, index=False)
-    from scripts.phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
+    from phase4_discovery_views import build_sector_led_view, build_zero_crossover_view
     sector_history_path = DATA / "sector_index_rotation_history.csv"
     benchmark_mapping_path = DATA / "reference" / "group_benchmark_mapping.csv"
     sector_history = pd.read_csv(sector_history_path) if sector_history_path.exists() else pd.DataFrame()
