@@ -117,3 +117,27 @@ def test_bulk_bse_active_list_industry_avoids_per_scrip_metadata_requests():
     assert report["new_classifications_requested"] == 0
     assert quarantine.empty
     assert len(unmapped) == 1
+
+def test_missing_bulk_industry_does_not_trigger_per_scrip_api_fanout(monkeypatch):
+    import scripts.build_verified_classifications as module
+
+    def unexpected_lookup(_row):
+        raise AssertionError("per-scrip BSE API must not be called when bulk industry is unavailable")
+
+    monkeypatch.setattr(module, "classify_bse_listing", unexpected_lookup)
+    master = pd.DataFrame([{
+        "SECURITY_ID": "INE000A01000", "LISTING_ID": "BSE:500001:INE000A01000",
+        "ISIN": "INE000A01000", "EXCHANGE": "BSE", "LISTING_SEGMENT": "MAIN_BOARD",
+        "EXCHANGE_SECURITY_CODE": "500001", "LISTING_STATUS": "ACTIVE",
+        "VERIFICATION_STATUS": "VERIFIED", "EFFECTIVE_FROM": "2026-01-01",
+    }])
+    active = pd.DataFrame([{"SCRIP_CD": "500001", "ISIN_NUMBER": "INE000A01000"}])
+    index_history = pd.DataFrame([{"INDEX": "Nifty Bank", "CATEGORY": "Sector"}])
+    classifications, mapping, quarantine, unmapped, crosswalk, report = module.build_classification(
+        master, active, index_history, "2026-12-11"
+    )
+    assert classifications.empty
+    assert quarantine.iloc[0]["QUARANTINE_REASON"] == (
+        "BSE_BULK_INDUSTRY_NOT_AVAILABLE; PER_SCRIP_LOOKUP_SKIPPED"
+    )
+    assert report["new_classifications_requested"] == 0
