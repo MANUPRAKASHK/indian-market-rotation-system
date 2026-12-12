@@ -168,6 +168,27 @@ jobs:
         if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
         run: python scripts/stock_discovery.py
 
+      - name: Validate Phase 4 discovery outputs
+        if: ${{ steps.readiness.outputs.stage4_ready == 'true' }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          checks = {
+              "data/phase4_sector_led_stocks.csv": {"SECURITY_ID", "LISTING_ID", "SECTOR_ID", "STOCK_RANK_IN_SECTOR"},
+              "data/phase4_rs_zero_crossovers.csv": {"FREQUENCY", "CROSSOVER_DATE", "SECURITY_ID", "RS_CLOSE_PP", "CROSSOVER_DIRECTION"},
+          }
+          for filename, required in checks.items():
+              path = Path(filename)
+              if not path.is_file():
+                  raise SystemExit(f"Missing Phase 4 output: {filename}")
+              frame = pd.read_csv(path)
+              missing = required - set(frame.columns)
+              if missing:
+                  raise SystemExit(f"{filename} missing required columns: {sorted(missing)}")
+              print(f"{filename}: rows={len(frame)}, columns={len(frame.columns)}")
+          PY
+
       - name: Build Phase 5 fundamental analysis
         run: |
           if [ "${{ steps.readiness.outputs.stage5_ready }}" = "true" ]; then
@@ -267,7 +288,7 @@ jobs:
             data/phase4_sector_led_stocks.csv \
             data/phase4_rs_zero_crossovers.csv \
             data/fundamental_quality_history.csv; do
-            if [ -f "$file" ]; then git add "$file"; fi
+            if [ -f "$file" ]; then git add -f "$file"; fi
           done
           if git diff --cached --quiet; then
             echo "No dashboard-ready data changes to commit."
