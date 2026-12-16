@@ -121,6 +121,15 @@ jobs:
           if failed: status += " WARNING: member lists failed: " + ", ".join(failed)
           data = {"d": S, "status": status, "today": str(today), "hour": now.hour, "ix": {c: nums(I[c]) for c in keep}, "st": stocks, "sec": sectors}
           page = open("page.html").read().replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
+          try:
+              t = pd.read_csv("https://raw.githubusercontent.com/MANUPRAKASHK/indian-market-rotation-system/main/scan_results.csv")
+              table = t.to_html(index=False, na_rep="", border=0)
+          except Exception as e:
+              table = f"<p>Scanner results not available: {e}</p>"
+          style = "<style>:root{color-scheme:light dark}body{font-family:system-ui;margin:12px}div{overflow:auto}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #8886;padding:5px;white-space:nowrap}</style>"
+          head = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RS scanner</title>'
+          open("site/scanner.html", "w").write(head + style + '<h2>RS scanner picks</h2><p><a href="./">Back to rotation dashboard</a></p><div>' + table + '</div>')
+          page = page.replace("<h2>Indian market rotation</h2>", '<h2>Indian market rotation</h2><p><a href="scanner.html">RS scanner picks</a></p>')
           open("site/index.html", "w").write(page); print(status)
           PY
           cat > page.html <<'HTML'
