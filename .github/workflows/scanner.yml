@@ -1,5 +1,4 @@
 name: RS scanner
-
 on:
   schedule:
     - cron: "30 13 * * 1-5"   # 7:00 pm IST, Monday to Friday
