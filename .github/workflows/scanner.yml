@@ -11,9 +11,6 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: stock-scanner
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
